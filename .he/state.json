@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.1",
+  "revision": 6,
+  "created_at": "2026-12-01T07:08:27Z",
+  "written_at": "2026-12-01T07:17:03Z",
+  "current_phase": "D3 设计",
+  "current_goal": {
+    "stage": "D3 设计",
+    "status": "in_progress",
+    "note": "下一步：总体设计（架构+数据模型+导入/排期机制）；未决项见 spec#open-questions"
+  },
+  "design_session": {},
+  "review_session": {},
+  "authoring_checkpoints": {},
+  "session_changes": [],
+  "dev_tasks": {
+    "D2": {
+      "id": "D2",
+      "title": "需求规格编写与 SPEC 审核",
+      "status": "completed",
+      "design_ref": "V0-POSITION-001",
+      "created_at": "2026-12-01",
+      "completed_at": "2026-12-01",
+      "gates": {
+        "spec_review.json verdict": "APPROVED; doc_structure 0 FAIL 0 WARN; ddd_lint PASS"
+      }
+    }
+  },
+  "drifts": [],
+  "outstanding_tasks": {
+    "B-1": {
+      "id": "B-1",
+      "kind": "user_decision",
+      "detail": "参考项目尚未与用户当面确认：检索后无解决同一约束的仓库，当前按「无参考」路径推进；若用户手头有可对标项目需在 D2 前补入 project-schema.references.peer_projects",
+      "discovered_at": "2026-12-01",
+      "fixed": null
+    }
+  },
+  "blockers_closed": []
+}

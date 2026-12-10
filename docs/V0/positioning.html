@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="knowledge_id" content="V0-POSITION-001">
+<meta name="version" content="0.1.0">
+<meta name="status" content="draft">
+<meta name="review_status" content="pending">
+<meta name="category" content="positioning">
+<meta name="owner" content="医生（使用者本人）">
+<meta name="last_updated" content="2026-12-01">
+<title>V0-POSITION-001 定位：肠胃科医生回访系统</title>
+</head>
+<body>
+
+<p class="doc-header">文档：V0-POSITION-001 定位　|　版本：v0.1.0　|　状态：draft　|　最后更新：2026-12-01</p>
+
+<section data-block-id="what">
+  <h2>做什么</h2>
+  <p><strong>一句话：</strong>给消化内科（肠胃科）医生一台 Windows 电脑上装完即用的单机程序，把「门诊/内镜病人名单 → 该在什么时候回访谁 → 回访完登记结果 → 自动排下一个复查节点」这条链从 Excel 手工台账里接过来，让医生不再靠翻表格和凭记忆决定今天该打哪个电话。</p>
+  <p><strong>不是什么：</strong>不是诊所管理软件（不做收费、处方、药品、库存），不是医院随访平台（不做多科室、多角色、HIS 对接），不是患者端 App（V0 医生一个人用，病人不装任何东西）。</p>
+  <p><strong>产品形态：</strong>Windows 桌面应用，Tauri 2 + SQLite，数据全部落本机单文件，离线可用，不需要账号、不需要服务器、不需要联网。</p>
+</section>
+
+<section data-block-id="target-users">
+  <h2>目标用户</h2>
+  <p><strong>主用户：一名消化内科医生本人</strong>（自己出门诊、自己做内镜、自己管随访）。</p>
+  <ul>
+    <li>典型场景：每周出 2–4 个半天门诊 + 若干内镜日；手上累积数百到两三千名需要定期复查的病人。</li>
+    <li>典型痛点：复查节点散在门诊病历、内镜报告、纸质登记本和自己的手机备忘录里；病人到期了没人提醒，等病人自己不舒服再来，已经错过最佳复查窗口。</li>
+    <li>当前替代方案：一个 Excel 表（姓名、电话、诊断、上次就诊日期、下次该复查时间）+ 手机日历提醒。问题：表会越滚越乱、无法按「本周到期」筛选、回访记录写在备注列里查不出来、换电脑就丢。</li>
+    <li>使用节奏：<strong>上班打开电脑第一件事</strong>是看今天/本周该回访谁；回访多在门诊间隙或下班前批量做。</li>
+  </ul>
+  <p><strong>次要用户（V0 不专门支持，但不得阻碍）：</strong>医生的助手/护士，可能在同一台电脑上代为录入。V0 不做账号与权限，视为同一使用者。</p>
+</section>
+
+<section data-block-id="problems">
+  <h2>要解决的问题</h2>
+  <p>按当前 Excel 方案的失效点逐条列出，每条给出可验收的量化判据。</p>
+  <ol>
+    <li><strong>到期漏访（最主要）。</strong>Excel 里「下次复查时间」列不会主动叫；医生只能靠翻表。<em>判据：</em>任意一天打开程序，能看到当天及已逾期未回访的全部病人清单，条数与数据库实际状态一致，无遗漏。</li>
+    <li><strong>回访记录无处安放。</strong>目前写在备注列，同一病人第二次回访就覆盖或堆叠，历史不可读。<em>判据：</em>同一病人历次回访可按时间纵向读出，每次含日期、方式、结论、是否接通。</li>
+    <li><strong>下次复查日期靠脑算。</strong>不同病种的复查间隔差异极大（见下），靠手工加月份容易算错、且中途改期后没有依据。<em>判据：</em>下次复查日可由规则自动给出默认值，医生可改；改后的值可追溯到「谁在什么时候改的、原值是什么」。</li>
+    <li><strong>名单进不来 / 进来就乱。</strong>内镜室或门诊系统只能导出 Excel；手机号被 Excel 吃掉前导 0、日期格式混用、同一病人多次就诊被当成多个人。<em>判据：</em>500 行文件一次导入，逐行校验，错误行给出「第 N 行 + 错在哪」，重导同一文件不产生重复病人。</li>
+    <li><strong>换电脑/重装即数据全灭。</strong><em>判据：</em>一键导出可还原的备份文件，在另一台机器上还原后数据与原件一致。</li>
+  </ol>
+
+  <h3>本专病的领域约束（这些决定了「回访周期」不能只做一条时间轴）</h3>
+  <p>肠胃科的随访天然分成<strong>两类性质不同</strong>的节点，V0 必须同时表达：</p>
+  <table>
+    <tr><th>类型</th><th>典型间隔</th><th>性质</th></tr>
+    <tr><td>短期症状/治疗随访</td><td>3 天 / 1 周 / 2 周 / 1 个月</td><td>问症状变化、用药依从、有无不良反应；可能连续多次后结束</td></tr>
+    <tr><td>长期复查节点</td><td>3 个月 / 6 个月 / 1 年 / 3 年</td><td>要求病人来做胃镜/肠镜/呼气试验；是「到期必须提醒去检查」，不是「打电话问候」</td></tr>
+  </table>
+  <p>已核实的周期依据（写入默认规则库，均为可追溯来源）：</p>
+  <ul>
+    <li><strong>幽门螺杆菌根除后复查：</strong>治疗结束<strong>至少 4 周</strong>后复查，尿素呼气试验为首选（中华医学会消化病学分会 Hp 学组《中国成年人幽门螺杆菌感染诊断、治疗与预防临床实践指南》，2026）。复查前需停抗生素/铋剂 ≥4 周、停抑酸药 ≥2 周。</li>
+    <li><strong>胃息肉切除后内镜复查：</strong>增生性/低危小息肉 3–5 年；腺瘤性 0.5–1 cm 1–3 年；多发、大息肉、广基、病理高级别病变 6 个月–1 年；腺瘤性息肉切除后部分来源建议 3–6 个月内首次复查。</li>
+    <li><strong>慢性萎缩性胃炎伴肠化：</strong>范围局限/轻中度约 3 年一次；范围广或伴肠化 1–2 年一次；重度萎缩伴肠化、低级别上皮内瘤变每年一次；OLGA/OLGIM III–IV 期每 1–2 年（MAPS III 2025 / 2025 上海共识口径）。</li>
+    <li><strong>炎症性肠病（IBD）维持期：</strong>每 3–6 个月评估疾病活动度与用药。</li>
+  </ul>
+  <p class="note">注：以上是「默认值来源」，不是硬编码诊疗规范。医生可在病种模板里改，改后的值优先级高于默认值。系统不承担诊疗决策责任，只承担「不忘记」。</p>
+</section>
+
+<section data-block-id="non-goals">
+  <h2>不做的事</h2>
+  <p>V0 明确排除，且这些排除不因「顺手就能做」而松动：</p>
+  <ul>
+    <li><strong>不做收费、处方、药品、库存、财务、医保。</strong>一行代码都不碰；这是诊所管理软件的领域。</li>
+    <li><strong>不做内镜图像与报告生成。</strong>不存图、不排版胃镜报告、不接内镜机。</li>
+    <li><strong>不做 HIS / 电子病历 / LIS 对接。</strong>V0 的入口只有两个：Excel 导入 + 手工录入。</li>
+    <li><strong>不做多医生、多科室、多角色、权限体系。</strong>V0 只有一个使用者。</li>
+    <li><strong>不做随访问卷引擎。</strong>不做题库、跳转逻辑、量表自动计分。回访记录 = 固定结构化字段 + 自由文本。</li>
+    <li><strong>不做短信 / 微信 / 自动外呼。</strong>V0 的「联系病人」只做三件事：显示号码、复制号码、记录「已联系/未接通」。（渠道能力是 V1 议题，且桌面端「自动发微信」不可行，见调研报告 §6.2。）</li>
+    <li><strong>不做云同步、账号、服务端。</strong>数据只在本机。</li>
+    <li><strong>不做患者端、不做公众号、不做小程序。</strong></li>
+    <li><strong>不做移动端。</strong>V1 才做 Android。</li>
+    <li><strong>不做机器学习 / 风险预测 / AI 辅助。</strong>规则库是查表，不是模型。</li>
+  </ul>
+</section>
+
+<section data-block-id="success">
+  <h2>成功标准</h2>
+  <p>可复盘的验收判据，不用「上线」当标准。</p>
+  <ol>
+    <li><strong>替代 Excel：</strong>连续 2 周，医生每天的实际工作流里不再打开那张 Excel 台账（以「本周到期清单」页的日均访问次数 ≥ 每天 1 次、Excel 台账最后修改日期停在切换日之前为证）。</li>
+    <li><strong>零漏访：</strong>对任意历史日期 D，程序能列出「D 当天到期」与「截至 D 已逾期未回访」的完整集合；构造测试数据后该集合与期望集合逐条相等。</li>
+    <li><strong>导入可用：</strong>500 行真实形态的 Excel（含手机号丢 0、四种日期写法、同一病人两次就诊、空手机号、重复行）一次导入：合法行全部入库、非法行全部带行号与原因进回执、重导零重复。</li>
+    <li><strong>周期可解释：</strong>每个回访任务都能回答「这个日期是怎么来的」——来自哪个病种模板/哪次手工修改/哪次回访后的推算。</li>
+    <li><strong>数据可带走：</strong>备份文件在另一台干净 Windows 机器上还原后，病人数、任务数、记录数与原机一致（逐表计数相等）。</li>
+    <li><strong>装完即用：</strong>在无网络、无 .NET/无 Python 环境的 Win10 机器上，安装后双击能启动并完成「导入 → 看到今日待访 → 登记一次回访 → 生成下一任务」全流程。</li>
+    <li><strong>日常负担可接受：</strong>登记一次回访的操作用时 ≤ 30 秒（不含通话本身），否则医生会退回纸笔。</li>
+  </ol>
+</section>
+
+<section data-block-id="version-scope">
+  <h2>版本范围（V0 / V1 / V2 的边界）</h2>
+  <table>
+    <tr><th>版本</th><th>形态</th><th>关键新增</th><th>对 V0 的约束</th></tr>
+    <tr><td><strong>V0</strong></td><td>Windows 单机，Tauri 2 + SQLite</td><td>病人档案、Excel 每日导入、回访排期与提醒、回访登记、备份</td><td>—</td></tr>
+    <tr><td><strong>V1</strong></td><td>Android 优先，与电脑共享数据</td><td>手机上查看待回访、录入回访结果；渠道辅助（复制话术 + 拉起微信/拨号）</td><td><strong>V0 的数据表从第一天就带 <code>uuid</code> / <code>updated_at</code> / <code>deleted_at</code></strong>，且 SQL 不散落在界面层——否则 V1 等于重写</td></tr>
+    <tr><td><strong>V2</strong></td><td>多医生 + 服务端</td><td>账号、权限、服务端持久化、多端在线</td><td>V0 的数据访问走 repository 接口，为换后端留缝</td></tr>
+  </table>
+  <p class="note">V1 的「数据共享」按<strong>双向同步</strong>预留（手机可录入），因此 V0 必须从第一天带同步所需三字段。这是本定位对技术选型唯一的硬约束。</p>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "config_version": "1.0",
+  "metadata_dir": ".he",
+  "harness_dir": ".he/harness",
+  "docs_root": "docs",
+  "plan_docs": {
+    "design_plan": "docs/design-plan.md",
+    "dev_plan": "docs/dev-plan.md"
+  },
+  "build_commands": [],
+  "models": [],
+  "created_at": "2026-12-01T07:08:27Z"
+}

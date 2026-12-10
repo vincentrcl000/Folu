@@ -1,0 +1,150 @@
+{
+  "schema_version": "1.0",
+  "project_type": "greenfield",
+  "project_name": "Folu",
+  "created_at": "2026-12-01",
+  "last_synced_at": "2026-12-01",
+  "doc_conventions": {
+    "roots": [
+      "docs"
+    ],
+    "version_grouping": {
+      "enabled": true
+    },
+    "phase_grouping": {
+      "enabled": false
+    },
+    "design_doc_pattern": "**/*.md",
+    "roadmap_pattern": null,
+    "metadata_location": "embedded",
+    "naming_template": "{topic}.md"
+  },
+  "scope": {
+    "active_versions": [
+      "V0"
+    ],
+    "maintenance_versions": [],
+    "archived_versions": []
+  },
+  "anchors": [
+    {
+      "doc_id": "V0-POSITION-001",
+      "doc_path": "docs/V0/positioning.html",
+      "role": "position",
+      "spec_kind": "positioning",
+      "anchors": [
+        "what",
+        "target-users",
+        "problems",
+        "non-goals",
+        "success",
+        "version-scope"
+      ]
+    },
+    {
+      "doc_id": "V0-SPEC-001",
+      "doc_path": "docs/V0/spec.html",
+      "role": "spec",
+      "spec_kind": "spec",
+      "anchors": [
+        "scope",
+        "background",
+        "goals-non-goals",
+        "priority",
+        "constraints",
+        "term-patient",
+        "term-visit",
+        "term-chain",
+        "term-task",
+        "term-record",
+        "term-node",
+        "fr-001",
+        "fr-002",
+        "fr-003",
+        "fr-004",
+        "fr-005",
+        "fr-006",
+        "fr-007",
+        "fr-008",
+        "fr-009",
+        "fr-010",
+        "fr-011",
+        "fr-012",
+        "fr-013",
+        "fr-014",
+        "fr-015",
+        "fr-016",
+        "nfr-001",
+        "nfr-002",
+        "nfr-003",
+        "nfr-004",
+        "nfr-005",
+        "nfr-006",
+        "nfr-007",
+        "nfr-008",
+        "out-of-scope",
+        "success-metrics",
+        "traceability",
+        "open-questions"
+      ]
+    }
+  ],
+  "roadmap_references": [],
+  "document_inventory": [
+    {
+      "doc_id": "V0-POSITION-001",
+      "version": "0.1.0",
+      "doc_path": "docs/V0/positioning.html",
+      "category": "positioning",
+      "status": "draft",
+      "implementation_status": "not_started",
+      "depends_on": []
+    },
+    {
+      "doc_id": "V0-RESEARCH-001",
+      "version": "0.1.0",
+      "doc_path": "docs/V0/00-调研-医生回访系统.md",
+      "category": "research",
+      "status": "draft",
+      "implementation_status": "not_started",
+      "depends_on": []
+    },
+    {
+      "doc_id": "V0-SPEC-001",
+      "version": "0.1.0",
+      "doc_path": "docs/V0/spec.html",
+      "category": "spec",
+      "status": "draft",
+      "implementation_status": "not_started",
+      "depends_on": [
+        "V0-POSITION-001"
+      ]
+    },
+    {
+      "doc_id": "V0-ARCH-001",
+      "version": "0.1.0",
+      "doc_path": "docs/V0/architecture.html",
+      "category": "architecture",
+      "status": "draft",
+      "implementation_status": "not_started",
+      "depends_on": [
+        "V0-SPEC-001"
+      ]
+    }
+  ],
+  "code_conventions": {
+    "language": "rust",
+    "roots": [
+      "src-tauri",
+      "src"
+    ],
+    "ignore_patterns": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/target/**"
+    ]
+  },
+  "references": {
+    "peer_projects": []
+  }
+}

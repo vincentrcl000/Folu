@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="knowledge_id" content="V0-ARCH-001">
+<meta name="version" content="0.1.0">
+<meta name="status" content="draft">
+<meta name="review_status" content="pending">
+<meta name="category" content="architecture">
+<meta name="phase" content="D3">
+<meta name="implementation_status" content="not_started">
+<meta name="owner" content="医生（使用者本人）">
+<meta name="last_updated" content="2026-12-01">
+<title>V0-ARCH-001 总体设计：桌面单机架构</title>
+</head>
+<body>
+
+<p class="doc-header">文档：V0-ARCH-001 总体设计　|　版本：v0.1.0　|　阶段：D3　|　上游：V0-SPEC-001</p>
+
+<section data-block-id="layers">
+  <h2>分层与职责</h2>
+  <p>四层，依赖单向向下；上层不得直接触碰下层以下的实现（尤其界面层不得出现 SQL，NFR-004）。</p>
+  <table>
+    <tr><th>层</th><th>职责</th><th>不做什么</th><th>落点</th></tr>
+    <tr><td><strong>UI 层</strong>（Tauri WebView）</td><td>页面、表单、清单视图、提醒弹窗与托盘角标</td><td>不写 SQL、不做日期推算、不判断业务状态</td><td><code>src/</code>（Vue 3 + TS）</td></tr>
+    <tr><td><strong>命令层</strong>（Tauri commands）</td><td>把 UI 的一次动作翻译成一次用例调用；入参校验与错误翻译</td><td>不含业务规则</td><td><code>src-tauri/src/commands/</code></td></tr>
+    <tr><td><strong>领域服务层</strong></td><td>排期推算、导入校验与规范化、回访登记事务、统计口径</td><td>不直接发 SQL（经 repository）</td><td><code>src-tauri/src/domain/</code></td></tr>
+    <tr><td><strong>数据访问层</strong>（repository）</td><td>SQL、事务边界、迁移、备份快照</td><td>不含业务判断</td><td><code>src-tauri/src/store/</code></td></tr>
+  </table>
+  <p><strong>横切</strong>：配置（间隔默认值、按计划/按实际口径、未来天数 N）、本地日志、单实例锁（防止双开写坏库）。</p>
+  <p><strong>为什么是这一刀</strong>：V1 要把数据搬到 Android、V2 要把数据搬到服务端。把 SQL 全部压在 repository 一层，替换存储或改成远端 API 时只改这一层的实现，领域服务与 UI 不动。这条边界在 NFR-004 里已被写成可静态检查的判据。</p>
+</section>
+
+<section data-block-id="data-model">
+  <h2>数据模型</h2>
+  <p>五张业务表。全部带 <code>uuid TEXT PK</code>、<code>updated_at</code>、<code>deleted_at</code>（NFR-003），删除一律软删。</p>
+  <table>
+    <tr><th>表</th><th>关键字段</th><th>约束</th></tr>
+    <tr><td><code>patient</code></td><td>name, gender, birth_date, phone, medical_no, note</td><td>手机号唯一（部分索引，排除空值）；姓名+出生日期 复合唯一兜底</td></tr>
+    <tr><td><code>visit</code></td><td>patient_uuid, visit_date, visit_type, chief_complaint, diagnosis, endoscopy, pathology, hp_status, treatment, memo</td><td>(patient_uuid, visit_date, visit_type) 业务唯一</td></tr>
+    <tr><td><code>template</code> / <code>template_node</code></td><td>name, basis；node: template_uuid, seq, offset_days, task_kind, script</td><td>node 按 (template_uuid, seq) 唯一</td></tr>
+    <tr><td><code>task</code></td><td>visit_uuid, template_uuid, node_seq, due_date, task_kind, status, base_date, base_mode, origin</td><td>唯一 (visit_uuid, template_uuid, node_seq)；索引 (status, due_date)</td></tr>
+    <tr><td><code>record</code></td><td>task_uuid, contact_date, channel, connect_status, symptom, adherence, need_revisit, conclusion, next_task_uuid</td><td>一对一 task；next_task_uuid 指回生成的下一任务</td></tr>
+  </table>
+  <h3>三条建模决定</h3>
+  <ul>
+    <li><strong>visit 必须独立成表</strong>：Excel 一行 = 一次就诊。同一病人两次就诊产生两条互不影响的链，改第二条不动第一条（FR-002 判据）。</li>
+    <li><strong>task 存「推导四要素」而非只存日期</strong>：<code>base_date</code> + <code>template_node.offset_days</code> + <code>base_mode</code> + <code>origin</code>。到期日 = base_date + offset，随时可重算自证（NFR-007）。改期不改这些要素，而是新增一条 <code>task_reschedule</code> 记录（original/new/at/reason），保证「日期怎么来的」可追溯。</li>
+    <li><strong>interval 存天数，不存「N 个月」</strong>：月长不等，存月份会在 1 月 31 日 + 1 个月这类边界上产生歧义。<code>offset_days</code> 是唯一真值源，模板界面上的「3 个月」按 90 天写入并在 UI 明示折算结果。</li>
+  </ul>
+</section>
+
+<section data-block-id="data-flow">
+  <h2>关键数据流</h2>
+  <h3>导入（FR-005 / FR-006）</h3>
+  <pre>
+选文件 → 读表头并映射 → 逐行规范化(手机号/日期) → 逐行校验
+      → 分拣：合法行 | 错误行 | 冲突行
+      → 预览确认 → 单事务写入(patient upsert → visit → task 生成)
+      → 回执(错误行带行号/列/原值/原因)
+  </pre>
+  <ul>
+    <li>规范化先于校验：先得到干净值再判格式，否则「带空格的手机号」会被误判非法。</li>
+    <li>冲突（sr-001 修正后）三分支：跳过 / 覆盖 / 另建，均需人工确认，不静默。</li>
+    <li>整批单事务，中途失败全部回滚（NFR-002）。</li>
+  </ul>
+  <h3>登记（FR-009 / FR-010）</h3>
+  <pre>
+保存 → 单事务{ 写 record; 原 task.status=已完成; 按 base_mode 生成下一 task }
+     → 返回新任务日期与推导说明
+  </pre>
+  <p>「未接通 / 号码错误 / 拒访」走同一事务，下一任务固定为次日（重拨），临床字段不参与。</p>
+  <h3>提醒（FR-008）</h3>
+  <pre>
+启动 → 查 count(今日) + count(逾期) → 汇总弹窗 + 托盘角标
+运行中 → 跨天检测(本地日期变化) → 重算角标
+稍后/静音 → 只写 local_reminder_state，不动 task
+  </pre>
+  <p>提醒状态与任务状态分离：静音绝不改任务，否则「静音一次 = 漏一个病人」。</p>
+</section>
+
+<section data-block-id="decisions">
+  <h2>设计决定与取舍</h2>
+  <table>
+    <tr><th>#</th><th>决定</th><th>备选与放弃理由</th></tr>
+    <tr><td>D-01</td><td>下一周期默认「按实际回访日」为基准</td><td>按计划：逾期补访后日期会持续漂移，医生更难对齐真实节奏。设 <code>base_mode</code> 可按任务覆盖，留在配置里。</td></tr>
+    <tr><td>D-02</td><td>就诊只「作废」不「删除」</td><td>物理删除会连带孤儿任务，且审计上不可回溯；作废=软删，可恢复。</td></tr>
+    <tr><td>D-03</td><td>模板间隔统一折算为天数存储</td><td>存「月/年」需要闰年与月末规则，收益不抵复杂度；折算在写入时一次完成并显式展示。</td></tr>
+    <tr><td>D-04</td><td>改期用独立表追加，不覆盖 task.due_date 的历史</td><td>直接改字段会丢原值，NFR-007 无法自证。</td></tr>
+    <tr><td>D-05</td><td>提醒不依赖系统通知</td><td>Windows 通知需应用标识且可被用户关闭；应用内汇总 + 角标是可靠下限（FR-008 判据）。</td></tr>
+    <tr><td>D-06</td><td>备份为「数据库快照 + 元信息 + 校验和」的单文件</td><td>直接拷 .db 文件无法做版本兼容检查与完整性校验（FR-014 篡改判据）。</td></tr>
+    <tr><td>D-07</td><td>以「无参考项目」路径论证</td><td>调研已确认无同约束仓库（V0-RESEARCH-001 §7）；每条决定按净收益/结构化/彻底性/克制四项自证，不靠照抄。</td></tr>
+  </table>
+</section>
+
+<section data-block-id="boundary">
+  <h2>边界与不变量</h2>
+  <h3>对外边界</h3>
+  <ul>
+    <li>输入只有两个：Excel 文件、界面录入。无网络、无外部服务、无 HIS 接口。</li>
+    <li>输出只有三个：界面、托盘与弹窗、导出的 xlsx/csv 与备份文件。</li>
+    <li>无账号体系；单实例运行，第二个实例只唤起第一个。</li>
+  </ul>
+  <h3>必须恒成立的不变量</h3>
+  <ol>
+    <li><strong>INV-1</strong>：任一 <code>task</code> 的 <code>due_date</code> 可由 <code>base_date + offset_days</code> 重算得到；不可者视为数据损坏。</li>
+    <li><strong>INV-2</strong>：不存在指向已作废 visit 且状态为「待办」的 task。</li>
+    <li><strong>INV-3</strong>：一条 record 最多派生一条后继 task；结束随访后其后继为 0。</li>
+    <li><strong>INV-4</strong>：今日待办与逾期待办集合不相交。</li>
+    <li><strong>INV-5</strong>：任何写入失败后，五表计数与失败前一致（原子性）。</li>
+  </ol>
+  <p class="note">INV-1…INV-5 在 D4 各切片中逐条配对负向用例（NEG-），D6 用 harness 证明其可被违反时确实报错。</p>
+</section>
+
+</body>
+</html>

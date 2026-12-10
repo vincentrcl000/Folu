@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0",
+  "reviewed_anchors": ["V0-POSITION-001", "V0-SPEC-001"],
+  "reviewed_at": "2026-12-01T15:40:00+08:00",
+  "reviewer": "7poem (编排者自审，单轮；未使用独立审阅者)",
+  "verdict": "APPROVED",
+  "completeness": {
+    "C1_background": {"required": true, "present": true, "evidence": "spec#background — 五条 Excel 失效点，逐条对应 FR"},
+    "C2_goals": {"required": true, "present": true, "evidence": "spec#goals-non-goals — 5 条目标 + 11 条非目标"},
+    "C3_stakeholders": {"required": false, "present": false, "evidence": "规格内无独立干系人节；定位文档 V0-POSITION-001#target-users 已覆盖 — WARN"},
+    "C4_func_req": {"required": true, "present": true, "evidence": "FR-001…FR-016 各自成节，每节含内容 + 判据 + 追溯；优先级见 spec#priority 汇总表"},
+    "C5_nonfunc_req": {"required": true, "present": true, "evidence": "NFR-001…NFR-008 各自成节，均带可测指标"},
+    "C6_constraints": {"required": true, "present": true, "evidence": "spec#constraints — 5 条硬约束 + A1…A5 假设"},
+    "C7_concepts": {"required": true, "present": true, "evidence": "term-patient / term-visit / term-chain / term-task / term-record / term-node 六个独立节"},
+    "C8_out_of_scope": {"required": true, "present": true, "evidence": "spec#out-of-scope — 按 V1/V2/未立项三档归置"},
+    "C9_open_q": {"required": false, "present": true, "evidence": "spec#open-questions — 3 条未决，各带建议"},
+    "C10_success": {"required": true, "present": true, "evidence": "spec#success-metrics — 7 项度量，均含取证方式"}
+  },
+  "criteria": {
+    "R1_existence": {"result": "PASS", "evidence": "两处 anchors 记录均有非空 anchors[]；doc_path 存在；两个 doc_id 均在 document_inventory[]（核验脚本 exit 0）"},
+    "R2_anchorability": {"result": "PASS", "evidence": "机械核验：V0-POSITION-001 声明 6 个锚点全部命中；V0-SPEC-001 声明 39 个锚点全部命中（data-block-id），缺失 0 条"},
+    "R3_clarity": {"result": "PASS", "evidence": "16 条 FR 与 8 条 NFR 均带判据；无「等/相关功能」式悬空表述；判据均可构造集合比对或命令复跑"},
+    "R4_consistency": {"result": "PASS", "evidence": "定位与规格在版本边界、非目标、同步三字段约束上一致；规格 FR-006 的日期形态是定位「四种」的超集，非矛盾"},
+    "R5_scope": {"result": "PASS", "evidence": "C2 非目标 11 条 + C8 范围外 6 行，两侧同时存在且措辞对齐"},
+    "R6_traceability": {"result": "PASS", "evidence": "每条 FR/NFR 带「追溯」行；spec#traceability 双向覆盖 D1 五个问题，无落单条目"},
+    "R7_no_impl_leak": {"result": "WARN", "evidence": "C6 固定了 Tauri 2 + SQLite 与 repository 分层；属定位给定的不可动约束，但确实含 HOW 成分，记录不阻塞"}
+  },
+  "open_issues": [
+    {
+      "id": "sr-001",
+      "criterion": "R3",
+      "severity": "blocker",
+      "anchor": "V0-SPEC-001",
+      "anchor_id": "fr-005",
+      "desc": "导入幂等键原为「病人唯一键 + 就诊日期」，同一病人同一天两次同类型就诊会被静默判为重复，等于丢掉一次真实就诊",
+      "status": "closed",
+      "closed_by": "in_slice_rerun",
+      "fix": "业务键补入「就诊类型」；同类型同日冲突与字段不一致两种情形强制人工确认（跳过/覆盖/另建），不再静默跳过"
+    },
+    {
+      "id": "sr-002",
+      "criterion": "R3",
+      "severity": "blocker",
+      "anchor": "V0-SPEC-001",
+      "anchor_id": "fr-001",
+      "desc": "手机号与出生日期均标为可选，两者皆缺时病人无唯一键，同批多个无标识病人会互相覆盖；老年病人无手机号在消化科并不罕见",
+      "status": "closed",
+      "closed_by": "in_slice_rerun",
+      "fix": "改为「手机号与出生日期至少必填其一」，两者皆无时拒绝保存并提示"
+    },
+    {
+      "id": "sr-003",
+      "criterion": "C4",
+      "severity": "advisory",
+      "anchor": "V0-SPEC-001",
+      "anchor_id": "priority",
+      "desc": "优先级以汇总表给出，未逐条内联到各 FR 节；下游按 ID 查表可行，但单看某个 FR 节时看不到优先级",
+      "status": "open",
+      "owner": "D3 设计阶段可按需内联"
+    },
+    {
+      "id": "sr-004",
+      "criterion": "C3",
+      "severity": "advisory",
+      "anchor": "V0-SPEC-001",
+      "anchor_id": "background",
+      "desc": "规格内无独立干系人节，靠定位文档 target-users 覆盖；单机单用户项目可接受",
+      "status": "open",
+      "owner": "无需处理"
+    }
+  ],
+  "spec_doc_revisions": {
+    "V0-POSITION-001": "0.1.0",
+    "V0-SPEC-001": "0.1.0"
+  },
+  "notes": [
+    "本次审核为编排者自审单轮，未使用独立审阅者；两个 blocker 均在裁决前修正并复验，属已闭合而非豁免。",
+    "R7 WARN 的来源是定位已把平台与库选型定为不可动约束（D1 裁决），规格只是引用该约束，不构成新的实现设计泄漏。"
+  ]
+}

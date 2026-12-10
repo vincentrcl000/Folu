@@ -1,0 +1,5 @@
+# ddd_state.py runtime artifacts — the ledger itself is committed
+*.lock
+*.bak-auto-*
+*.bak
+.tmp.*
