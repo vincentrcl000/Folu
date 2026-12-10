@@ -80,7 +80,7 @@
   <table>
     <tr><th>表</th><th>关键字段</th><th>约束</th></tr>
     <tr><td><code>patient</code></td><td>name, gender, birth_date, phone, medical_no, note</td><td>手机号唯一（部分索引，排除空值）；姓名+出生日期 复合唯一兜底</td></tr>
-    <tr><td><code>visit</code></td><td>patient_uuid, visit_date, visit_type, chief_complaint, diagnosis, endoscopy, pathology, hp_status, treatment, memo</td><td>(patient_uuid, visit_date, visit_type) 业务唯一</td></tr>
+    <tr><td><code>visit</code></td><td>patient_uuid, visit_date, visit_type, <strong>seq_no</strong>, chief_complaint, diagnosis, endoscopy, pathology, hp_status, treatment, memo</td><td><code>(patient_uuid, visit_date, visit_type, seq_no)</code> 唯一；<strong>导入幂等键仍是</strong> <code>(病人唯一键, 就诊日期, 就诊类型)</code> —— 前者是数据库能表达「同类型同日真的来了两次」，后者是判断「这一行是不是重复」。两者不能合并成一个索引，否则 FR-005 的「另建一条就诊」无处落地</td></tr>
     <tr><td><code>template</code></td><td>name, basis, is_active</td><td>name 唯一</td></tr>
     <tr><td><code>template_node</code></td><td>template_uuid, seq, offset_days, task_kind, script</td><td>node 按 (template_uuid, seq) 唯一</td></tr>
     <tr><td><code>task</code></td><td>visit_uuid, template_uuid, template_name, node_seq, offset_days, due_date, task_kind, status, base_date, base_mode, origin</td><td>唯一 (visit_uuid, template_uuid, node_seq)；索引 (status, due_date)</td></tr>

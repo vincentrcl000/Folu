@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "revision": 17,
+  "revision": 81,
   "created_at": "2026-12-10T15:36:15Z",
-  "written_at": "2026-12-10T16:31:55Z",
+  "written_at": "2026-12-10T16:50:52Z",
   "line": "a",
   "iterations": [
     {
@@ -374,6 +374,1446 @@
           "ok": true
         }
       ]
+    },
+    {
+      "at": "2026-12-10T16:43:27Z",
+      "kind": "audit",
+      "node": "n-0009",
+      "stage": "detail",
+      "ok": true,
+      "digest": "235074e48e510adc",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "逐条比对 architecture#data-model 的八表与 0001_init.sql：列名、唯一索引、CHECK 枚举一致；迁移事务化与 user_version 语义正确。未发现新问题。"
+    },
+    {
+      "at": "2026-12-10T16:43:27Z",
+      "kind": "audit",
+      "node": "n-0014",
+      "stage": "detail",
+      "ok": true,
+      "digest": "0719810b8e7d8284",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-1 upsert 命中既有病人时直接 UPDATE 全部字段，等于静默覆盖，违反 FR-005「不得静默跳过/覆盖」；改为显式 MergePolicy{Skip,Overwrite}，默认 Skip 且不写库，并补 INV-SLICE-STORE-02-3 / NEG-SLICE-STORE-02-3"
+    },
+    {
+      "at": "2026-12-10T16:43:27Z",
+      "kind": "audit",
+      "node": "n-0015",
+      "stage": "detail",
+      "ok": true,
+      "digest": "7ffa717efb68e4b7",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-1 「INV-4 的实现点」把架构级不变量写成切片内 INV id，门禁要求配对的 NEG；改为普通表述「架构不变量 4」"
+    },
+    {
+      "at": "2026-12-10T16:43:27Z",
+      "kind": "audit",
+      "node": "n-0016",
+      "stage": "detail",
+      "ok": true,
+      "digest": "4df6d858d6b6532c",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-1 同 n-0015：INV-3 / INV-5 是架构级不变量，写成 INV id 会被当切片内不变量；改为普通表述"
+    },
+    {
+      "at": "2026-12-10T16:43:27Z",
+      "kind": "audit",
+      "node": "n-0017",
+      "stage": "detail",
+      "ok": true,
+      "digest": "beba61c27cec537a",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "核对 NFR-006 三条判据（备份默认加密 / 库文件在用户数据目录 / 清空需二次确认）均落到本片的 INV-NEG 对；未发现新问题。"
+    },
+    {
+      "at": "2026-12-10T16:43:57Z",
+      "node": "n-0009",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "235074e48e510adc",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:43:57Z",
+      "node": "n-0014",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "0719810b8e7d8284",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:43:57Z",
+      "node": "n-0015",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "7ffa717efb68e4b7",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:43:57Z",
+      "node": "n-0016",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "4df6d858d6b6532c",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:43:57Z",
+      "node": "n-0017",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "beba61c27cec537a",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:44:44Z",
+      "kind": "audit",
+      "node": "n-0010",
+      "stage": "detail",
+      "ok": true,
+      "digest": "9954236d7f8f4827",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "核对折算表与 describe_days 的回显一致性；固定系数与 architecture D-03 口径一致。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:44:44Z",
+      "kind": "audit",
+      "node": "n-0018",
+      "stage": "detail",
+      "ok": true,
+      "digest": "ce1882b296a22dff",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-1 引用架构不变量时写了 INV-1 形式，会被门禁当成切片内不变量；改为普通表述"
+    },
+    {
+      "at": "2026-12-10T16:44:44Z",
+      "kind": "audit",
+      "node": "n-0019",
+      "stage": "detail",
+      "ok": true,
+      "digest": "77b6a9120a5a7a7a",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "核对 step 4「override 改写 offset_days 以保等式」与 INV-SLICE-SCHED-03-1 自洽；preview_id 防止预览与提交分叉。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:44:44Z",
+      "kind": "audit",
+      "node": "n-0020",
+      "stage": "detail",
+      "ok": true,
+      "digest": "2b3c6d9649d4d7b6",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-1 to_days 带未使用的 anchor 参数，会诱导实现者按自然月计算；删掉该参数"
+    },
+    {
+      "at": "2026-12-10T16:44:44Z",
+      "kind": "audit",
+      "node": "n-0021",
+      "stage": "detail",
+      "ok": true,
+      "digest": "e20ce488edb7c47e",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-2 next_task 用 NotApplicable 错误表达「未接通」这一正常分支，调用方会把它当失败而丢掉重拨；改为调用约定 + 编程错误护栏，并写明先分派再调用"
+    },
+    {
+      "at": "2026-12-10T16:44:46Z",
+      "node": "n-0010",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "9954236d7f8f4827",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:44:46Z",
+      "node": "n-0018",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "ce1882b296a22dff",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:44:46Z",
+      "node": "n-0019",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "77b6a9120a5a7a7a",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:44:46Z",
+      "node": "n-0020",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "2b3c6d9649d4d7b6",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:44:46Z",
+      "node": "n-0021",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "e20ce488edb7c47e",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:47:43Z",
+      "kind": "audit",
+      "node": "n-0009",
+      "stage": "detail",
+      "ok": true,
+      "digest": "704f05faa4609424",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评（第二轮）：visit 表加 seq_no 并使唯一索引含 seq_no，与 architecture#data-model 回写后一致；八表其余 DDL 未动。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:47:43Z",
+      "kind": "audit",
+      "node": "n-0014",
+      "stage": "detail",
+      "ok": true,
+      "digest": "cdb12833031ef14b",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评：newVisitRepo::insert 增加 seq_no 参数、新增 max_seq_no，并补 INV/NEG-SLICE-STORE-02-5；MergePolicy 的 Skip 分支不写库。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:47:43Z",
+      "kind": "audit",
+      "node": "n-0015",
+      "stage": "detail",
+      "ok": true,
+      "digest": "e5d8065fa2d29968",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评：task 唯一键仍是 (visit_uuid, template_uuid, node_seq)，未受 visit.seq_no 影响。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:47:43Z",
+      "kind": "audit",
+      "node": "n-0016",
+      "stage": "detail",
+      "ok": true,
+      "digest": "d9b9b77cc33d8bc9",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评：register_followup 的对象是 task，与 visit.seq_no 无耦合。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:47:43Z",
+      "kind": "audit",
+      "node": "n-0017",
+      "stage": "detail",
+      "ok": true,
+      "digest": "031d38acc86d50e4",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评：备份/清空按表遍历，新增 seq_no 只是 visit 的一列，不影响备份格式与清空逻辑。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:47:46Z",
+      "node": "n-0009",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit(digest 重盖) 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "704f05faa4609424",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:47:46Z",
+      "node": "n-0014",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit(digest 重盖) 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "cdb12833031ef14b",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:47:46Z",
+      "node": "n-0015",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit(digest 重盖) 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "e5d8065fa2d29968",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:47:46Z",
+      "node": "n-0016",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit(digest 重盖) 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "d9b9b77cc33d8bc9",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:47:46Z",
+      "node": "n-0017",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit(digest 重盖) 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "031d38acc86d50e4",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:47:51Z",
+      "kind": "audit",
+      "node": "n-0011",
+      "stage": "detail",
+      "ok": true,
+      "digest": "fa139d03cd45fcd7",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "核对别名表与 map_headers 的必需字段判定；缺列在读表阶段失败的处理正确。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:47:51Z",
+      "kind": "audit",
+      "node": "n-0022",
+      "stage": "detail",
+      "ok": true,
+      "digest": "191b5acaed09214a",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "核对规范化顺序（先规范化后校验）与八种手机号写法、五种日期写法的归一。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:47:51Z",
+      "kind": "audit",
+      "node": "n-0023",
+      "stage": "detail",
+      "ok": true,
+      "digest": "06c75d62917039af",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "核对 500 行/20 错误的分拣算术与行号 1 基约定；三向分拣为纯函数不写库。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:47:51Z",
+      "kind": "audit",
+      "node": "n-0024",
+      "stage": "detail",
+      "ok": true,
+      "digest": "dd190c09a26f0e52",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-1 §9.4 step 5 原写「为 visit 生成新 uuid 绕过唯一性」，落实不了 FR-005 的另建；改为 max_seq_no+1 的 seq_no 方案，并回写 architecture 与 STORE"
+    },
+    {
+      "at": "2026-12-10T16:47:51Z",
+      "kind": "audit",
+      "node": "n-0025",
+      "stage": "detail",
+      "ok": true,
+      "digest": "d046abe7aa469feb",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-1 表格标题写「两种失败」但实际列了三种情形，改为「三种情形」"
+    },
+    {
+      "at": "2026-12-10T16:47:51Z",
+      "kind": "audit",
+      "node": "n-0026",
+      "stage": "detail",
+      "ok": true,
+      "digest": "c437d48d4d88c671",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "核对回执四要素（行号/列名/原值/原因）与 CSV BOM+CRLF；raw_value 不清洗。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:47:55Z",
+      "node": "n-0011",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "fa139d03cd45fcd7",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:47:55Z",
+      "node": "n-0022",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "191b5acaed09214a",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:47:55Z",
+      "node": "n-0023",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "06c75d62917039af",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:47:55Z",
+      "node": "n-0024",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "dd190c09a26f0e52",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:47:55Z",
+      "node": "n-0025",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "d046abe7aa469feb",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:47:55Z",
+      "node": "n-0026",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "c437d48d4d88c671",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:49:07Z",
+      "kind": "audit",
+      "node": "n-0012",
+      "stage": "detail",
+      "ok": true,
+      "digest": "e5a475b62bd0dadb",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "核对三桶划分（= / < / >）覆盖全部 pending 且互斥；days_overdue 的符号约定与三个桶一致。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:49:07Z",
+      "kind": "audit",
+      "node": "n-0027",
+      "stage": "detail",
+      "ok": true,
+      "digest": "f7a67348a3ed3ccb",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-1 复核 FR-008 第三条判据「静音后重启仍被抑制」：确认 should_popup 从库读 state 而非内存，且 NEG 用内存标志自证能红。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:49:07Z",
+      "kind": "audit",
+      "node": "n-0028",
+      "stage": "detail",
+      "ok": true,
+      "digest": "d3f74ccdb445fe86",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "核对非接通状态下 editable_fields 为空集 + validate 拒绝临床字段，避免脏数据；接通状态为枚举。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:49:08Z",
+      "kind": "audit",
+      "node": "n-0029",
+      "stage": "detail",
+      "ok": true,
+      "digest": "db965d064d99a8f8",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "核对编排层只做业务分派、事务在 M-STORE 单一入口；SaveOutcome 与落库值同源。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:49:08Z",
+      "kind": "audit",
+      "node": "n-0030",
+      "stage": "detail",
+      "ok": true,
+      "digest": "37013606452f03fb",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-1 复核 Refused 走 Redial 而非 End，与 architecture#data-flow「三种非接通统一次日重拨」一致；补 INV/NEG 防止把拒访并进结束随访。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:49:08Z",
+      "kind": "audit",
+      "node": "n-0031",
+      "stage": "detail",
+      "ok": true,
+      "digest": "9375df1c4d521bdc",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "AUD-2 复核时发现 9.6 章节锚点误写为 #slices-follow-06，与树里 block slice-follow-06 不符，已改正。其余无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:49:14Z",
+      "node": "n-0012",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "e5a475b62bd0dadb",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:49:14Z",
+      "node": "n-0027",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "f7a67348a3ed3ccb",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:49:14Z",
+      "node": "n-0028",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "d3f74ccdb445fe86",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:49:14Z",
+      "node": "n-0029",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "db965d064d99a8f8",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:49:15Z",
+      "node": "n-0030",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "37013606452f03fb",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:49:15Z",
+      "node": "n-0031",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "9375df1c4d521bdc",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:50:48Z",
+      "kind": "audit",
+      "node": "n-0013",
+      "stage": "detail",
+      "ok": true,
+      "digest": "2526bec337f83c34",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "核对条件全 AND 的单调性与 build_where 单一构造点；search/count 共用同一 WHERE。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:50:48Z",
+      "kind": "audit",
+      "node": "n-0032",
+      "stage": "detail",
+      "ok": true,
+      "digest": "f2d832350ff54fc6",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "核对列常量单一来源、待访清单为独立文件、CSV BOM+CRLF 与转义。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:50:48Z",
+      "kind": "audit",
+      "node": "n-0033",
+      "stage": "detail",
+      "ok": true,
+      "digest": "098f746abfc4ddb1",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "核对月边界用 chrono 月份运算而非 +30 天；not_visited 与 lost 拆成两个数；分母 0 返回 0.0。无新发现。"
+    },
+    {
+      "at": "2026-12-10T16:50:48Z",
+      "kind": "audit",
+      "node": "n-0034",
+      "stage": "detail",
+      "ok": true,
+      "digest": "b66f1b5fb4f392ea",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-1 visited 卡片按 contact_date 计数，但下钻用 due_from/due_to 过滤，「上月到期、本月回访」的记录会被卡片计入而明细缺失，数字与明细对不上；Filter 增 contact_from/contact_to，下钻改按回访日期，并补 INV/NEG-SLICE-REPORT-04-5"
+    },
+    {
+      "at": "2026-12-10T16:50:48Z",
+      "kind": "audit",
+      "node": "n-0035",
+      "stage": "detail",
+      "ok": true,
+      "digest": "eac11ae5f4aff260",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-2 极端筛选边界写成 name_like=\"%\"，但 % 已按字面转义，测不到全表扫描；改为空 Filter 并说明原因"
+    },
+    {
+      "at": "2026-12-10T16:50:52Z",
+      "node": "n-0013",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "2526bec337f83c34",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:50:52Z",
+      "node": "n-0032",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "f2d832350ff54fc6",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:50:52Z",
+      "node": "n-0033",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "098f746abfc4ddb1",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:50:52Z",
+      "node": "n-0034",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "b66f1b5fb4f392ea",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:50:52Z",
+      "node": "n-0035",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "eac11ae5f4aff260",
+      "evidence": {}
     }
   ]
 }

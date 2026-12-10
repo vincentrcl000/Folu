@@ -1,8 +1,8 @@
 {
   "schema_version": "2.0",
-  "revision": 46,
+  "revision": 84,
   "created_at": "2026-12-10T09:26:12Z",
-  "written_at": "2026-12-10T16:33:42Z",
+  "written_at": "2026-12-10T16:50:52Z",
   "project": "Folu",
   "line": "a",
   "ladder": "full",
@@ -69,7 +69,7 @@
                 "ref": "docs/V0/architecture.html",
                 "version": "V0",
                 "block": "layers",
-                "digest": "cff91827b7cbedba"
+                "digest": "9ac2ee0668a2a855"
               }
             ],
             "carried": false,
@@ -77,7 +77,7 @@
             "from_id": null,
             "status": "approved",
             "opened_at": "2026-12-10T09:30:21Z",
-            "converged_at": "2026-12-10T15:36:20Z",
+            "converged_at": "2026-12-10T16:46:39Z",
             "pruned": false,
             "prune_reason": null,
             "children": [
@@ -116,19 +116,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-STORE/detailed.md",
                         "version": "V0",
-                        "block": "slice-store-01"
+                        "block": "slice-store-01",
+                        "digest": "e40e02e1dd51b5b2"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:30:58Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:47:46Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0014",
@@ -141,19 +142,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-STORE/detailed.md",
                         "version": "V0",
-                        "block": "slice-store-02"
+                        "block": "slice-store-02",
+                        "digest": "e40e02e1dd51b5b2"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:46Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:47:46Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0015",
@@ -166,19 +168,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-STORE/detailed.md",
                         "version": "V0",
-                        "block": "slice-store-03"
+                        "block": "slice-store-03",
+                        "digest": "e40e02e1dd51b5b2"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:46Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:47:46Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0016",
@@ -191,19 +194,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-STORE/detailed.md",
                         "version": "V0",
-                        "block": "slice-store-04"
+                        "block": "slice-store-04",
+                        "digest": "e40e02e1dd51b5b2"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:46Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:47:46Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0017",
@@ -216,19 +220,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-STORE/detailed.md",
                         "version": "V0",
-                        "block": "slice-store-05"
+                        "block": "slice-store-05",
+                        "digest": "e40e02e1dd51b5b2"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:46Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:47:46Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   }
                 ],
                 "branch_stage": null
@@ -268,19 +273,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-SCHEDULE/detailed.md",
                         "version": "V0",
-                        "block": "slice-sched-01"
+                        "block": "slice-sched-01",
+                        "digest": "8af5b55c670e4110"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:30:58Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:44:46Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0018",
@@ -293,19 +299,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-SCHEDULE/detailed.md",
                         "version": "V0",
-                        "block": "slice-sched-02"
+                        "block": "slice-sched-02",
+                        "digest": "8af5b55c670e4110"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:46Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:44:46Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0019",
@@ -318,19 +325,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-SCHEDULE/detailed.md",
                         "version": "V0",
-                        "block": "slice-sched-03"
+                        "block": "slice-sched-03",
+                        "digest": "8af5b55c670e4110"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:46Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:44:46Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0020",
@@ -343,19 +351,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-SCHEDULE/detailed.md",
                         "version": "V0",
-                        "block": "slice-sched-04"
+                        "block": "slice-sched-04",
+                        "digest": "8af5b55c670e4110"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:46Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:44:46Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0021",
@@ -368,19 +377,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-SCHEDULE/detailed.md",
                         "version": "V0",
-                        "block": "slice-sched-05"
+                        "block": "slice-sched-05",
+                        "digest": "8af5b55c670e4110"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:46Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:44:46Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   }
                 ],
                 "branch_stage": null
@@ -420,19 +430,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-IMPORT/detailed.md",
                         "version": "V0",
-                        "block": "slice-import-01"
+                        "block": "slice-import-01",
+                        "digest": "ec3c030aaef242cb"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:30:58Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:47:55Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0022",
@@ -445,19 +456,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-IMPORT/detailed.md",
                         "version": "V0",
-                        "block": "slice-import-02"
+                        "block": "slice-import-02",
+                        "digest": "ec3c030aaef242cb"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:46Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:47:55Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0023",
@@ -470,19 +482,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-IMPORT/detailed.md",
                         "version": "V0",
-                        "block": "slice-import-03"
+                        "block": "slice-import-03",
+                        "digest": "ec3c030aaef242cb"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:46Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:47:55Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0024",
@@ -495,19 +508,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-IMPORT/detailed.md",
                         "version": "V0",
-                        "block": "slice-import-04"
+                        "block": "slice-import-04",
+                        "digest": "ec3c030aaef242cb"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:47:55Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0025",
@@ -520,19 +534,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-IMPORT/detailed.md",
                         "version": "V0",
-                        "block": "slice-import-05"
+                        "block": "slice-import-05",
+                        "digest": "ec3c030aaef242cb"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:47:55Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0026",
@@ -545,19 +560,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-IMPORT/detailed.md",
                         "version": "V0",
-                        "block": "slice-import-06"
+                        "block": "slice-import-06",
+                        "digest": "ec3c030aaef242cb"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:47:55Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   }
                 ],
                 "branch_stage": null
@@ -597,19 +613,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
-                        "block": "slice-follow-01"
+                        "block": "slice-follow-01",
+                        "digest": "99fc78181763f46e"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:30:58Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:49:14Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0027",
@@ -622,19 +639,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
-                        "block": "slice-follow-02"
+                        "block": "slice-follow-02",
+                        "digest": "99fc78181763f46e"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:49:14Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0028",
@@ -647,19 +665,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
-                        "block": "slice-follow-03"
+                        "block": "slice-follow-03",
+                        "digest": "99fc78181763f46e"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:49:14Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0029",
@@ -672,19 +691,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
-                        "block": "slice-follow-04"
+                        "block": "slice-follow-04",
+                        "digest": "99fc78181763f46e"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:49:14Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0030",
@@ -697,19 +717,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
-                        "block": "slice-follow-05"
+                        "block": "slice-follow-05",
+                        "digest": "99fc78181763f46e"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:49:14Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0031",
@@ -722,19 +743,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
-                        "block": "slice-follow-06"
+                        "block": "slice-follow-06",
+                        "digest": "99fc78181763f46e"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:49:15Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   }
                 ],
                 "branch_stage": null
@@ -774,19 +796,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-REPORT/detailed.md",
                         "version": "V0",
-                        "block": "slice-report-01"
+                        "block": "slice-report-01",
+                        "digest": "55fbf98ea9008436"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:30:58Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:50:52Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0032",
@@ -799,19 +822,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-REPORT/detailed.md",
                         "version": "V0",
-                        "block": "slice-report-02"
+                        "block": "slice-report-02",
+                        "digest": "55fbf98ea9008436"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:50:52Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0033",
@@ -824,19 +848,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-REPORT/detailed.md",
                         "version": "V0",
-                        "block": "slice-report-03"
+                        "block": "slice-report-03",
+                        "digest": "55fbf98ea9008436"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:50:52Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0034",
@@ -849,19 +874,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-REPORT/detailed.md",
                         "version": "V0",
-                        "block": "slice-report-04"
+                        "block": "slice-report-04",
+                        "digest": "55fbf98ea9008436"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:50:52Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   },
                   {
                     "id": "n-0035",
@@ -874,19 +900,20 @@
                         "role": "detail",
                         "ref": "docs/V0/M-REPORT/detailed.md",
                         "version": "V0",
-                        "block": "slice-report-05"
+                        "block": "slice-report-05",
+                        "digest": "55fbf98ea9008436"
                       }
                     ],
                     "carried": false,
                     "from_version": null,
                     "from_id": null,
-                    "status": "draft",
+                    "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": null,
+                    "converged_at": "2026-12-10T16:50:52Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
-                    "branch_stage": null
+                    "branch_stage": "impl"
                   }
                 ],
                 "branch_stage": null
@@ -901,8 +928,8 @@
     "branch_stage": null
   },
   "pointers": {
-    "current": "n-0009",
-    "next": "n-0014",
-    "updated_at": "2026-12-10T16:33:42Z"
+    "current": "n-0017",
+    "next": null,
+    "updated_at": "2026-12-10T16:47:30Z"
   }
 }

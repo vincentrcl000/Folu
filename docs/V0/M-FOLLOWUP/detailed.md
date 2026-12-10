@@ -13,81 +13,307 @@ depends_on: V0-DESIGN-FOLLOWUP-001#slices
 
 # V0-DETAIL-FOLLOWUP-001 详细设计：回访执行
 
-> 本文件的切片清单必须与 `V0-DESIGN-FOLLOWUP-001#slices` **完全一致**；每片的块锚点与树里的
-> `detail` 节点、`design.html` 的切片 id 是同一个值（小写）。
+> 本文件的切片清单必须与 `V0-DESIGN-FOLLOWUP-001#slices` **完全一致**。
 >
-> **本文件当前只有骨架**：`Implementation Spec` 与 `Quality-Attribute Handling` 待 D4
-> 逐片填写。填不满的切片不算完成 —— D4 的出口门禁要求每片含两个子节且每条 `INV-` 有配对 `NEG-`。
+> 本模块是医生**每天真正动手**的地方：看清单、被提醒、打电话、登记。它的失败模式不是
+> 「算错」而是「悄悄少了一个病人」——所以每片都要能证明「没漏」。
 
 ## 切片清单 {#slices}
 
 | 切片 | 章节 | 交付什么 |
-|:--|:--|:--|| <code>SLICE-FOLLOW-01</code> | §9.1 | 待回访清单：今日待办 / 逾期 / 未来 N 天三个视图，逾期单独标红 |
-| <code>SLICE-FOLLOW-02</code> | §9.2 | 到期提醒：启动时今日待办汇总弹窗 + 托盘常驻角标（最小化到托盘不退出）、跨天检测重算、稍后（10 分钟 / 1 小时 / 明天）与静音；提醒状态的读写经 M-STORE 的 <code>local_reminder_state</code> repository |
-| <code>SLICE-FOLLOW-03</code> | §9.3 | 回访登记表单：接通状态（接通 / 未接通 / 号码错误 / 拒访，一等地状态）、症状、用药依从、是否需复诊、结论、话术 |
-| <code>SLICE-FOLLOW-04</code> | §9.4 | 登记保存的单事务编排：写 record → 原 task 置已完成 → 调 M-SCHEDULE 算下一周期 → 写新 task |
-| <code>SLICE-FOLLOW-05</code> | §9.5 | 反例路径：未接通分支固定次日重拨、拒访分支不生成临床任务、结束随访分支让后继为 0 |
-| <code>SLICE-FOLLOW-06</code> | §9.6 | 病人时间线：同一病人的多次就诊与历次回访按时间合并展示，可横向看不同就诊链 |
+|:--|:--|:--|
+| <code>SLICE-FOLLOW-01</code> | §9.1 | 待回访清单（今日 / 逾期 / 未来 N 天） |
+| <code>SLICE-FOLLOW-02</code> | §9.2 | 到期提醒：启动汇总、托盘角标、跨天、稍后、静音 |
+| <code>SLICE-FOLLOW-03</code> | §9.3 | 回访登记表单与一等的接通状态 |
+| <code>SLICE-FOLLOW-04</code> | §9.4 | 登记保存的单事务编排 |
+| <code>SLICE-FOLLOW-05</code> | §9.5 | 反例路径：未接通重拨 / 拒访 / 结束随访 |
+| <code>SLICE-FOLLOW-06</code> | §9.6 | 病人时间线 |
 
-### 9.1 SLICE-FOLLOW-01 — 待回访清单：今日待办 / 逾期 / 未来 N 天三个视图，逾期单独标红 {#slice-follow-01}
-
-#### Implementation Spec
-
-（待 D4 填写：算法步 / 接口 / 数据结构，写到没参与讨论的人能照着实现。）
-
-#### Quality-Attribute Handling
-
-（待 D4 填写：`INV-slice-follow-01-1` 与其配对 `NEG-slice-follow-01-1`、`RED` 命令、边界。）
-
-### 9.2 SLICE-FOLLOW-02 — 到期提醒：启动时今日待办汇总弹窗 + 托盘常驻角标（最小化到托盘不退出）、跨天检测重算、稍后（10 分钟 / 1 小时 / 明天）与静音；提醒状态的读写经 M-STORE 的 <code>local_reminder_state</code> repository {#slice-follow-02}
+### 9.1 SLICE-FOLLOW-01 — 待回访清单 {#slice-follow-01}
 
 #### Implementation Spec
 
-（待 D4 填写：算法步 / 接口 / 数据结构，写到没参与讨论的人能照着实现。）
+**数据结构**（`src-tauri/src/domain/followup.rs`）
+
+```rust
+pub enum Bucket { Today, Overdue, Upcoming }
+
+pub struct TaskCard {
+    pub task_uuid: Uuid,
+    pub patient_name: String,     // 脱敏由界面决定，模型层给全名
+    pub phone: Option<String>,
+    pub visit_date: NaiveDate,
+    pub due_date: NaiveDate,
+    pub days_overdue: i64,        // Today 为 0，Upcoming 为负数
+    pub template_name: String,
+    pub node_seq: i32,
+    pub task_kind: TaskKind,
+}
+
+pub struct TaskList { pub today: Vec<TaskCard>, pub overdue: Vec<TaskCard>,
+                      pub upcoming: Vec<TaskCard> }
+
+pub fn list(today: NaiveDate, horizon_days: u32, db: &dyn TaskQuery) -> TaskList;
+```
+
+**算法步**
+
+1. `today` = 本地日期（`chrono::Local::now().date_naive()`），**由调用方传入**以便用例构造。
+2. `today` 桶：`db.due_on(today)`（`status='pending' AND due_date = today`）。
+3. `overdue` 桶：`db.overdue(today)`（`status='pending' AND due_date < today`），按 `due_date` 升序 —— 最该先打的在最前。
+4. `upcoming` 桶：`today < due_date <= today + horizon_days`，按 `due_date` 升序；`horizon_days` 默认 7（配置项）。
+5. 三个桶各自按 `due_date, template_name, node_seq` 稳定排序。
+6. **三个桶互不相交**：`=` / `<` / `>` 三段划分覆盖全部 pending 任务，交集必然为空。
+
+**为什么不让界面自己过滤**：清单是「我到底漏了谁」的唯一答案。若界面用三个独立查询去拼，
+边界上的任务（`due_date = today` 但已过当天时刻）就可能同时出现在两侧或被漏掉。
+三桶由一次分区产生，界面只负责渲染。
 
 #### Quality-Attribute Handling
 
-（待 D4 填写：`INV-slice-follow-02-1` 与其配对 `NEG-slice-follow-02-1`、`RED` 命令、边界。）
+- **INV-SLICE-FOLLOW-01-1**：三个桶两两交集为空，且并集等于该库全部 `pending` 任务。
+- **NEG-SLICE-FOLLOW-01-1**：把 `overdue` 的条件从 `<` 改成 `<=` 后，`due_date = today` 的任务必须同时出现在 `today` 与 `overdue`，交集断言报红。
+- **INV-SLICE-FOLLOW-01-2**：`days_overdue` 在 `today` 桶恒为 0，在 `overdue` 桶恒为正，在 `upcoming` 桶恒为负。
+- **NEG-SLICE-FOLLOW-01-2**：把 `days_overdue` 实现成 `today - base_date` 后，逾期 10 天的任务将报成「10 天前就诊」而不是「逾期 10 天」，断言报红。
+- **RED**：`cargo test --test follow_list` 的 `buckets_are_disjoint_and_total` 先红。
+- **边界**：库里没有 pending 任务（三桶全空，界面显示「今日无待访」而不是报错）；`horizon_days = 0`（`upcoming` 为空）；跨年边界。
 
-### 9.3 SLICE-FOLLOW-03 — 回访登记表单：接通状态（接通 / 未接通 / 号码错误 / 拒访，一等地状态）、症状、用药依从、是否需复诊、结论、话术 {#slice-follow-03}
+### 9.2 SLICE-FOLLOW-02 — 到期提醒 {#slice-follow-02}
 
 #### Implementation Spec
 
-（待 D4 填写：算法步 / 接口 / 数据结构，写到没参与讨论的人能照着实现。）
+**数据结构**（`src-tauri/src/domain/reminder.rs`）
+
+```rust
+pub struct ReminderState {
+    pub date: NaiveDate,            // 本地日期
+    pub dismissed_at: Option<DateTime<Utc>>,
+    pub snoozed_until: Option<DateTime<Utc>>,
+}
+
+pub enum ReminderAction { DismissToday, Snooze(Duration), None }
+
+pub struct Badge { pub today: usize, pub overdue: usize }
+impl Badge { pub fn total(&self) -> usize { self.today + self.overdue } }
+```
+
+**接口**
+
+```rust
+pub fn load_state(today: NaiveDate, store: &dyn ReminderStore) -> Result<ReminderState>;
+pub fn apply(action: ReminderAction, now: DateTime<Utc>, today: NaiveDate,
+             store: &dyn ReminderStore) -> Result<ReminderState>;
+/// 是否应当弹汇总。**只读**，绝不改任务。
+pub fn should_popup(state: &ReminderState, now: DateTime<Utc>, badge: &Badge) -> bool;
+pub fn badge(today: NaiveDate, q: &dyn TaskQuery) -> Badge;
+```
+
+**算法步 — `apply`**
+
+1. `DismissToday` → `upsert local_reminder_state(date = today, dismissed_at = now, snoozed_until = NULL)`。
+2. `Snooze(d)` → `upsert(..., snoozed_until = now + d)`；`d` 只允许 10 分钟 / 1 小时 / 明天（三档，白名单校验）。
+3. `None` → 不写。
+4. **`apply` 永不触碰 `task` 表**：它的 repository 只有 `local_reminder_state` 的写权限（构造时只注入那一个 repository）。
+
+**算法步 — `should_popup`**
+
+1. `badge.total() == 0` → `false`（无事可提，不打扰）。
+2. `state.date == today && state.dismissed_at.is_some()` → `false`（今天已静音，**重启后依然生效**，因为它是从库读出来的）。
+3. `state.snoozed_until > now` → `false`（稍后窗口内）。
+4. 否则 `true`。
+
+**算法步 — 跨天检测**
+
+1. 应用内每 60 秒 tick 一次：`Local::now().date_naive()`。
+2. 与内存中上一次的日期不同 → 重算 `badge`、更新托盘角标、并且**不自动弹窗**（跨天时医生多半不在电脑前；下一次启动或首次查看清单时再判定）。
+
+**托盘与最小化**：`TrayIconBuilder` 常驻；窗口 `CloseRequested` 拦截为「隐藏到托盘」而非退出；`Quit` 只在托盘菜单里提供。系统通知是**可选增强**：`NotificationExt` 失败只记日志，不影响 `should_popup` 的应用内弹窗。
 
 #### Quality-Attribute Handling
 
-（待 D4 填写：`INV-slice-follow-03-1` 与其配对 `NEG-slice-follow-03-1`、`RED` 命令、边界。）
+- **INV-SLICE-FOLLOW-02-1**：`DismissToday` 之后重启应用（重新 `load_state`），`should_popup` 仍为 `false`，且 `badge` 数字不变。
+- **NEG-SLICE-FOLLOW-02-1**：把静音实现成内存里的 `static mut bool` 后，重启后 `should_popup` 必须变回 `true`，断言报红 —— 这正是 FR-008 第三条判据。
+- **INV-SLICE-FOLLOW-02-2**：`Snooze(1h)` 后 `now + 59min` 时 `should_popup == false`，`now + 61min` 时 `== true`。
+- **NEG-SLICE-FOLLOW-02-2**：把 `snoozed_until` 比较写成 `>= now` 之外的方向（例如 `<=`）后，窗口内的断言必须报红。
+- **INV-SLICE-FOLLOW-02-3**：`apply` 的任何分支都不改变 `task` 表 —— 静音前后对 `task` 全表做字节快照比对，必须完全相同。
+- **NEG-SLICE-FOLLOW-02-3**：把 `DismissToday` 实现成顺带 `UPDATE task SET status='skipped'` 后，快照比对必须报红（「静音一次 = 漏一个病人」）。
+- **INV-SLICE-FOLLOW-02-4**：断网且系统通知权限关闭时，`should_popup` 与 `badge` 仍能工作（二者只依赖本地库）。
+- **NEG-SLICE-FOLLOW-02-4**：把 `badge` 改成依赖系统通知的回执数后，断网场景必须得到 `Badge{0,0}`，断言报红。
+- **RED**：`cargo test --test follow_reminder` 的 `dismiss_survives_restart` 先红。
+- **边界**：`badge` 为 0 时不弹；同一天先稍后 1 小时再静音（以最后一次为准）；跨天后上一天的 `dismissed_at` 不得延续到新日期。
 
-### 9.4 SLICE-FOLLOW-04 — 登记保存的单事务编排：写 record → 原 task 置已完成 → 调 M-SCHEDULE 算下一周期 → 写新 task {#slice-follow-04}
+### 9.3 SLICE-FOLLOW-03 — 回访登记表单 {#slice-follow-03}
 
 #### Implementation Spec
 
-（待 D4 填写：算法步 / 接口 / 数据结构，写到没参与讨论的人能照着实现。）
+**数据结构**
+
+```rust
+pub enum ConnectStatus { Connected, Unreachable, WrongNumber, Refused }
+
+pub struct RecordDraft {
+    pub task_uuid: Uuid,
+    pub contact_date: NaiveDate,     // 默认今天，可改
+    pub channel: Channel,            // Phone / Sms / WeChat / Visit
+    pub connect_status: ConnectStatus,
+    // 以下仅在 Connected 时可编辑、可提交
+    pub symptom: Option<String>,
+    pub adherence: Option<Adherence>,
+    pub need_revisit: Option<bool>,
+    pub conclusion: Option<String>,
+    pub script: Option<String>,
+}
+```
+
+**接口**
+
+```rust
+/// 表单的可编辑性规则：唯一实现点。
+pub fn editable_fields(status: ConnectStatus) -> &'static [Field];
+pub fn validate(draft: &RecordDraft) -> Result<(), RecordError>;
+```
+
+**算法步**
+
+1. `connect_status != Connected` → `editable_fields` 返回**空集**；界面据此置灰临床字段。
+   `validate` 对「非 Connected 却填了临床字段」的草稿返回 `RecordError::ClinicalFieldsNotApplicable`
+   —— 不是静默丢弃，否则会出现「未接通但记录了症状」的脏数据。
+2. `Connected` → `conclusion` 必填（医生至少写一句结论）；其余可空。
+3. `contact_date` 不得晚于今天（不能登记未来的回访）；早于 `task.due_date` 允许（提前回访）。
+4. 接通状态是**枚举不是文本**：失访率、重拨、拒访三类统计都从它派生。自由文本会让统计退化成关键词匹配。
+
+**为什么 `script`（话术）跟着记录存**：同一病人下次回访时医生要看得见上次说了什么；
+话术内容属实施期可补项（spec#open-questions 第 3 条），V0 允许为空。
 
 #### Quality-Attribute Handling
 
-（待 D4 填写：`INV-slice-follow-04-1` 与其配对 `NEG-slice-follow-04-1`、`RED` 命令、边界。）
+- **INV-SLICE-FOLLOW-03-1**：`connect_status != Connected` 时 `editable_fields` 为空集，且 `validate` 拒绝任何非空临床字段。
+- **NEG-SLICE-FOLLOW-03-1**：把 `editable_fields` 改成对任何状态都返回全集后，未接通草稿带症状必须通过校验，断言报红。
+- **INV-SLICE-FOLLOW-03-2**：`Connected` 且 `conclusion` 为空时 `validate` 返回 `ConclusionRequired`。
+- **NEG-SLICE-FOLLOW-03-2**：把 `conclusion` 改成可空后，空结论草稿必须通过，断言报红。
+- **INV-SLICE-FOLLOW-03-3**：`contact_date > today` 一律拒绝。
+- **NEG-SLICE-FOLLOW-03-3**：允许未来日期后，一条 3 天后的登记必须入库并让「本月已访」统计提前膨胀，断言报红。
+- **RED**：`cargo test --test follow_form` 的 `non_connected_disables_clinical_fields` 先红。
+- **边界**：`contact_date` 早于 `due_date` 很多（提前回访）；`channel` 为 `Visit`（病人直接来诊）；同一天二次登记同一任务（第二次应被 `record.task_uuid` 唯一约束拒绝）。
 
-### 9.5 SLICE-FOLLOW-05 — 反例路径：未接通分支固定次日重拨、拒访分支不生成临床任务、结束随访分支让后继为 0 {#slice-follow-05}
+### 9.4 SLICE-FOLLOW-04 — 登记保存的单事务编排 {#slice-follow-04}
 
 #### Implementation Spec
 
-（待 D4 填写：算法步 / 接口 / 数据结构，写到没参与讨论的人能照着实现。）
+**接口**
+
+```rust
+pub fn save(draft: &RecordDraft, deps: &Deps) -> Result<SaveOutcome, FollowupError>;
+
+pub struct Deps<'a> {
+    pub store: &'a dyn TxStore,      // M-STORE 的 register_followup
+    pub schedule: &'a ScheduleApi,   // M-SCHEDULE 的 next_task / redial / closeout
+}
+
+pub struct SaveOutcome { pub record_uuid: Uuid, pub next: Option<NextTaskInfo> }
+```
+
+**算法步**
+
+1. `validate(draft)`；失败直接返回，不进事务。
+2. 读原 task 的 `TaskFacts`（`base_date / offset_days / base_mode / due_date`）。
+3. **按 `connect_status` 分派**（这是 §9.5 的调用约定，此处落地）：
+   - `Connected` 且用户选择「结束随访」→ `schedule.closeout()` → `next = None`
+   - `Connected` → `schedule.next_task(NextRequest{ base_mode, ... })` → `Some`
+   - 其余三种 → `schedule.redial(contact_date)` → `Some`
+4. 调 `store.register_followup(req, next_task)` —— **整个写库是一次调用、一个事务**。
+5. 返回 `SaveOutcome`，界面据此显示「下次回访：YYYY-MM-DD（推导说明）」。
+
+**为什么编排在这一层而不是 repository**：选哪个分支是**业务判断**（M-FOLLOWUP），
+而「三步要么全成」是**存储保证**（M-STORE）。把二者混在一起，要么领域层拿到数据库连接
+（越界，破坏 NFR-004），要么事务被拆散（丢掉原子性）。
 
 #### Quality-Attribute Handling
 
-（待 D4 填写：`INV-slice-follow-05-1` 与其配对 `NEG-slice-follow-05-1`、`RED` 命令、边界。）
+- **INV-SLICE-FOLLOW-04-1**：一次成功保存后，`record` +1、原 task 为 `done`、`next_task_uuid` 指向新任务、新任务 `due_date` 等于 `SaveOutcome.next` 里的值。
+- **NEG-SLICE-FOLLOW-04-1**：把 `next_task` 的 `due_date` 与 `SaveOutcome.next` 分别计算一次（不共用同一对象）后，两者可能不一致 —— assert 相等必须报红。
+- **INV-SLICE-FOLLOW-04-2**：`register_followup` 失败时，`SaveOutcome` 不返回，库中无任何变化。
+- **NEG-SLICE-FOLLOW-04-2**：把三步改成三个独立调用后注入失败，必须留下「有 record 无新任务」，断言报红。
+- **INV-SLICE-FOLLOW-04-3**：非 `Connected` 的保存，`SaveOutcome` 里临床字段一律为 `None`。
+- **NEG-SLICE-FOLLOW-04-3**：把临床字段原样透传后，未接通记录会带症状，断言报红。
+- **RED**：`cargo test --test follow_save` 的 `save_is_single_transaction` 先红。
+- **边界**：保存时原 task 已被另一窗口标为 `done`（返回 `TaskNotPending`）；`base_mode` 单任务覆盖配置；`contact_date` 跨月。
 
-### 9.6 SLICE-FOLLOW-06 — 病人时间线：同一病人的多次就诊与历次回访按时间合并展示，可横向看不同就诊链 {#slice-follow-06}
+### 9.5 SLICE-FOLLOW-05 — 反例路径 {#slice-follow-05}
 
 #### Implementation Spec
 
-（待 D4 填写：算法步 / 接口 / 数据结构，写到没参与讨论的人能照着实现。）
+**三条反例路径的判定表**（唯一实现点，`fn route(status) -> Branch`）
+
+| `connect_status` | 分支 | 下一任务 | 临床字段 |
+|:--|:--|:--|:--|
+| `Connected` + 结束随访 | `End` | 无 | 记录 |
+| `Connected` | `Next` | `base_mode` 推算 | 记录 |
+| `Unreachable` | `Redial` | 次日 | 空 |
+| `WrongNumber` | `Redial` | 次日 | 空 |
+| `Refused` | `Redial` | 次日 | 空（拒访本身记在 `connect_status`） |
+
+**算法步**
+
+1. `route` 是纯函数，只有这一处 switch。UI、保存、统计都调它，不允许各自判断。
+2. `Redial` 一律 `offset_days = 1`，不查模板间隔 —— 未接通与模板节奏无关。
+3. `End` 之后该链 `pending` 任务为 0；后续对同一链的登记请求由 M-STORE 返回 `TaskNotPending`。
+4. `Refused` 也走 `Redial` 而不是 `End`：医生可能过几天再劝一次；真正「不再随访」由医生显式选 `End`。
 
 #### Quality-Attribute Handling
 
-（待 D4 填写：`INV-slice-follow-06-1` 与其配对 `NEG-slice-follow-06-1`、`RED` 命令、边界。）
+- **INV-SLICE-FOLLOW-05-1**：三种非接通状态的下一任务 `due_date` 恒等于 `contact_date + 1`。
+- **NEG-SLICE-FOLLOW-05-1**：把 `Redial` 改成用模板间隔后，未接通用例的日期必须偏离次日，断言报红。
+- **INV-SLICE-FOLLOW-05-2**：`End` 之后该链的 `pending` 任务数为 0，且再次登记被拒（`TaskNotPending`）。
+- **NEG-SLICE-FOLLOW-05-2**：把 `End` 实现成「只把当前任务标 done、不抑制后继」后，会多出一条 pending，断言报红。
+- **INV-SLICE-FOLLOW-05-3**：`route` 是全项目唯一的接通状态分派点（静态断言：`match connect_status` 只出现在 `route` 与 `editable_fields` 两处）。
+- **NEG-SLICE-FOLLOW-05-3**：在 UI 层再写一个 `if status == Unreachable` 后，静态检查必须报红 —— 分散判断会让三条路径逐渐不一致。
+- **INV-SLICE-FOLLOW-05-4**：`Refused` 仍产生次日任务（不静默终止随访）。
+- **NEG-SLICE-FOLLOW-05-4**：把 `Refused` 并入 `End` 后，拒访一次即从清单消失，断言报红 —— 那等于悄悄丢掉一个病人。
+- **RED**：`cargo test --test follow_branches` 的 `refused_still_redials` 先红。
+- **边界**：连续三次未接通（三次 redial，第三次仍是次日）；`WrongNumber` 后医生改号再访（正常 `Connected`）；`End` 后同一病人新就诊（新 visit → 新链，可继续随访）。
+
+### 9.6 SLICE-FOLLOW-06 — 病人时间线 {#slice-follow-06}
+
+#### Implementation Spec
+
+**数据结构**
+
+```rust
+pub struct TimelineEntry {
+    pub at: NaiveDate,
+    pub kind: EntryKind,              // Visit / Record / TaskDue / Reschedule
+    pub visit_uuid: Uuid,             // 归属哪条就诊链
+    pub chain_label: String,          // 「2026-01-05 首次就诊」/「2026-06-02 复诊」
+    pub summary: String,
+    pub task_uuid: Option<Uuid>,
+}
+
+pub fn timeline(patient: Uuid, q: &dyn TimelineQuery) -> Vec<TimelineEntry>;
+```
+
+**算法步**
+
+1. 取该病人全部 `visit`（含作废的，标灰），按 `visit_date` 升序编号，生成 `chain_label`。
+2. 对每条 visit 取其下 task 与 record。
+3. 合并为一条按 `at` 降序的流（最近的在最上）。
+4. **按链分组呈现**：同一 `visit_uuid` 的条目在视觉上归到同一 `chain_label` 下，但时间顺序仍是全局的 —— 医生既要看「这次就诊后发生了什么」，也要看「最近的总体情况」。
+5. 作废 visit 的条目保留但标记「已作废」，其 task 若被取消也一并显示原因。
+
+**为什么不能把 visit 与 task 合成一条查询**：一个病人两次就诊是两条**互不影响**的链
+（FR-002）。用 `JOIN` 拍平后，第二次就诊的记录会挂到第一次的链上，医生看到的病史顺序是错的。
+
+#### Quality-Attribute Handling
+
+- **INV-SLICE-FOLLOW-06-1**：一个病人两次就诊两条链时，时间线出现两个不同的 `chain_label`，且每条记录的 `visit_uuid` 归属正确。
+- **NEG-SLICE-FOLLOW-06-1**：把查询拍平成「patient → record」两表 JOIN 后，第二次就诊的记录必须错挂到第一条链，断言报红。
+- **INV-SLICE-FOLLOW-06-2**：时间线按 `at` 降序，且同一 `at` 的条目顺序稳定（按 `visit_uuid` 再按 `kind`）。
+- **NEG-SLICE-FOLLOW-06-2**：去掉稳定排序键后，同一日期的多条记录顺序在两次调用间可能不同，断言报红。
+- **INV-SLICE-FOLLOW-06-3**：作废 visit 的条目仍在时间线里可见（不得消失）。
+- **NEG-SLICE-FOLLOW-06-3**：把软删过滤套到 visit 上后，作废就诊的记录会整体消失，断言报红 —— 病史不能因为「作废」而断档。
+- **RED**：`cargo test --test follow_timeline` 的 `two_chains_stay_separate` 先红。
+- **边界**：只有一次就诊（单链）；只有 visit 没有 task（刚导入未生成）；作废 visit 但其 task 仍 pending（应显示「已取消」原因）；同一病人 10 次就诊。
+
 ## 偏差登记 {#deviation}
 
 | # | 偏差 | 裁决 | 去向 |
