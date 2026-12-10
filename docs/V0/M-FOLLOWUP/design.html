@@ -54,7 +54,7 @@
     <li><code>[新增]</code> <code>src-tauri/src/domain/reminder.rs</code>：启动与跨天时的角标重算，只读任务、只写提醒状态。</li>
     <li><code>[新增]</code> <code>src-tauri/src/commands/followup.rs</code>：清单查询、登记保存、稍后／静音的用例入口。</li>
   </ul>
-  <p class="note">切片清单尚未定稿：本文件在 D3a 只承担「承载位存在且已登记」，切片划分在 D3b 完成。</p>
+  <p class="note">切片清单已在本文件 <code>slices</code> 块定稿（6 片），本块只记「要动哪些文件」，不重复切片边界。</p>
 </section>
 
 <section data-block-id="anchoring">
@@ -71,8 +71,43 @@
 
 <section data-block-id="slices">
   <h2>切片清单（分母）</h2>
-  <p><strong>待 D3b 定稿</strong>。本块在 D3a 阶段只作为承载位占位，切片数量与边界尚未确定，
-     因此不写 <code>SLICE-*</code> —— 尚未想清的清单写出来就是假分母。</p>
+  <p>本模块切成 <strong>6</strong> 片。每片在 <code>detailed.md</code> 里对应一个 <code>§9.&lt;n&gt;</code>，
+     在树里对应一个 <code>detail</code> 节点，块锚点用同一 id 的小写形式。
+     切片边界按「医生每天要做的动作」划：看清单、被提醒、打电话、登记、翻时间线。</p>
+  <table>
+    <tr><th>切片</th><th>交付什么</th><th>验收判据</th></tr>
+    <tr>
+      <td><code>SLICE-FOLLOW-01</code></td>
+      <td>待回访清单：今日待办 / 逾期 / 未来 N 天三个视图，逾期单独标红</td>
+      <td>今日集合与逾期集合的交集为空（INV-4 判据，构造一条 due_date = 今天且已过期的样本，必须只出现在一侧）；<strong>反向</strong>：把所有任务挪到未来后，两个集合必须同时为空而不是报错</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-FOLLOW-02</code></td>
+      <td>到期提醒：启动时今日待办汇总弹窗 + 托盘常驻角标（最小化到托盘不退出）、跨天检测重算、稍后（10 分钟 / 1 小时 / 明天）与静音；提醒状态的读写经 M-STORE 的 <code>local_reminder_state</code> repository</td>
+      <td>①<strong>静音必须落盘</strong>：静音后重启应用，弹窗仍被抑制且角标数字不变（FR-008 第三条判据）；②「稍后 1 小时」后 1 小时内不再弹、任务仍在清单里，到期后重新弹；③断网且关闭系统通知权限时，启动仍能看到汇总与角标；④静音与稍后只写 <code>local_reminder_state</code>，任务行逐字节不变（对比静音前后的 task 快照）。<strong>反向</strong>：把静音实现成内存标志后用例①必红；把静音实现成改 task.status 后用例④必红</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-FOLLOW-03</code></td>
+      <td>回访登记表单：接通状态（接通 / 未接通 / 号码错误 / 拒访，一等地状态）、症状、用药依从、是否需复诊、结论、话术</td>
+      <td>选「未接通 / 号码错误 / 拒访」时临床字段被置灰且不参与后续推算（FR-009 判据）；<strong>反向</strong>：把接通状态只做成自由文本时，失访率统计无法区分未接通与拒访——用一条统计断言固定这一点</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-FOLLOW-04</code></td>
+      <td>登记保存的单事务编排：写 record → 原 task 置已完成 → 调 M-SCHEDULE 算下一周期 → 写新 task</td>
+      <td>一次保存后 record 有 1 条、原 task 状态为已完成、新 task 有 1 条且 <code>next_task_uuid</code> 回指正确（FR-009 判据）；任一步失败则整体回滚，四张表计数不变；<strong>反向</strong>：把三步拆成独立写入后注入失败，必须留下「有 record 无新任务」的半成品</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-FOLLOW-05</code></td>
+      <td>反例路径：未接通分支固定次日重拨、拒访分支不生成临床任务、结束随访分支让后继为 0</td>
+      <td>未接通保存后新任务 due_date = 当天 + 1 天且临床字段为空；结束随访后同一链再登记被拒（INV-3）；<strong>反向</strong>：把未接通的下一日期改成「按模板间隔」后，次日重拨用例必须红</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-FOLLOW-06</code></td>
+      <td>病人时间线：同一病人的多次就诊与历次回访按时间合并展示，可横向看不同就诊链</td>
+      <td>一个病人两次就诊两条链时，时间线同时出现两条链且互不串行（FR-012 判据）；<strong>反向</strong>：把 visit 与 task 合并成一条查询后，第二次就诊的记录必须错挂到第一条链上，证明分层是必要的</td>
+    </tr>
+  </table>
+  <p class="note">分母合计 <strong>6</strong> 片。这 6 片之外不新增、不合并；要改分母必须回 D3b 改本表并重跑审计。</p>
 </section>
 
 <footer>

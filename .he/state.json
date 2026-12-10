@@ -1,8 +1,8 @@
 {
   "schema_version": "1.1",
-  "revision": 7,
+  "revision": 8,
   "created_at": "2026-12-01T07:08:27Z",
-  "written_at": "2026-12-10T15:36:26Z",
+  "written_at": "2026-12-10T16:00:09Z",
   "current_phase": "D3b 模块设计",
   "current_goal": {
     "stage": "D3b 模块设计",
@@ -33,7 +33,8 @@
       "kind": "user_decision",
       "detail": "参考项目尚未与用户当面确认：检索后无解决同一约束的仓库，当前按「无参考」路径推进；若用户手头有可对标项目需在 D2 前补入 project-schema.references.peer_projects",
       "discovered_at": "2026-12-01",
-      "fixed": null
+      "fixed": "2026-12-10",
+      "resolution": "用户裁决 2026-12-01：原列的候选参考项目均无参考价值，全部弃用；V0 走无参考路径（第一性原理四原则）。调研 §2.3/§6.1/§7 已同步改写，不再引用任何具体仓库；references.peer_projects 保持为空。"
     }
   },
   "blockers_closed": []

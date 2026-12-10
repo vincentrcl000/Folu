@@ -53,7 +53,7 @@
     <li><code>[新增]</code> <code>src/views/SearchView.vue</code>：检索与筛选表单、结果表。</li>
     <li><code>[新增]</code> <code>src/views/StatsView.vue</code>：统计结果的呈现与口径说明。</li>
   </ul>
-  <p class="note">切片清单尚未定稿：本文件在 D3a 只承担「承载位存在且已登记」，切片划分在 D3b 完成。</p>
+  <p class="note">切片清单已在本文件 <code>slices</code> 块定稿（5 片），本块只记「要动哪些文件」，不重复切片边界。</p>
 </section>
 
 <section data-block-id="anchoring">
@@ -69,8 +69,38 @@
 
 <section data-block-id="slices">
   <h2>切片清单（分母）</h2>
-  <p><strong>待 D3b 定稿</strong>。本块在 D3a 阶段只作为承载位占位，切片数量与边界尚未确定，
-     因此不写 <code>SLICE-*</code> —— 尚未想清的清单写出来就是假分母。</p>
+  <p>本模块切成 <strong>5</strong> 片。每片在 <code>detailed.md</code> 里对应一个 <code>§9.&lt;n&gt;</code>，
+     在树里对应一个 <code>detail</code> 节点，块锚点用同一 id 的小写形式。
+     本模块全为只读：切片边界按「一个可独立核对的输出」划。</p>
+  <table>
+    <tr><th>切片</th><th>交付什么</th><th>验收判据</th></tr>
+    <tr>
+      <td><code>SLICE-REPORT-01</code></td>
+      <td>检索与筛选：姓名 / 手机号 / 诊断 / 随访状态 / 到期区间的组合查询，条件语义集中定义在 <code>query.rs</code></td>
+      <td>三个条件交叉筛选的结果等于单独筛选的交集（集合比对，构造 500 人样本）；空条件返回全量且与直接 count 相等；<strong>反向</strong>：把某个条件改成「或」后交集断言必须红</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-REPORT-02</code></td>
+      <td>导出：①回访结果（xlsx / csv，列与 FR-009 表单字段一致，附病人基本信息与所属就诊）；②<strong>待访清单</strong>为单独文件（供打印分发）；③csv 写 UTF-8 BOM</td>
+      <td>①导出文件行数 = 该区间记录数，随机抽 5 行字段值与界面显示一致（FR-015 判据）；②待访清单是<strong>独立文件</strong>且只含未访任务；③csv 用 Excel 直接打开中文不乱码（首三字节为 BOM）；<strong>反向</strong>：去掉 BOM 后中文必须乱码、把某列改名后逐字比对必须报红——否则「列固定」不可证伪</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-REPORT-03</code></td>
+      <td>统计口径的唯一实现：本月应访 / 已访 / 失访、按病种分布；口径写在 <code>stats.rs</code> 一处</td>
+      <td>用手工构造的 20 条样本算出期望值，统计输出逐字段相等；<strong>跨月边界</strong>：构造 1 月 31 日与 2 月 1 日各 1 条，两个月视图各自只计 1 条、合计 2 条，不重不漏（FR-016 判据）；「失访」定义变动时只改一处即可全量生效（grep 断言：口径常量只出现一次）；<strong>反向</strong>：把「未接通」错算成「已访」后，期望值断言必须红</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-REPORT-04</code></td>
+      <td>统计与检索的界面：检索表单与结果表、统计视图与口径说明</td>
+      <td>界面上显示的统计数字与 <code>stats.rs</code> 的直接调用结果一致（同一数据源两路取值比对）；<strong>每个统计数字可下钻</strong>，下钻出的明细条数与该数字逐项相等（任取 3 个指标核验，FR-016 判据）；口径说明文字与代码里的定义一致（人工核对项，写在用例里）；<strong>反向</strong>：界面另写一套计算时，两路取值必须不等</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-REPORT-05</code></td>
+      <td>只读边界与性能下限：本模块不得写任何业务表；检索与统计在既定数据量下满足 NFR-005 响应时间</td>
+      <td>用 SQL 写操作断言的静态检查（本模块代码不含 INSERT/UPDATE/DELETE）通过；5000 条任务、2000 名病人下检索与统计各自响应时间在阈值内并记录实测值；<strong>反向</strong>：把阈值调成不可能达到的值（如 1ms）后用例必须红，证明它真的在测时间</td>
+    </tr>
+  </table>
+  <p class="note">分母合计 <strong>5</strong> 片。这 5 片之外不新增、不合并；要改分母必须回 D3b 改本表并重跑审计。</p>
 </section>
 
 <footer>

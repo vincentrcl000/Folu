@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "revision": 2,
+  "revision": 12,
   "created_at": "2026-12-10T15:36:15Z",
-  "written_at": "2026-12-10T15:36:20Z",
+  "written_at": "2026-12-10T16:05:37Z",
   "line": "a",
   "iterations": [
     {
@@ -48,6 +48,251 @@
         }
       ],
       "digest": "2761b036a0333c5f",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:02:39Z",
+      "kind": "audit",
+      "node": "n-0004",
+      "stage": "design",
+      "ok": true,
+      "digest": "5a7e114649b43c01",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-1 NFR-006 已锚定但无切片交付（备份加密/库文件位置/清空全部数据），并入 SLICE-STORE-05；AUD-2 文档内「五张业务表」与架构八表不一致，全篇改为六业务表+两辅助表；AUD-3 SLICE-STORE-02 交付物有 vis= 笔误"
+    },
+    {
+      "at": "2026-12-10T16:02:41Z",
+      "node": "n-0004",
+      "stage": "design",
+      "ok": true,
+      "gate": "D3b 门禁 6/6 PASS；切片分母 5 片；审计 digest 5a7e114649b43c01（2 轮 0 新发现）",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "design.anchoring",
+          "ok": true
+        },
+        {
+          "id": "design.slices",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "5a7e114649b43c01",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:03:11Z",
+      "kind": "audit",
+      "node": "n-0005",
+      "stage": "design",
+      "ok": true,
+      "digest": "615c6ca114cba1af",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-1 NFR-007 推导链导出在 delta 里没有代码落点，补 explain.rs；AUD-2 SLICE-SCHED-03 判据写「最终落库值」越界到 M-STORE，改为「提交给 M-STORE 确认写入的值」"
+    },
+    {
+      "at": "2026-12-10T16:03:14Z",
+      "node": "n-0005",
+      "stage": "design",
+      "ok": true,
+      "gate": "D3b 门禁 6/6 PASS；切片分母 5 片；审计 digest 615c6ca114cba1af（2 轮 0 新发现）",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "design.anchoring",
+          "ok": true
+        },
+        {
+          "id": "design.slices",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "615c6ca114cba1af",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:04:22Z",
+      "kind": "audit",
+      "node": "n-0006",
+      "stage": "design",
+      "ok": true,
+      "digest": "d7633568ceda1945",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-1 SLICE-IMPORT-05 的「整批单事务」与 FR-005「非法行不影响合法行入库」读起来冲突，判据拆成两条：校验失败只过滤该行（480 入库/20 回执），写入过程失败才整批回滚"
+    },
+    {
+      "at": "2026-12-10T16:04:22Z",
+      "node": "n-0006",
+      "stage": "design",
+      "ok": true,
+      "gate": "D3b 门禁 6/6 PASS；切片分母 6 片；审计 2 轮 0 新发现",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "design.anchoring",
+          "ok": true
+        },
+        {
+          "id": "design.slices",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "d7633568ceda1945",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:05:10Z",
+      "kind": "audit",
+      "node": "n-0007",
+      "stage": "design",
+      "ok": true,
+      "digest": "fe1e88fb1972c7c5",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-1 SLICE-FOLLOW-02 没验 FR-008 第三条判据「静音后重启仍被抑制」，即静音是否落盘；补为用例①并加反向检查（内存标志必红）；AUD-2 托盘常驻/最小化不退出未进判据，补入交付物"
+    },
+    {
+      "at": "2026-12-10T16:05:10Z",
+      "node": "n-0007",
+      "stage": "design",
+      "ok": true,
+      "gate": "D3b 门禁 6/6 PASS；切片分母 6 片；审计 2 轮 0 新发现",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "design.anchoring",
+          "ok": true
+        },
+        {
+          "id": "design.slices",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "fe1e88fb1972c7c5",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:05:37Z",
+      "kind": "audit",
+      "node": "n-0008",
+      "stage": "design",
+      "ok": true,
+      "digest": "387bdedfd3ac2f6b",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "AUD-1 FR-015 的「待访清单单独导出」与「csv UTF-8 BOM 不乱码」无切片覆盖，并入 SLICE-REPORT-02；AUD-2 FR-016 的「跨月边界不重不漏」未验，补入 SLICE-REPORT-03；AUD-3 FR-016 的「统计数字可下钻到明细」未验，补入 SLICE-REPORT-04"
+    },
+    {
+      "at": "2026-12-10T16:05:37Z",
+      "node": "n-0008",
+      "stage": "design",
+      "ok": true,
+      "gate": "D3b 门禁 6/6 PASS；切片分母 5 片；审计 2 轮 0 新发现",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "design.anchoring",
+          "ok": true
+        },
+        {
+          "id": "design.slices",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "387bdedfd3ac2f6b",
       "evidence": {}
     }
   ]

@@ -1,8 +1,8 @@
 {
   "schema_version": "2.0",
-  "revision": 6,
+  "revision": 17,
   "created_at": "2026-12-10T09:26:12Z",
-  "written_at": "2026-12-10T15:36:20Z",
+  "written_at": "2026-12-10T16:05:37Z",
   "project": "Folu",
   "line": "a",
   "ladder": "full",
@@ -80,7 +80,138 @@
             "converged_at": "2026-12-10T15:36:20Z",
             "pruned": false,
             "prune_reason": null,
-            "children": [],
+            "children": [
+              {
+                "id": "n-0004",
+                "kind": "design",
+                "title": "M-STORE 存储与迁移",
+                "intent": "五业务表的结构、事务边界与数据保护都不越界地压在一层",
+                "role": "design",
+                "artifacts": [
+                  {
+                    "role": "design",
+                    "ref": "docs/V0/M-STORE/design.html",
+                    "version": "V0",
+                    "block": "slices",
+                    "digest": "3df3af05a90e3029"
+                  }
+                ],
+                "carried": false,
+                "from_version": null,
+                "from_id": null,
+                "status": "approved",
+                "opened_at": "2026-12-10T16:00:22Z",
+                "converged_at": "2026-12-10T16:02:41Z",
+                "pruned": false,
+                "prune_reason": null,
+                "children": [],
+                "branch_stage": null
+              },
+              {
+                "id": "n-0005",
+                "kind": "design",
+                "title": "M-SCHEDULE 排期引擎",
+                "intent": "到期日只有一个算法，且任一条任务都能被重算自证",
+                "role": "design",
+                "artifacts": [
+                  {
+                    "role": "design",
+                    "ref": "docs/V0/M-SCHEDULE/design.html",
+                    "version": "V0",
+                    "block": "slices",
+                    "digest": "37694ce0b5581b9e"
+                  }
+                ],
+                "carried": false,
+                "from_version": null,
+                "from_id": null,
+                "status": "approved",
+                "opened_at": "2026-12-10T16:00:22Z",
+                "converged_at": "2026-12-10T16:03:14Z",
+                "pruned": false,
+                "prune_reason": null,
+                "children": [],
+                "branch_stage": null
+              },
+              {
+                "id": "n-0006",
+                "kind": "design",
+                "title": "M-IMPORT 名单导入",
+                "intent": "脏 Excel 进来后每行都有去处，且重导不产生重复",
+                "role": "design",
+                "artifacts": [
+                  {
+                    "role": "design",
+                    "ref": "docs/V0/M-IMPORT/design.html",
+                    "version": "V0",
+                    "block": "slices",
+                    "digest": "d08afbe7cca8565c"
+                  }
+                ],
+                "carried": false,
+                "from_version": null,
+                "from_id": null,
+                "status": "approved",
+                "opened_at": "2026-12-10T16:00:22Z",
+                "converged_at": "2026-12-10T16:04:22Z",
+                "pruned": false,
+                "prune_reason": null,
+                "children": [],
+                "branch_stage": null
+              },
+              {
+                "id": "n-0007",
+                "kind": "design",
+                "title": "M-FOLLOWUP 回访执行",
+                "intent": "一次登记同时关掉旧任务、生成新任务，且静音不吞病人",
+                "role": "design",
+                "artifacts": [
+                  {
+                    "role": "design",
+                    "ref": "docs/V0/M-FOLLOWUP/design.html",
+                    "version": "V0",
+                    "block": "slices",
+                    "digest": "3d8c12d6803b817a"
+                  }
+                ],
+                "carried": false,
+                "from_version": null,
+                "from_id": null,
+                "status": "approved",
+                "opened_at": "2026-12-10T16:00:22Z",
+                "converged_at": "2026-12-10T16:05:10Z",
+                "pruned": false,
+                "prune_reason": null,
+                "children": [],
+                "branch_stage": null
+              },
+              {
+                "id": "n-0008",
+                "kind": "design",
+                "title": "M-REPORT 检索与报表",
+                "intent": "查得到、导得出、统计算得同一口径",
+                "role": "design",
+                "artifacts": [
+                  {
+                    "role": "design",
+                    "ref": "docs/V0/M-REPORT/design.html",
+                    "version": "V0",
+                    "block": "slices",
+                    "digest": "0997666b39f1f54b"
+                  }
+                ],
+                "carried": false,
+                "from_version": null,
+                "from_id": null,
+                "status": "approved",
+                "opened_at": "2026-12-10T16:00:22Z",
+                "converged_at": "2026-12-10T16:05:37Z",
+                "pruned": false,
+                "prune_reason": null,
+                "children": [],
+                "branch_stage": null
+              }
+            ],
             "branch_stage": null
           }
         ],
@@ -90,8 +221,8 @@
     "branch_stage": null
   },
   "pointers": {
-    "current": "n-0003",
-    "next": null,
-    "updated_at": "2026-12-10T09:31:12Z"
+    "current": "n-0004",
+    "next": "n-0005",
+    "updated_at": "2026-12-10T16:00:26Z"
   }
 }

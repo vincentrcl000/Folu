@@ -53,8 +53,9 @@
     <li><code>[新增]</code> <code>src-tauri/src/domain/template.rs</code>：模板节点序列化与「N 个月 → 天数」的一次性折算（写入时完成并回显）。</li>
     <li><code>[新增]</code> <code>src-tauri/src/domain/reschedule.rs</code>：改期追加记录（原值 / 新值 / 时间 / 原因），不改 task 历史字段。</li>
     <li><code>[新增]</code> <code>src-tauri/src/domain/closeout.rs</code>：结束随访时后继任务收敛为 0，保证 INV-3。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/domain/explain.rs</code>：推导链导出（模板 → 节点 → 基准日 → 间隔 → 改期历史），承载 NFR-007。</li>
   </ul>
-  <p class="note">切片清单尚未定稿：本文件在 D3a 只承担「承载位存在且已登记」，切片划分在 D3b 完成。</p>
+  <p class="note">切片清单已在本文件 <code>slices</code> 块定稿（5 片），本块只记「要动哪些文件」，不重复切片边界。</p>
 </section>
 
 <section data-block-id="anchoring">
@@ -71,8 +72,38 @@
 
 <section data-block-id="slices">
   <h2>切片清单（分母）</h2>
-  <p><strong>待 D3b 定稿</strong>。本块在 D3a 阶段只作为承载位占位，切片数量与边界尚未确定，
-     因此不写 <code>SLICE-*</code> —— 尚未想清的清单写出来就是假分母。</p>
+  <p>本模块切成 <strong>5</strong> 片。每片在 <code>detailed.md</code> 里对应一个 <code>§9.&lt;n&gt;</code>，
+     在树里对应一个 <code>detail</code> 节点，块锚点用同一 id 的小写形式。
+     本模块是纯函数式的日期推理，不碰 IO —— 切片边界按「一个可独立重算的等式」划。</p>
+  <table>
+    <tr><th>切片</th><th>交付什么</th><th>验收判据</th></tr>
+    <tr>
+      <td><code>SLICE-SCHED-01</code></td>
+      <td>模板与节点模型：<code>template</code> / <code>template_node</code> 的领域类型、节点序列、间隔「N 个月 / N 年 → 天数」的一次性折算与回显</td>
+      <td>输入「3 个月」写入 <code>offset_days = 90</code>，界面回显同时给出「90 天」；<strong>反向</strong>：把折算改成存月份后，1 月 31 日 + 1 个月的用例必须出现两种可能结果（证明存天数确实消除歧义）</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-SCHED-02</code></td>
+      <td>到期日推算的<strong>唯一实现</strong>：<code>due_date = base_date + offset_days</code> 的纯函数，含反向重算校验</td>
+      <td>任取一条 task，用四元组重算的 due_date 与库中值相等（INV-1）；<strong>反向</strong>：把 offset_days 加 1 后重算必须不等，否则该用例恒真、无判别力</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-SCHED-03</code></td>
+      <td>任务生成：一次 visit 应用一个模板 → 生成 1..N 个任务；生成前预览「基准日 + 间隔 = 到期日」四元组，支持逐条改后确认</td>
+      <td>预览输出的四元组与提交给 M-STORE 确认写入的值逐条一致（FR-004 判据；本模块只产出任务对象，写库由 M-STORE 执行）；<strong>反向</strong>：同一 visit 重复应用同一模板，第二次生成的任务数为 0（去重生效）</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-SCHED-04</code></td>
+      <td>下一周期推算与改期留痕：<code>base_mode</code> 两种口径（按计划 / 按实际）、改期时重设 <code>base_date</code> 并追加 <code>task_reschedule</code></td>
+      <td>构造「逾期 10 天才回访」的用例，「按计划」与「按实际」算出<strong>不同</strong>的 due_date 且各自符合定义（FR-010 判据）；改期后 <code>original_date - offset_days</code> 能反推出原 base_date；<strong>反向</strong>：只改 due_date 不改 base_date 时 INV-1 校验必须报错</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-SCHED-05</code></td>
+      <td>结束随访与推导链导出：结束后继任务为 0、后续登记被拒；导出「模板 → 节点 → 基准日 → 间隔 → 改期历史」</td>
+      <td>结束随访后再登记同一链被拒（INV-3 判据）；导出的推导链包含全部改期记录且条数与 <code>task_reschedule</code> 一致（NFR-007 判据）；<strong>反向</strong>：未结束随访时同一登记必须成功</td>
+    </tr>
+  </table>
+  <p class="note">分母合计 <strong>5</strong> 片。这 5 片之外不新增、不合并；要改分母必须回 D3b 改本表并重跑审计。</p>
 </section>
 
 <footer>

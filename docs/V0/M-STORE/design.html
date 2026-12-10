@@ -29,8 +29,9 @@
 
 <section data-block-id="responsibility">
   <h2>职责与边界</h2>
-  <p><strong>管</strong>：五张业务表的 schema 与迁移、SQL 语句、事务边界、软删过滤、备份快照的读写、
-     单实例锁背后的数据库打开方式。</p>
+  <p><strong>管</strong>：六张业务表（patient / visit / template / template_node / task / record）
+      加两张辅助表（<code>task_reschedule</code>、<code>local_reminder_state</code>）的 schema 与迁移、
+      SQL 语句、事务边界、软删过滤、备份快照的读写、单实例锁背后的数据库打开方式。</p>
   <p><strong>不管</strong>：排期推算（M-SCHEDULE 算日期，本模块只存结果）、导入的行级校验
      （M-IMPORT 判合法，本模块只执行写入）、任何业务状态判断。上层传入什么就写什么。</p>
   <p><strong>相邻分界</strong>：这是唯一允许出现 SQL 字面量的模块（NFR-004 的静态判据）。
@@ -43,20 +44,20 @@
      <code>package.json</code>、无 <code>src-tauri/</code>，<code>docs/</code> 之外只有
      <code>.he/</code> 运行时目录。所以本模块的全部代码与迁移脚本都是新增，
      不存在需要改造的既有实现。</p>
-  <p>唯一已存在的是设计侧的约定：五张表的字段与唯一约束写在
-     <code>V0-ARCH-001#data-model</code>，本模块必须逐字对齐，不得自行增删列。</p>
+  <p>唯一已存在的是设计侧的约定：八张表的字段与唯一约束写在
+      <code>V0-ARCH-001#data-model</code>，本模块必须逐字对齐，不得自行增删列。</p>
 </section>
 
 <section data-block-id="delta">
   <h2>本次改动</h2>
   <ul>
-    <li><code>[新增]</code> <code>src-tauri/src/store/schema.rs</code>：五表 DDL + 部分索引（手机号唯一、task(status,due_date)）。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/store/schema.rs</code>：八表 DDL（六业务表 + 改期留痕 + 本地提醒状态）+ 部分索引（手机号唯一、task(status,due_date)）。</li>
     <li><code>[新增]</code> <code>src-tauri/src/store/migrate.rs</code>：迁移版本表与升序执行，失败整体回滚。</li>
     <li><code>[新增]</code> <code>src-tauri/src/store/repo_*.rs</code>：patient / visit / template / task / record 五个 repository，只暴露领域语义方法，不外泄 SQL。</li>
     <li><code>[新增]</code> <code>src-tauri/src/store/backup.rs</code>：快照打包（库文件 + 元信息 + 校验和）与还原时的版本兼容检查。</li>
     <li><code>[新增]</code> <code>src-tauri/src/store/guard.rs</code>：软删过滤的唯一实现点，禁止调用方自行拼 <code>deleted_at IS NULL</code>。</li>
   </ul>
-  <p class="note">切片清单尚未定稿：本文件在 D3a 只承担「承载位存在且已登记」，切片划分在 D3b 完成。</p>
+  <p class="note">切片清单已在本文件 <code>slices</code> 块定稿（5 片），本块只记「要动哪些文件」，不重复切片边界。</p>
 </section>
 
 <section data-block-id="anchoring">
@@ -66,16 +67,46 @@
     <tr><td><code>V0-SPEC-001#fr-001</code></td><td>病人唯一键（手机号 / 出生日期至少其一）落成表约束；两者皆无时写入被拒。</td></tr>
     <tr><td><code>V0-SPEC-001#fr-002</code></td><td>visit 独立成表；作废为软删，连带任务的处理由本模块提供的事务原语保证。</td></tr>
     <tr><td><code>V0-SPEC-001#fr-014</code></td><td>备份与还原：单文件快照 + 校验和，还原前做版本兼容检查。</td></tr>
-    <tr><td><code>V0-SPEC-001#nfr-002</code></td><td>写入原子性：事务边界只在本层，失败后五表计数不变。</td></tr>
-    <tr><td><code>V0-SPEC-001#nfr-003</code></td><td>同步就绪：uuid 主键 + updated_at + deleted_at 五表齐备。</td></tr>
+    <tr><td><code>V0-SPEC-001#nfr-002</code></td><td>写入原子性：事务边界只在本层，失败后六张业务表计数不变。</td></tr>
+    <tr><td><code>V0-SPEC-001#nfr-003</code></td><td>同步就绪：uuid 主键 + updated_at + deleted_at 在六张业务表齐备。</td></tr>
     <tr><td><code>V0-SPEC-001#nfr-006</code></td><td>本地数据保护：库文件与备份不落在可同步目录，备份不含明文手机号以外的敏感字段。</td></tr>
   </table>
 </section>
 
 <section data-block-id="slices">
   <h2>切片清单（分母）</h2>
-  <p><strong>待 D3b 定稿</strong>。本块在 D3a 阶段只作为承载位占位，切片数量与边界尚未确定，
-     因此不写 <code>SLICE-*</code> —— 尚未想清的清单写出来就是假分母。</p>
+  <p>本模块切成 <strong>5</strong> 片。每片在 <code>detailed.md</code> 里对应一个 <code>§9.&lt;n&gt;</code>，
+     在树里对应一个 <code>detail</code> 节点，块锚点用同一 id 的小写形式。
+     分片原则是「一片 = 一个能独立验收的最小完整单元」，不是「一层」也不是「一个文件」。</p>
+  <table>
+    <tr><th>切片</th><th>交付什么</th><th>验收判据</th></tr>
+    <tr>
+      <td><code>SLICE-STORE-01</code></td>
+      <td>schema 与迁移骨架：六张业务表 + <code>task_reschedule</code> + <code>local_reminder_state</code> 的 DDL、迁移版本表、六张业务表公共字段（uuid / updated_at / deleted_at）</td>
+      <td>空库跑迁移后，表集合与列集合与 <code>architecture#data-model</code> 逐字一致（脚本比对，缺一列即红）；<strong>反向</strong>：同一迁移重复执行两次，第二次为 no-op 且表结构不变</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-STORE-02</code></td>
+      <td>patient / visit repository：唯一键约束（手机号部分索引、姓名+生日兜底、visit 三元组）、软删过滤、visit 作废级联</td>
+      <td>插入两条「手机号与出生日期皆空」的病人被拒且报错指名字段；作废一条 visit 后，其名下「待办」task 在同一事务内全部变「已取消」（INV-2）；<strong>反向</strong>：构造一条绕过级联的写入，查询必须查不出来</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-STORE-03</code></td>
+      <td>template / template_node / task 三个 repository：节点序列读取、任务按 <code>(status, due_date)</code> 查询、<code>(visit,template,node_seq)</code> 唯一</td>
+      <td>同一 visit 重复生成同一模板同一节点被唯一约束拒绝（FR-004 判据）；今日/逾期两集合的查询互不相交（INV-4）；<strong>反向</strong>：把某条的 due_date 改成昨天后，它从今日集合消失并出现在逾期集合</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-STORE-04</code></td>
+      <td>record repository 与事务原语：单事务内「写 record + 关旧 task + 生成新 task」的边界实现</td>
+      <td>人为在第 2 步注入失败，事务回滚后六张业务表计数与失败前完全一致（INV-5）；<strong>反向</strong>：把事务边界去掉（改成三条独立写入）后同一注入必须留下半条数据，证明用例真的能红</td>
+    </tr>
+    <tr>
+      <td><code>SLICE-STORE-05</code></td>
+      <td>数据保全：快照打包（库 + 元信息 + 校验和）与<strong>默认加密</strong>、还原前的版本兼容检查与篡改检测、数据库文件落在用户数据目录、<code>clear_all_data</code> 清空全部数据（需二次确认）</td>
+      <td>备份文件被改动任意 1 个字节后还原被拒并给出原因（FR-014 判据）；备份文件未经口令无法读出明文病人姓名（NFR-006 加密判据）；库文件路径在用户数据目录下（断言路径前缀）；<code>clear_all_data</code> 在未确认时不执行、确认后八表计数全为 0；<strong>反向</strong>：未篡改且口令正确的同一文件还原成功且六表计数一致</td>
+    </tr>
+  </table>
+  <p class="note">分母合计 <strong>5</strong> 片。这 5 片之外不新增、不合并；要改分母必须回 D3b 改本表并重跑审计。</p>
 </section>
 
 <footer>
