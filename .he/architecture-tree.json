@@ -1,8 +1,8 @@
 {
   "schema_version": "2.0",
-  "revision": 17,
+  "revision": 46,
   "created_at": "2026-12-10T09:26:12Z",
-  "written_at": "2026-12-10T16:05:37Z",
+  "written_at": "2026-12-10T16:33:42Z",
   "project": "Folu",
   "line": "a",
   "ladder": "full",
@@ -104,7 +104,133 @@
                 "converged_at": "2026-12-10T16:02:41Z",
                 "pruned": false,
                 "prune_reason": null,
-                "children": [],
+                "children": [
+                  {
+                    "id": "n-0009",
+                    "kind": "detail",
+                    "title": "SLICE-STORE-01 schema 与迁移骨架",
+                    "intent": "schema 与迁移骨架：六张业务表 + <code>task_reschedule</code> + <code>local_remind",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-STORE/detailed.md",
+                        "version": "V0",
+                        "block": "slice-store-01"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:30:58Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0014",
+                    "kind": "detail",
+                    "title": "SLICE-STORE-02 patient / visit repository",
+                    "intent": "patient / visit repository：唯一键约束（手机号部分索引、姓名+生日兜底、visit 三元组）、软删过滤、visit",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-STORE/detailed.md",
+                        "version": "V0",
+                        "block": "slice-store-02"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:46Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0015",
+                    "kind": "detail",
+                    "title": "SLICE-STORE-03 template / template_node / task 三个",
+                    "intent": "template / template_node / task 三个 repository：节点序列读取、任务按 <code>(status",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-STORE/detailed.md",
+                        "version": "V0",
+                        "block": "slice-store-03"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:46Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0016",
+                    "kind": "detail",
+                    "title": "SLICE-STORE-04 record repository 与事务原语",
+                    "intent": "record repository 与事务原语：单事务内「写 record + 关旧 task + 生成新 task」的边界实现",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-STORE/detailed.md",
+                        "version": "V0",
+                        "block": "slice-store-04"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:46Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0017",
+                    "kind": "detail",
+                    "title": "SLICE-STORE-05 数据保全",
+                    "intent": "数据保全：快照打包（库 + 元信息 + 校验和）与<strong>默认加密</strong>、还原前的版本兼容检查与篡改检测、数据库文件落在",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-STORE/detailed.md",
+                        "version": "V0",
+                        "block": "slice-store-05"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:46Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  }
+                ],
                 "branch_stage": null
               },
               {
@@ -130,7 +256,133 @@
                 "converged_at": "2026-12-10T16:03:14Z",
                 "pruned": false,
                 "prune_reason": null,
-                "children": [],
+                "children": [
+                  {
+                    "id": "n-0010",
+                    "kind": "detail",
+                    "title": "SLICE-SCHED-01 模板与节点模型",
+                    "intent": "模板与节点模型：<code>template</code> / <code>template_node</code> 的领域类型、节点序列、",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-SCHEDULE/detailed.md",
+                        "version": "V0",
+                        "block": "slice-sched-01"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:30:58Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0018",
+                    "kind": "detail",
+                    "title": "SLICE-SCHED-02 到期日推算的<strong>唯一实现</strong>",
+                    "intent": "到期日推算的<strong>唯一实现</strong>：<code>due_date = base_date + offset_days</",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-SCHEDULE/detailed.md",
+                        "version": "V0",
+                        "block": "slice-sched-02"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:46Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0019",
+                    "kind": "detail",
+                    "title": "SLICE-SCHED-03 任务生成",
+                    "intent": "任务生成：一次 visit 应用一个模板 → 生成 1..N 个任务；生成前预览「基准日 + 间隔 = 到期日」四元组，支持逐条改后确认",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-SCHEDULE/detailed.md",
+                        "version": "V0",
+                        "block": "slice-sched-03"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:46Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0020",
+                    "kind": "detail",
+                    "title": "SLICE-SCHED-04 下一周期推算与改期留痕",
+                    "intent": "下一周期推算与改期留痕：<code>base_mode</code> 两种口径（按计划 / 按实际）、改期时重设 <code>base_da",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-SCHEDULE/detailed.md",
+                        "version": "V0",
+                        "block": "slice-sched-04"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:46Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0021",
+                    "kind": "detail",
+                    "title": "SLICE-SCHED-05 结束随访与推导链导出",
+                    "intent": "结束随访与推导链导出：结束后继任务为 0、后续登记被拒；导出「模板 → 节点 → 基准日 → 间隔 → 改期历史」",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-SCHEDULE/detailed.md",
+                        "version": "V0",
+                        "block": "slice-sched-05"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:46Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  }
+                ],
                 "branch_stage": null
               },
               {
@@ -156,7 +408,158 @@
                 "converged_at": "2026-12-10T16:04:22Z",
                 "pruned": false,
                 "prune_reason": null,
-                "children": [],
+                "children": [
+                  {
+                    "id": "n-0011",
+                    "kind": "detail",
+                    "title": "SLICE-IMPORT-01 读表与表头映射",
+                    "intent": "读表与表头映射：xlsx 解析、列顺序不敏感、别名表（「手机」/「联系电话」→ 手机号） || <code>SLICE-IMPORT-02<",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-IMPORT/detailed.md",
+                        "version": "V0",
+                        "block": "slice-import-01"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:30:58Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0022",
+                    "kind": "detail",
+                    "title": "SLICE-IMPORT-02 脏数据规范化",
+                    "intent": "脏数据规范化：全角转半角、去空格、手机号前导 0 与科学计数法还原、四种日期形态统一、性别别名归一",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-IMPORT/detailed.md",
+                        "version": "V0",
+                        "block": "slice-import-02"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:46Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0023",
+                    "kind": "detail",
+                    "title": "SLICE-IMPORT-03 行级校验与三向分拣",
+                    "intent": "行级校验与三向分拣：字段规则 / 引用规则 / 行间规则，输出「合法行 | 错误行 | 冲突行」三个集合",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-IMPORT/detailed.md",
+                        "version": "V0",
+                        "block": "slice-import-03"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:46Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0024",
+                    "kind": "detail",
+                    "title": "SLICE-IMPORT-04 幂等与冲突人工确认",
+                    "intent": "幂等与冲突人工确认：业务键（病人唯一键 + 就诊日期 + 就诊类型）比对、三分支（跳过 / 覆盖 / 另建）、全局「覆盖更新」开关（默认关）",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-IMPORT/detailed.md",
+                        "version": "V0",
+                        "block": "slice-import-04"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:47Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0025",
+                    "kind": "detail",
+                    "title": "SLICE-IMPORT-05 预览确认与整批单事务提交",
+                    "intent": "预览确认与整批单事务提交：预览表、确认后<strong>只把合法行</strong>装进一次事务写入（patient upsert → vi",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-IMPORT/detailed.md",
+                        "version": "V0",
+                        "block": "slice-import-05"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:47Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0026",
+                    "kind": "detail",
+                    "title": "SLICE-IMPORT-06 错误回执",
+                    "intent": "错误回执：行号 / 列名 / 原始值 / 失败原因四要素，可导出 CSV",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-IMPORT/detailed.md",
+                        "version": "V0",
+                        "block": "slice-import-06"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:47Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  }
+                ],
                 "branch_stage": null
               },
               {
@@ -182,7 +585,158 @@
                 "converged_at": "2026-12-10T16:05:10Z",
                 "pruned": false,
                 "prune_reason": null,
-                "children": [],
+                "children": [
+                  {
+                    "id": "n-0012",
+                    "kind": "detail",
+                    "title": "SLICE-FOLLOW-01 待回访清单",
+                    "intent": "待回访清单：今日待办 / 逾期 / 未来 N 天三个视图，逾期单独标红 || <code>SLICE-FOLLOW-02</code> | ",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-FOLLOWUP/detailed.md",
+                        "version": "V0",
+                        "block": "slice-follow-01"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:30:58Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0027",
+                    "kind": "detail",
+                    "title": "SLICE-FOLLOW-02 到期提醒",
+                    "intent": "到期提醒：启动时今日待办汇总弹窗 + 托盘常驻角标（最小化到托盘不退出）、跨天检测重算、稍后（10 分钟 / 1 小时 / 明天）与静音；提",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-FOLLOWUP/detailed.md",
+                        "version": "V0",
+                        "block": "slice-follow-02"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:47Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0028",
+                    "kind": "detail",
+                    "title": "SLICE-FOLLOW-03 回访登记表单",
+                    "intent": "回访登记表单：接通状态（接通 / 未接通 / 号码错误 / 拒访，一等地状态）、症状、用药依从、是否需复诊、结论、话术",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-FOLLOWUP/detailed.md",
+                        "version": "V0",
+                        "block": "slice-follow-03"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:47Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0029",
+                    "kind": "detail",
+                    "title": "SLICE-FOLLOW-04 登记保存的单事务编排",
+                    "intent": "登记保存的单事务编排：写 record → 原 task 置已完成 → 调 M-SCHEDULE 算下一周期 → 写新 task",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-FOLLOWUP/detailed.md",
+                        "version": "V0",
+                        "block": "slice-follow-04"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:47Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0030",
+                    "kind": "detail",
+                    "title": "SLICE-FOLLOW-05 反例路径",
+                    "intent": "反例路径：未接通分支固定次日重拨、拒访分支不生成临床任务、结束随访分支让后继为 0",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-FOLLOWUP/detailed.md",
+                        "version": "V0",
+                        "block": "slice-follow-05"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:47Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0031",
+                    "kind": "detail",
+                    "title": "SLICE-FOLLOW-06 病人时间线",
+                    "intent": "病人时间线：同一病人的多次就诊与历次回访按时间合并展示，可横向看不同就诊链",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-FOLLOWUP/detailed.md",
+                        "version": "V0",
+                        "block": "slice-follow-06"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:47Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  }
+                ],
                 "branch_stage": null
               },
               {
@@ -208,7 +762,133 @@
                 "converged_at": "2026-12-10T16:05:37Z",
                 "pruned": false,
                 "prune_reason": null,
-                "children": [],
+                "children": [
+                  {
+                    "id": "n-0013",
+                    "kind": "detail",
+                    "title": "SLICE-REPORT-01 检索与筛选",
+                    "intent": "检索与筛选：姓名 / 手机号 / 诊断 / 随访状态 / 到期区间的组合查询，条件语义集中定义在 <code>query.rs</code>",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-REPORT/detailed.md",
+                        "version": "V0",
+                        "block": "slice-report-01"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:30:58Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0032",
+                    "kind": "detail",
+                    "title": "SLICE-REPORT-02 导出",
+                    "intent": "导出：①回访结果（xlsx / csv，列与 FR-009 表单字段一致，附病人基本信息与所属就诊）；②<strong>待访清单</stro",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-REPORT/detailed.md",
+                        "version": "V0",
+                        "block": "slice-report-02"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:47Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0033",
+                    "kind": "detail",
+                    "title": "SLICE-REPORT-03 统计口径的唯一实现",
+                    "intent": "统计口径的唯一实现：本月应访 / 已访 / 失访、按病种分布；口径写在 <code>stats.rs</code> 一处",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-REPORT/detailed.md",
+                        "version": "V0",
+                        "block": "slice-report-03"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:47Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0034",
+                    "kind": "detail",
+                    "title": "SLICE-REPORT-04 统计与检索的界面",
+                    "intent": "统计与检索的界面：检索表单与结果表、统计视图与口径说明",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-REPORT/detailed.md",
+                        "version": "V0",
+                        "block": "slice-report-04"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:47Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  },
+                  {
+                    "id": "n-0035",
+                    "kind": "detail",
+                    "title": "SLICE-REPORT-05 只读边界与性能下限",
+                    "intent": "只读边界与性能下限：本模块不得写任何业务表；检索与统计在既定数据量下满足 NFR-005 响应时间",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-REPORT/detailed.md",
+                        "version": "V0",
+                        "block": "slice-report-05"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "draft",
+                    "opened_at": "2026-12-10T16:31:47Z",
+                    "converged_at": null,
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": null
+                  }
+                ],
                 "branch_stage": null
               }
             ],
@@ -221,8 +901,8 @@
     "branch_stage": null
   },
   "pointers": {
-    "current": "n-0004",
-    "next": "n-0005",
-    "updated_at": "2026-12-10T16:00:26Z"
+    "current": "n-0009",
+    "next": "n-0014",
+    "updated_at": "2026-12-10T16:33:42Z"
   }
 }

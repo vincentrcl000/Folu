@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "revision": 12,
+  "revision": 17,
   "created_at": "2026-12-10T15:36:15Z",
-  "written_at": "2026-12-10T16:05:37Z",
+  "written_at": "2026-12-10T16:31:55Z",
   "line": "a",
   "iterations": [
     {
@@ -294,6 +294,86 @@
       ],
       "digest": "387bdedfd3ac2f6b",
       "evidence": {}
+    },
+    {
+      "at": "2026-12-10T16:31:55Z",
+      "node": "n-0004",
+      "stage": "expand",
+      "ok": true,
+      "gate": "子节点与切片清单一一对应",
+      "advance": {
+        "acked": true
+      },
+      "checks": [
+        {
+          "id": "slices.denominator",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-10T16:31:55Z",
+      "node": "n-0005",
+      "stage": "expand",
+      "ok": true,
+      "gate": "子节点与切片清单一一对应",
+      "advance": {
+        "acked": true
+      },
+      "checks": [
+        {
+          "id": "slices.denominator",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-10T16:31:55Z",
+      "node": "n-0006",
+      "stage": "expand",
+      "ok": true,
+      "gate": "子节点与切片清单一一对应",
+      "advance": {
+        "acked": true
+      },
+      "checks": [
+        {
+          "id": "slices.denominator",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-10T16:31:55Z",
+      "node": "n-0007",
+      "stage": "expand",
+      "ok": true,
+      "gate": "子节点与切片清单一一对应",
+      "advance": {
+        "acked": true
+      },
+      "checks": [
+        {
+          "id": "slices.denominator",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-10T16:31:55Z",
+      "node": "n-0008",
+      "stage": "expand",
+      "ok": true,
+      "gate": "子节点与切片清单一一对应",
+      "advance": {
+        "acked": true
+      },
+      "checks": [
+        {
+          "id": "slices.denominator",
+          "ok": true
+        }
+      ]
     }
   ]
 }
