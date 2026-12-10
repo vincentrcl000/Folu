@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "revision": 2,
+  "created_at": "2026-12-10T15:36:15Z",
+  "written_at": "2026-12-10T15:36:20Z",
+  "line": "a",
+  "iterations": [
+    {
+      "at": "2026-12-10T15:36:15Z",
+      "kind": "audit",
+      "node": "n-0003",
+      "stage": "architecture",
+      "ok": true,
+      "digest": "2761b036a0333c5f",
+      "rounds": 3,
+      "new_findings": 0,
+      "findings": "AUD-1 数据模型表数与实际不符（5→8 张，补 template_node 独立行、task_reschedule、local_reminder_state）；AUD-2 INV-1 与 D-04 冲突（改期只追加记录会使 due_date=base_date+offset_days 失效），改为重设 base_date 保等式；AUD-3 INV-2 缺 visit 作废的级联入口，补为同事务转「已取消」；AUD-4 建模决定与 task_reschedule 约束单元格措辞仍与 D-04 矛盾，已对齐"
+    },
+    {
+      "at": "2026-12-10T15:36:20Z",
+      "node": "n-0003",
+      "stage": "architecture",
+      "ok": true,
+      "gate": "artifacts.present/shape/registered + architecture.modules(5 模块点名+登记+回指) + audit.receipt(digest 2761b036a0333c5f, 3 轮 0 新发现) = 5/5 PASS",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "architecture.modules",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "2761b036a0333c5f",
+      "evidence": {}
+    }
+  ]
+}

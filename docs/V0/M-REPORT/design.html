@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="knowledge_id" content="V0-DESIGN-REPORT-001">
+<meta name="version" content="0.1.0">
+<meta name="status" content="draft">
+<meta name="review_status" content="pending">
+<meta name="category" content="design">
+<meta name="phase" content="M-REPORT 检索与报表">
+<meta name="implementation_status" content="not_started">
+<meta name="owner" content="医生（使用者本人）">
+<meta name="last_updated" content="2026-12-01">
+<meta name="depends_on" content="V0-ARCH-001#layers V0-ARCH-001#boundary V0-SPEC-001#fr-013">
+<title>V0-DESIGN-REPORT-001 模块设计：检索与报表</title>
+<style>
+  body{max-width:40rem;margin:0 auto;padding:4rem 1.5rem 6rem;background:Canvas;color:CanvasText;
+       font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  h2{font-size:1.2em;margin:2.6em 0 .9em;padding-bottom:.35em;border-bottom:1px solid #8884}
+  h3{font-size:1.05em;margin:2em 0 .7em}
+  table{width:100%;border-collapse:collapse;margin:1.6em 0;font-size:.9em}
+  th,td{text-align:left;padding:.5em .65em;vertical-align:top;border-bottom:1px solid #8884}
+  code{font:.88em ui-monospace,Menlo,monospace;background:#8881;padding:.1em .35em;border-radius:3px}
+</style>
+</head>
+<body>
+
+<p class="doc-header">文档：V0-DESIGN-REPORT-001　|　版本：v0.1.0　|　阶段：D3b　|　上游：V0-ARCH-001#layers</p>
+
+<section data-block-id="responsibility">
+  <h2>职责与边界</h2>
+  <p><strong>管</strong>：病人与就诊的检索筛选、回访结果的导出（xlsx / csv）、统计口径的定义与计算、统计结果的呈现。</p>
+  <p><strong>不管</strong>：原始数据写入（M-STORE）、回访登记的录入（M-FOLLOWUP）、
+     备份还原（属 M-STORE 的 FR-014）。</p>
+  <p><strong>相邻分界</strong>：统计是<strong>只读</strong>的——本模块不得写任何业务表。
+     导出同样只读，只产出文件。口径一旦定义就写在这里，不散落在查询调用点。</p>
+</section>
+
+<section data-block-id="baseline">
+  <h2>现状（Code State Baseline）</h2>
+  <p><strong>尚不存在</strong>。仓库无 <code>src-tauri/</code>、无 <code>src/</code>，
+     无任何查询、导出或统计代码。既有依据在设计侧：
+     <code>V0-ARCH-001#boundary</code> 把「导出的 xlsx/csv」列为系统三个输出之一，
+     本模块是该输出的唯一实现方。</p>
+</section>
+
+<section data-block-id="delta">
+  <h2>本次改动</h2>
+  <ul>
+    <li><code>[新增]</code> <code>src-tauri/src/domain/query.rs</code>：病人与就诊的多条件组合检索，条件语义集中定义。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/domain/export.rs</code>：回访结果导出为 xlsx / csv，列映射与顺序固定。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/domain/stats.rs</code>：统计口径的唯一实现点（接通率、失访率、按病种分布）。</li>
+    <li><code>[新增]</code> <code>src/views/SearchView.vue</code>：检索与筛选表单、结果表。</li>
+    <li><code>[新增]</code> <code>src/views/StatsView.vue</code>：统计结果的呈现与口径说明。</li>
+  </ul>
+  <p class="note">切片清单尚未定稿：本文件在 D3a 只承担「承载位存在且已登记」，切片划分在 D3b 完成。</p>
+</section>
+
+<section data-block-id="anchoring">
+  <h2>需求锚定</h2>
+  <table>
+    <tr><th>需求块</th><th>本模块承担的部分</th></tr>
+    <tr><td><code>V0-SPEC-001#fr-013</code></td><td>检索与筛选：按姓名 / 手机号 / 诊断 / 随访状态等组合查询。</td></tr>
+    <tr><td><code>V0-SPEC-001#fr-015</code></td><td>导出回访结果：xlsx 与 csv 两种格式，列与顺序固定可复核。</td></tr>
+    <tr><td><code>V0-SPEC-001#fr-016</code></td><td>统计：口径写在 <code>stats.rs</code> 一处，界面附口径说明。</td></tr>
+    <tr><td><code>V0-SPEC-001#nfr-005</code></td><td>性能下限：检索与统计在既定数据量下满足响应时间判据。</td></tr>
+  </table>
+</section>
+
+<section data-block-id="slices">
+  <h2>切片清单（分母）</h2>
+  <p><strong>待 D3b 定稿</strong>。本块在 D3a 阶段只作为承载位占位，切片数量与边界尚未确定，
+     因此不写 <code>SLICE-*</code> —— 尚未想清的清单写出来就是假分母。</p>
+</section>
+
+<footer>
+  关联：<a href="../architecture.html">V0-ARCH-001 架构</a> · <a href="detailed.md">detailed.md</a> · <a href="dev-plan.md">dev-plan.md</a>
+</footer>
+</body>
+</html>

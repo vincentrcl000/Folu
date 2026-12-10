@@ -130,6 +130,66 @@
       "depends_on": [
         "V0-SPEC-001"
       ]
+    },
+    {
+      "doc_id": "V0-DESIGN-STORE-001",
+      "version": "0.1.0",
+      "doc_path": "docs/V0/M-STORE/design.html",
+      "category": "design",
+      "status": "draft",
+      "implementation_status": "not_started",
+      "depends_on": [
+        "V0-ARCH-001#layers",
+        "V0-SPEC-001#fr-001"
+      ]
+    },
+    {
+      "doc_id": "V0-DESIGN-SCHEDULE-001",
+      "version": "0.1.0",
+      "doc_path": "docs/V0/M-SCHEDULE/design.html",
+      "category": "design",
+      "status": "draft",
+      "implementation_status": "not_started",
+      "depends_on": [
+        "V0-ARCH-001#layers",
+        "V0-SPEC-001#fr-004"
+      ]
+    },
+    {
+      "doc_id": "V0-DESIGN-IMPORT-001",
+      "version": "0.1.0",
+      "doc_path": "docs/V0/M-IMPORT/design.html",
+      "category": "design",
+      "status": "draft",
+      "implementation_status": "not_started",
+      "depends_on": [
+        "V0-ARCH-001#layers",
+        "V0-SPEC-001#fr-005"
+      ]
+    },
+    {
+      "doc_id": "V0-DESIGN-FOLLOWUP-001",
+      "version": "0.1.0",
+      "doc_path": "docs/V0/M-FOLLOWUP/design.html",
+      "category": "design",
+      "status": "draft",
+      "implementation_status": "not_started",
+      "depends_on": [
+        "V0-ARCH-001#layers",
+        "V0-SPEC-001#fr-009"
+      ]
+    },
+    {
+      "doc_id": "V0-DESIGN-REPORT-001",
+      "version": "0.1.0",
+      "doc_path": "docs/V0/M-REPORT/design.html",
+      "category": "design",
+      "status": "draft",
+      "implementation_status": "not_started",
+      "depends_on": [
+        "V0-ARCH-001#layers",
+        "V0-SPEC-001#fr-013"
+      ]
     }
   ],
   "code_conventions": {

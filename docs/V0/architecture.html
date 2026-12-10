@@ -29,23 +29,69 @@
   </table>
   <p><strong>横切</strong>：配置（间隔默认值、按计划/按实际口径、未来天数 N）、本地日志、单实例锁（防止双开写坏库）。</p>
   <p><strong>为什么是这一刀</strong>：V1 要把数据搬到 Android、V2 要把数据搬到服务端。把 SQL 全部压在 repository 一层，替换存储或改成远端 API 时只改这一层的实现，领域服务与 UI 不动。这条边界在 NFR-004 里已被写成可静态检查的判据。</p>
+
+  <h3>模块划分与承载位</h3>
+  <p>分层只说明依赖方向，不说明「谁来干活」。下表把系统切成五个模块，每个模块由一份
+     <code>DESIGN-*</code> 承载——写不出编号的模块说明边界还没定，D3b 就没有开工对象。
+     名单是分母：登记了不点名、点名了不登记，两个方向都算不一致。</p>
+  <table>
+    <tr><th>模块</th><th>所在层</th><th>承载位</th><th>覆盖需求</th></tr>
+    <tr>
+      <td><strong>M-STORE</strong> 存储与迁移</td>
+      <td>数据访问层</td>
+      <td><code>V0-DESIGN-STORE-001</code></td>
+      <td><code>V0-SPEC-001#fr-001</code> / <code>#fr-002</code> / <code>#fr-014</code>；<code>#nfr-002</code> / <code>#nfr-003</code> / <code>#nfr-006</code></td>
+    </tr>
+    <tr>
+      <td><strong>M-SCHEDULE</strong> 排期引擎</td>
+      <td>领域服务层</td>
+      <td><code>V0-DESIGN-SCHEDULE-001</code></td>
+      <td><code>V0-SPEC-001#fr-003</code> / <code>#fr-004</code> / <code>#fr-010</code> / <code>#fr-011</code>；<code>#nfr-007</code></td>
+    </tr>
+    <tr>
+      <td><strong>M-IMPORT</strong> 名单导入</td>
+      <td>命令层 + 领域服务层</td>
+      <td><code>V0-DESIGN-IMPORT-001</code></td>
+      <td><code>V0-SPEC-001#fr-005</code> / <code>#fr-006</code></td>
+    </tr>
+    <tr>
+      <td><strong>M-FOLLOWUP</strong> 回访执行</td>
+      <td>命令层 + 领域服务层 + UI 层</td>
+      <td><code>V0-DESIGN-FOLLOWUP-001</code></td>
+      <td><code>V0-SPEC-001#fr-007</code> / <code>#fr-008</code> / <code>#fr-009</code> / <code>#fr-012</code></td>
+    </tr>
+    <tr>
+      <td><strong>M-REPORT</strong> 检索与报表</td>
+      <td>命令层 + 领域服务层 + UI 层</td>
+      <td><code>V0-DESIGN-REPORT-001</code></td>
+      <td><code>V0-SPEC-001#fr-013</code> / <code>#fr-015</code> / <code>#fr-016</code></td>
+    </tr>
+  </table>
+  <p class="note">16 条 FR 全部落在这五个模块里，无落单、无重复：FR-001/002/014 归存储，
+     FR-003/004/010/011 归排期，FR-005/006 归导入，FR-007/008/009/012 归回访，FR-013/015/016 归报表。
+     NFR-001（离线）、NFR-004（分层）、NFR-005（性能）、NFR-008（可验证）是全局面，不归单一模块，
+     由本文件与 D6 的验证台共同承担。</p>
 </section>
 
 <section data-block-id="data-model">
   <h2>数据模型</h2>
-  <p>五张业务表。全部带 <code>uuid TEXT PK</code>、<code>updated_at</code>、<code>deleted_at</code>（NFR-003），删除一律软删。</p>
+  <p>八张表：六张业务表 + 一张改期留痕表 + 一张本地提醒状态表。业务表全部带
+     <code>uuid TEXT PK</code>、<code>updated_at</code>、<code>deleted_at</code>（NFR-003），删除一律软删。</p>
   <table>
     <tr><th>表</th><th>关键字段</th><th>约束</th></tr>
     <tr><td><code>patient</code></td><td>name, gender, birth_date, phone, medical_no, note</td><td>手机号唯一（部分索引，排除空值）；姓名+出生日期 复合唯一兜底</td></tr>
     <tr><td><code>visit</code></td><td>patient_uuid, visit_date, visit_type, chief_complaint, diagnosis, endoscopy, pathology, hp_status, treatment, memo</td><td>(patient_uuid, visit_date, visit_type) 业务唯一</td></tr>
-    <tr><td><code>template</code> / <code>template_node</code></td><td>name, basis；node: template_uuid, seq, offset_days, task_kind, script</td><td>node 按 (template_uuid, seq) 唯一</td></tr>
-    <tr><td><code>task</code></td><td>visit_uuid, template_uuid, node_seq, due_date, task_kind, status, base_date, base_mode, origin</td><td>唯一 (visit_uuid, template_uuid, node_seq)；索引 (status, due_date)</td></tr>
+    <tr><td><code>template</code></td><td>name, basis, is_active</td><td>name 唯一</td></tr>
+    <tr><td><code>template_node</code></td><td>template_uuid, seq, offset_days, task_kind, script</td><td>node 按 (template_uuid, seq) 唯一</td></tr>
+    <tr><td><code>task</code></td><td>visit_uuid, template_uuid, template_name, node_seq, offset_days, due_date, task_kind, status, base_date, base_mode, origin</td><td>唯一 (visit_uuid, template_uuid, node_seq)；索引 (status, due_date)</td></tr>
     <tr><td><code>record</code></td><td>task_uuid, contact_date, channel, connect_status, symptom, adherence, need_revisit, conclusion, next_task_uuid</td><td>一对一 task；next_task_uuid 指回生成的下一任务</td></tr>
+    <tr><td><code>task_reschedule</code></td><td>task_uuid, original_date, new_date, changed_at, reason</td><td>按 task_uuid 追加；改期时同步重设 task.base_date 以保住 INV-1 等式，原值由本表 original_date 反推（D-04）</td></tr>
+    <tr><td><code>local_reminder_state</code></td><td>date, dismissed_at, snoozed_until</td><td>本机提醒状态；<strong>不属于业务数据</strong>，不参与备份与导出，不因它改动任何 task</td></tr>
   </table>
   <h3>三条建模决定</h3>
   <ul>
     <li><strong>visit 必须独立成表</strong>：Excel 一行 = 一次就诊。同一病人两次就诊产生两条互不影响的链，改第二条不动第一条（FR-002 判据）。</li>
-    <li><strong>task 存「推导四要素」而非只存日期</strong>：<code>base_date</code> + <code>template_node.offset_days</code> + <code>base_mode</code> + <code>origin</code>。到期日 = base_date + offset，随时可重算自证（NFR-007）。改期不改这些要素，而是新增一条 <code>task_reschedule</code> 记录（original/new/at/reason），保证「日期怎么来的」可追溯。</li>
+    <li><strong>task 存「推导四要素」而非只存日期</strong>：<code>base_date</code> + <code>offset_days</code> + <code>base_mode</code> + <code>origin</code>。到期日 = base_date + offset，随时可重算自证（NFR-007）。<code>offset_days</code> 在生成时从 <code>template_node</code> 复制进 task，模板日后被改不影响既有任务。改期重设 <code>base_date</code> 并追加 <code>task_reschedule</code>（original/new/at/reason）——等式始终成立，历史另存。</li>
     <li><strong>interval 存天数，不存「N 个月」</strong>：月长不等，存月份会在 1 月 31 日 + 1 个月这类边界上产生歧义。<code>offset_days</code> 是唯一真值源，模板界面上的「3 个月」按 90 天写入并在 UI 明示折算结果。</li>
   </ul>
 </section>
@@ -86,7 +132,7 @@
     <tr><td>D-01</td><td>下一周期默认「按实际回访日」为基准</td><td>按计划：逾期补访后日期会持续漂移，医生更难对齐真实节奏。设 <code>base_mode</code> 可按任务覆盖，留在配置里。</td></tr>
     <tr><td>D-02</td><td>就诊只「作废」不「删除」</td><td>物理删除会连带孤儿任务，且审计上不可回溯；作废=软删，可恢复。</td></tr>
     <tr><td>D-03</td><td>模板间隔统一折算为天数存储</td><td>存「月/年」需要闰年与月末规则，收益不抵复杂度；折算在写入时一次完成并显式展示。</td></tr>
-    <tr><td>D-04</td><td>改期用独立表追加，不覆盖 task.due_date 的历史</td><td>直接改字段会丢原值，NFR-007 无法自证。</td></tr>
+    <tr><td>D-04</td><td>改期靠重设 <code>base_date</code> + 追加 <code>task_reschedule</code> 留痕</td><td>直接改 due_date 会让 <code>due_date = base_date + offset_days</code> 这条等式破掉（INV-1 失效，NFR-007 无法自证）。重设 base_date 保住单一公式，原值由 <code>original_date - offset_days</code> 反推，历史仍可追溯。</td></tr>
     <tr><td>D-05</td><td>提醒不依赖系统通知</td><td>Windows 通知需应用标识且可被用户关闭；应用内汇总 + 角标是可靠下限（FR-008 判据）。</td></tr>
     <tr><td>D-06</td><td>备份为「数据库快照 + 元信息 + 校验和」的单文件</td><td>直接拷 .db 文件无法做版本兼容检查与完整性校验（FR-014 篡改判据）。</td></tr>
     <tr><td>D-07</td><td>以「无参考项目」路径论证</td><td>调研已确认无同约束仓库（V0-RESEARCH-001 §7）；每条决定按净收益/结构化/彻底性/克制四项自证，不靠照抄。</td></tr>
@@ -102,13 +148,13 @@
     <li>无账号体系；单实例运行，第二个实例只唤起第一个。</li>
   </ul>
   <h3>必须恒成立的不变量</h3>
-  <ol>
-    <li><strong>INV-1</strong>：任一 <code>task</code> 的 <code>due_date</code> 可由 <code>base_date + offset_days</code> 重算得到；不可者视为数据损坏。</li>
-    <li><strong>INV-2</strong>：不存在指向已作废 visit 且状态为「待办」的 task。</li>
-    <li><strong>INV-3</strong>：一条 record 最多派生一条后继 task；结束随访后其后继为 0。</li>
-    <li><strong>INV-4</strong>：今日待办与逾期待办集合不相交。</li>
-    <li><strong>INV-5</strong>：任何写入失败后，五表计数与失败前一致（原子性）。</li>
-  </ol>
+<ol>
+     <li><strong>INV-1</strong>：任一 <code>task</code> 的 <code>due_date</code> 恒等于 <code>base_date + offset_days</code>。改期<strong>不是</strong>单独改 due_date，而是重设 <code>base_date</code>（使等式继续成立），并在 <code>task_reschedule</code> 追加一条 <code>original_date</code> / <code>new_date</code> / <code>changed_at</code> / <code>reason</code>。原 base_date 可由 <code>original_date - offset_days</code> 反推，历史不丢。等式不成立者视为数据损坏。</li>
+     <li><strong>INV-2</strong>：不存在指向已作废 visit 且状态为「待办」的 task。作废一次 visit 时，其名下全部「待办」task 在同一事务内转为「已取消」——这是软删 visit 的唯一合法入口，不靠调用方记得清理。</li>
+     <li><strong>INV-3</strong>：一条 record 最多派生一条后继 task；结束随访后其后继为 0。</li>
+     <li><strong>INV-4</strong>：今日待办与逾期待办集合不相交。</li>
+     <li><strong>INV-5</strong>：任何写入失败后，六张业务表的计数与失败前一致（原子性）。</li>
+   </ol>
   <p class="note">INV-1…INV-5 在 D4 各切片中逐条配对负向用例（NEG-），D6 用 harness 证明其可被违反时确实报错。</p>
 </section>
 

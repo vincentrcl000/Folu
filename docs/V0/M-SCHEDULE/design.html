@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="knowledge_id" content="V0-DESIGN-SCHEDULE-001">
+<meta name="version" content="0.1.0">
+<meta name="status" content="draft">
+<meta name="review_status" content="pending">
+<meta name="category" content="design">
+<meta name="phase" content="M-SCHEDULE 排期引擎">
+<meta name="implementation_status" content="not_started">
+<meta name="owner" content="医生（使用者本人）">
+<meta name="last_updated" content="2026-12-01">
+<meta name="depends_on" content="V0-ARCH-001#layers V0-ARCH-001#data-model V0-SPEC-001#fr-004">
+<title>V0-DESIGN-SCHEDULE-001 模块设计：排期引擎</title>
+<style>
+  body{max-width:40rem;margin:0 auto;padding:4rem 1.5rem 6rem;background:Canvas;color:CanvasText;
+       font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  h2{font-size:1.2em;margin:2.6em 0 .9em;padding-bottom:.35em;border-bottom:1px solid #8884}
+  h3{font-size:1.05em;margin:2em 0 .7em}
+  table{width:100%;border-collapse:collapse;margin:1.6em 0;font-size:.9em}
+  th,td{text-align:left;padding:.5em .65em;vertical-align:top;border-bottom:1px solid #8884}
+  code{font:.88em ui-monospace,Menlo,monospace;background:#8881;padding:.1em .35em;border-radius:3px}
+</style>
+</head>
+<body>
+
+<p class="doc-header">文档：V0-DESIGN-SCHEDULE-001　|　版本：v0.1.0　|　阶段：D3b　|　上游：V0-ARCH-001#layers</p>
+
+<section data-block-id="responsibility">
+  <h2>职责与边界</h2>
+  <p><strong>管</strong>：随访模板的节点展开、到期日推算（<code>base_date + offset_days</code>）、
+     「按计划 / 按实际」两种基准口径的选择、改期留痕、结束随访后的后继收敛。</p>
+  <p><strong>不管</strong>：把结果写进库（M-STORE 执行）、导入时判断某行是否合法（M-IMPORT）、
+     回访登记里临床字段的采集（M-FOLLOWUP）。本模块是纯函数式的日期推理，不碰 IO。</p>
+  <p><strong>相邻分界</strong>：到期日的唯一真值源是这里的推算函数。任何其它模块自己算一遍
+     「今天 + 90 天」都是越界，会导致 INV-1 无法自证。</p>
+</section>
+
+<section data-block-id="baseline">
+  <h2>现状（Code State Baseline）</h2>
+  <p><strong>尚不存在</strong>。仓库当前无 <code>src-tauri/</code>，无任何 Rust 源文件，
+     因此不存在需要改造的既有排期实现。设计侧的依据已存在：
+     <code>V0-ARCH-001#data-model</code> 规定了 task 的推导四要素
+     （<code>base_date</code> / <code>offset_days</code> / <code>base_mode</code> / <code>origin</code>），
+     本模块只实现这套模型的计算部分。</p>
+</section>
+
+<section data-block-id="delta">
+  <h2>本次改动</h2>
+  <ul>
+    <li><code>[新增]</code> <code>src-tauri/src/domain/schedule.rs</code>：<code>due_date = base_date + offset_days</code> 的单一实现，含反向重算校验。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/domain/template.rs</code>：模板节点序列化与「N 个月 → 天数」的一次性折算（写入时完成并回显）。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/domain/reschedule.rs</code>：改期追加记录（原值 / 新值 / 时间 / 原因），不改 task 历史字段。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/domain/closeout.rs</code>：结束随访时后继任务收敛为 0，保证 INV-3。</li>
+  </ul>
+  <p class="note">切片清单尚未定稿：本文件在 D3a 只承担「承载位存在且已登记」，切片划分在 D3b 完成。</p>
+</section>
+
+<section data-block-id="anchoring">
+  <h2>需求锚定</h2>
+  <table>
+    <tr><th>需求块</th><th>本模块承担的部分</th></tr>
+    <tr><td><code>V0-SPEC-001#fr-003</code></td><td>随访模板的节点定义与间隔折算为天数。</td></tr>
+    <tr><td><code>V0-SPEC-001#fr-004</code></td><td>由模板与就诊生成任务：一条就诊产生一组带到期日的待办。</td></tr>
+    <tr><td><code>V0-SPEC-001#fr-010</code></td><td>下一周期推算与改期留痕：base_mode 决定基准，改期只追加不覆盖。</td></tr>
+    <tr><td><code>V0-SPEC-001#fr-011</code></td><td>结束随访后不再生成后继任务。</td></tr>
+    <tr><td><code>V0-SPEC-001#nfr-007</code></td><td>可解释性：任一到期日可由四要素重算复现，界面上能给出推导说明。</td></tr>
+  </table>
+</section>
+
+<section data-block-id="slices">
+  <h2>切片清单（分母）</h2>
+  <p><strong>待 D3b 定稿</strong>。本块在 D3a 阶段只作为承载位占位，切片数量与边界尚未确定，
+     因此不写 <code>SLICE-*</code> —— 尚未想清的清单写出来就是假分母。</p>
+</section>
+
+<footer>
+  关联：<a href="../architecture.html">V0-ARCH-001 架构</a> · <a href="detailed.md">detailed.md</a> · <a href="dev-plan.md">dev-plan.md</a>
+</footer>
+</body>
+</html>

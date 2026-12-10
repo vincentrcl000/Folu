@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="knowledge_id" content="V0-DESIGN-FOLLOWUP-001">
+<meta name="version" content="0.1.0">
+<meta name="status" content="draft">
+<meta name="review_status" content="pending">
+<meta name="category" content="design">
+<meta name="phase" content="M-FOLLOWUP 回访执行">
+<meta name="implementation_status" content="not_started">
+<meta name="owner" content="医生（使用者本人）">
+<meta name="last_updated" content="2026-12-01">
+<meta name="depends_on" content="V0-ARCH-001#layers V0-ARCH-001#data-flow V0-SPEC-001#fr-009">
+<title>V0-DESIGN-FOLLOWUP-001 模块设计：回访执行</title>
+<style>
+  body{max-width:40rem;margin:0 auto;padding:4rem 1.5rem 6rem;background:Canvas;color:CanvasText;
+       font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  h2{font-size:1.2em;margin:2.6em 0 .9em;padding-bottom:.35em;border-bottom:1px solid #8884}
+  h3{font-size:1.05em;margin:2em 0 .7em}
+  table{width:100%;border-collapse:collapse;margin:1.6em 0;font-size:.9em}
+  th,td{text-align:left;padding:.5em .65em;vertical-align:top;border-bottom:1px solid #8884}
+  code{font:.88em ui-monospace,Menlo,monospace;background:#8881;padding:.1em .35em;border-radius:3px}
+</style>
+</head>
+<body>
+
+<p class="doc-header">文档：V0-DESIGN-FOLLOWUP-001　|　版本：v0.1.0　|　阶段：D3b　|　上游：V0-ARCH-001#layers</p>
+
+<section data-block-id="responsibility">
+  <h2>职责与边界</h2>
+  <p><strong>管</strong>：待回访清单的视图与筛选、到期与逾期提醒（应用内汇总 + 托盘角标）、
+     回访登记的录入与保存事务、病人时间线展示。</p>
+  <p><strong>不管</strong>：下一周期日期怎么算（M-SCHEDULE 提供结果）、SQL（M-STORE）、
+     统计口径与导出（M-REPORT）。</p>
+  <p><strong>相邻分界</strong>：提醒状态与任务状态严格分离——「稍后 / 静音」只写
+     <code>local_reminder_state</code>，绝不改动 task。这条边界若破，等于「静音一次漏一个病人」。</p>
+</section>
+
+<section data-block-id="baseline">
+  <h2>现状（Code State Baseline）</h2>
+  <p><strong>尚不存在</strong>。仓库既无 <code>src-tauri/</code> 也无 <code>src/</code>，
+     无任何 Vue 组件或 Tauri command。既有依据在设计侧：
+     <code>V0-ARCH-001#data-flow</code> 的「登记」与「提醒」两段给出了事务边界与状态分离原则。</p>
+</section>
+
+<section data-block-id="delta">
+  <h2>本次改动</h2>
+  <ul>
+    <li><code>[新增]</code> <code>src/views/TaskListView.vue</code>：今日待办与逾期待办的清单视图，两集合不相交。</li>
+    <li><code>[新增]</code> <code>src/views/RecordForm.vue</code>：回访登记表单，含接通状态、症状、依从性、是否需复诊、结论。</li>
+    <li><code>[新增]</code> <code>src/views/PatientTimeline.vue</code>：病人就诊与回访的按时间排列。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/domain/followup.rs</code>：登记保存的单事务编排（写 record → 原任务完成 → 生成后继任务）。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/domain/reminder.rs</code>：启动与跨天时的角标重算，只读任务、只写提醒状态。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/commands/followup.rs</code>：清单查询、登记保存、稍后／静音的用例入口。</li>
+  </ul>
+  <p class="note">切片清单尚未定稿：本文件在 D3a 只承担「承载位存在且已登记」，切片划分在 D3b 完成。</p>
+</section>
+
+<section data-block-id="anchoring">
+  <h2>需求锚定</h2>
+  <table>
+    <tr><th>需求块</th><th>本模块承担的部分</th></tr>
+    <tr><td><code>V0-SPEC-001#fr-007</code></td><td>待回访清单：今日与逾期两个集合，互不相交（INV-4）。</td></tr>
+    <tr><td><code>V0-SPEC-001#fr-008</code></td><td>到期提醒：应用内汇总弹窗 + 托盘角标；稍后／静音不改任务状态。</td></tr>
+    <tr><td><code>V0-SPEC-001#fr-009</code></td><td>回访登记：单事务内写记录、关原任务、按 base_mode 生成下一任务；未接通等情形下一任务固定次日。</td></tr>
+    <tr><td><code>V0-SPEC-001#fr-012</code></td><td>病人时间线：同一病人的多次就诊与各次回访按时间合并展示。</td></tr>
+    <tr><td><code>V0-SPEC-001#nfr-002</code></td><td>登记保存的单事务：写记录与任务状态变更必须同时成立或同时不成立。</td></tr>
+  </table>
+</section>
+
+<section data-block-id="slices">
+  <h2>切片清单（分母）</h2>
+  <p><strong>待 D3b 定稿</strong>。本块在 D3a 阶段只作为承载位占位，切片数量与边界尚未确定，
+     因此不写 <code>SLICE-*</code> —— 尚未想清的清单写出来就是假分母。</p>
+</section>
+
+<footer>
+  关联：<a href="../architecture.html">V0-ARCH-001 架构</a> · <a href="detailed.md">detailed.md</a> · <a href="dev-plan.md">dev-plan.md</a>
+</footer>
+</body>
+</html>

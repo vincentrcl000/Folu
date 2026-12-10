@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="knowledge_id" content="V0-DESIGN-STORE-001">
+<meta name="version" content="0.1.0">
+<meta name="status" content="draft">
+<meta name="review_status" content="pending">
+<meta name="category" content="design">
+<meta name="phase" content="M-STORE 存储与迁移">
+<meta name="implementation_status" content="not_started">
+<meta name="owner" content="医生（使用者本人）">
+<meta name="last_updated" content="2026-12-01">
+<meta name="depends_on" content="V0-ARCH-001#layers V0-ARCH-001#data-model V0-SPEC-001#fr-001">
+<title>V0-DESIGN-STORE-001 模块设计：存储与迁移</title>
+<style>
+  body{max-width:40rem;margin:0 auto;padding:4rem 1.5rem 6rem;background:Canvas;color:CanvasText;
+       font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  h2{font-size:1.2em;margin:2.6em 0 .9em;padding-bottom:.35em;border-bottom:1px solid #8884}
+  h3{font-size:1.05em;margin:2em 0 .7em}
+  table{width:100%;border-collapse:collapse;margin:1.6em 0;font-size:.9em}
+  th,td{text-align:left;padding:.5em .65em;vertical-align:top;border-bottom:1px solid #8884}
+  code{font:.88em ui-monospace,Menlo,monospace;background:#8881;padding:.1em .35em;border-radius:3px}
+</style>
+</head>
+<body>
+
+<p class="doc-header">文档：V0-DESIGN-STORE-001　|　版本：v0.1.0　|　阶段：D3b　|　上游：V0-ARCH-001#layers</p>
+
+<section data-block-id="responsibility">
+  <h2>职责与边界</h2>
+  <p><strong>管</strong>：五张业务表的 schema 与迁移、SQL 语句、事务边界、软删过滤、备份快照的读写、
+     单实例锁背后的数据库打开方式。</p>
+  <p><strong>不管</strong>：排期推算（M-SCHEDULE 算日期，本模块只存结果）、导入的行级校验
+     （M-IMPORT 判合法，本模块只执行写入）、任何业务状态判断。上层传入什么就写什么。</p>
+  <p><strong>相邻分界</strong>：这是唯一允许出现 SQL 字面量的模块（NFR-004 的静态判据）。
+     领域服务层若出现 <code>SELECT</code>／<code>INSERT</code> 即越界。</p>
+</section>
+
+<section data-block-id="baseline">
+  <h2>现状（Code State Baseline）</h2>
+  <p><strong>尚不存在</strong>。核实过的仓库事实：项目根无 <code>Cargo.toml</code>、无
+     <code>package.json</code>、无 <code>src-tauri/</code>，<code>docs/</code> 之外只有
+     <code>.he/</code> 运行时目录。所以本模块的全部代码与迁移脚本都是新增，
+     不存在需要改造的既有实现。</p>
+  <p>唯一已存在的是设计侧的约定：五张表的字段与唯一约束写在
+     <code>V0-ARCH-001#data-model</code>，本模块必须逐字对齐，不得自行增删列。</p>
+</section>
+
+<section data-block-id="delta">
+  <h2>本次改动</h2>
+  <ul>
+    <li><code>[新增]</code> <code>src-tauri/src/store/schema.rs</code>：五表 DDL + 部分索引（手机号唯一、task(status,due_date)）。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/store/migrate.rs</code>：迁移版本表与升序执行，失败整体回滚。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/store/repo_*.rs</code>：patient / visit / template / task / record 五个 repository，只暴露领域语义方法，不外泄 SQL。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/store/backup.rs</code>：快照打包（库文件 + 元信息 + 校验和）与还原时的版本兼容检查。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/store/guard.rs</code>：软删过滤的唯一实现点，禁止调用方自行拼 <code>deleted_at IS NULL</code>。</li>
+  </ul>
+  <p class="note">切片清单尚未定稿：本文件在 D3a 只承担「承载位存在且已登记」，切片划分在 D3b 完成。</p>
+</section>
+
+<section data-block-id="anchoring">
+  <h2>需求锚定</h2>
+  <table>
+    <tr><th>需求块</th><th>本模块承担的部分</th></tr>
+    <tr><td><code>V0-SPEC-001#fr-001</code></td><td>病人唯一键（手机号 / 出生日期至少其一）落成表约束；两者皆无时写入被拒。</td></tr>
+    <tr><td><code>V0-SPEC-001#fr-002</code></td><td>visit 独立成表；作废为软删，连带任务的处理由本模块提供的事务原语保证。</td></tr>
+    <tr><td><code>V0-SPEC-001#fr-014</code></td><td>备份与还原：单文件快照 + 校验和，还原前做版本兼容检查。</td></tr>
+    <tr><td><code>V0-SPEC-001#nfr-002</code></td><td>写入原子性：事务边界只在本层，失败后五表计数不变。</td></tr>
+    <tr><td><code>V0-SPEC-001#nfr-003</code></td><td>同步就绪：uuid 主键 + updated_at + deleted_at 五表齐备。</td></tr>
+    <tr><td><code>V0-SPEC-001#nfr-006</code></td><td>本地数据保护：库文件与备份不落在可同步目录，备份不含明文手机号以外的敏感字段。</td></tr>
+  </table>
+</section>
+
+<section data-block-id="slices">
+  <h2>切片清单（分母）</h2>
+  <p><strong>待 D3b 定稿</strong>。本块在 D3a 阶段只作为承载位占位，切片数量与边界尚未确定，
+     因此不写 <code>SLICE-*</code> —— 尚未想清的清单写出来就是假分母。</p>
+</section>
+
+<footer>
+  关联：<a href="../architecture.html">V0-ARCH-001 架构</a> · <a href="detailed.md">detailed.md</a> · <a href="dev-plan.md">dev-plan.md</a>
+</footer>
+</body>
+</html>

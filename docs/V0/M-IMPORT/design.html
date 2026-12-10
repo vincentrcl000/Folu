@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="knowledge_id" content="V0-DESIGN-IMPORT-001">
+<meta name="version" content="0.1.0">
+<meta name="status" content="draft">
+<meta name="review_status" content="pending">
+<meta name="category" content="design">
+<meta name="phase" content="M-IMPORT 名单导入">
+<meta name="implementation_status" content="not_started">
+<meta name="owner" content="医生（使用者本人）">
+<meta name="last_updated" content="2026-12-01">
+<meta name="depends_on" content="V0-ARCH-001#layers V0-ARCH-001#data-flow V0-SPEC-001#fr-005">
+<title>V0-DESIGN-IMPORT-001 模块设计：名单导入</title>
+<style>
+  body{max-width:40rem;margin:0 auto;padding:4rem 1.5rem 6rem;background:Canvas;color:CanvasText;
+       font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  h2{font-size:1.2em;margin:2.6em 0 .9em;padding-bottom:.35em;border-bottom:1px solid #8884}
+  h3{font-size:1.05em;margin:2em 0 .7em}
+  table{width:100%;border-collapse:collapse;margin:1.6em 0;font-size:.9em}
+  th,td{text-align:left;padding:.5em .65em;vertical-align:top;border-bottom:1px solid #8884}
+  code{font:.88em ui-monospace,Menlo,monospace;background:#8881;padding:.1em .35em;border-radius:3px}
+</style>
+</head>
+<body>
+
+<p class="doc-header">文档：V0-DESIGN-IMPORT-001　|　版本：v0.1.0　|　阶段：D3b　|　上游：V0-ARCH-001#layers</p>
+
+<section data-block-id="responsibility">
+  <h2>职责与边界</h2>
+  <p><strong>管</strong>：读 Excel、表头映射、脏数据规范化（手机号 / 日期 / 性别）、逐行校验、
+     合法行／错误行／冲突行三向分拣、预览确认、整批单事务写入、带行号列名的错误回执。</p>
+  <p><strong>不管</strong>：任务到期日的计算（M-SCHEDULE）、SQL 与事务原语本身
+     （M-STORE）、导入后的回访执行（M-FOLLOWUP）。</p>
+  <p><strong>相邻分界</strong>：幂等判重在这里做（业务键比对本模块负责），
+     但「冲突时选跳过还是覆盖」是用户决策，本模块只提供三个分支并等待确认，不替用户选。</p>
+</section>
+
+<section data-block-id="baseline">
+  <h2>现状（Code State Baseline）</h2>
+  <p><strong>尚不存在</strong>。仓库无 <code>src-tauri/</code>、无 Rust 源文件，
+     也没有任何既有的 Excel 解析代码。既有依据仅在设计侧：
+     <code>V0-ARCH-001#data-flow</code> 给出了导入的数据流骨架，
+     <code>V0-SPEC-001#fr-005</code> 与 <code>#fr-006</code> 给出了判据。</p>
+</section>
+
+<section data-block-id="delta">
+  <h2>本次改动</h2>
+  <ul>
+    <li><code>[新增]</code> <code>src-tauri/src/domain/import/reader.rs</code>：xlsx 读取与表头映射，列顺序可配。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/domain/import/normalize.rs</code>：手机号／日期／性别的规范化，先规范化后校验。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/domain/import/validate.rs</code>：行级校验与三向分拣（合法 / 错误 / 冲突）。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/domain/import/commit.rs</code>：预览确认后的整批单事务落库，失败全回滚。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/commands/import.rs</code>：把 UI 的动作翻译成「预览」与「提交」两次用例调用。</li>
+    <li><code>[新增]</code> <code>src/views/ImportView.vue</code>：文件选择、预览表、冲突三分支确认、错误回执展示。</li>
+  </ul>
+  <p class="note">切片清单尚未定稿：本文件在 D3a 只承担「承载位存在且已登记」，切片划分在 D3b 完成。</p>
+</section>
+
+<section data-block-id="anchoring">
+  <h2>需求锚定</h2>
+  <table>
+    <tr><th>需求块</th><th>本模块承担的部分</th></tr>
+    <tr><td><code>V0-SPEC-001#fr-005</code></td><td>Excel 导入：幂等键含就诊类型；同类型同日冲突与字段不一致强制人工确认（跳过 / 覆盖 / 另建），不静默跳过。</td></tr>
+    <tr><td><code>V0-SPEC-001#fr-006</code></td><td>脏数据规范化：全角数字、带空格手机号、多种日期形态、性别别名统一后再判格式。</td></tr>
+    <tr><td><code>V0-SPEC-001#nfr-002</code></td><td>整批单事务：任一行写入失败则整批回滚，不留半批数据。</td></tr>
+  </table>
+</section>
+
+<section data-block-id="slices">
+  <h2>切片清单（分母）</h2>
+  <p><strong>待 D3b 定稿</strong>。本块在 D3a 阶段只作为承载位占位，切片数量与边界尚未确定，
+     因此不写 <code>SLICE-*</code> —— 尚未想清的清单写出来就是假分母。</p>
+</section>
+
+<footer>
+  关联：<a href="../architecture.html">V0-ARCH-001 架构</a> · <a href="detailed.md">detailed.md</a> · <a href="dev-plan.md">dev-plan.md</a>
+</footer>
+</body>
+</html>

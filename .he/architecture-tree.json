@@ -1,0 +1,97 @@
+{
+  "schema_version": "2.0",
+  "revision": 6,
+  "created_at": "2026-12-10T09:26:12Z",
+  "written_at": "2026-12-10T15:36:20Z",
+  "project": "Folu",
+  "line": "a",
+  "ladder": "full",
+  "version": "V0",
+  "inherits_from": null,
+  "status": "draft",
+  "root": {
+    "id": "n-0001",
+    "kind": "position",
+    "title": "定位：肠胃科医生回访系统",
+    "intent": "把 Excel 手工回访台账换成本机可算、可提醒、可追溯的单机应用",
+    "role": "position",
+    "artifacts": [
+      {
+        "role": "position",
+        "ref": "docs/V0/positioning.html",
+        "version": "V0",
+        "block": "what",
+        "digest": "1db5494fa5a99258"
+      }
+    ],
+    "carried": false,
+    "from_version": null,
+    "from_id": null,
+    "status": "approved",
+    "opened_at": "2026-12-10T09:26:12Z",
+    "converged_at": "2026-12-10T09:26:14Z",
+    "pruned": false,
+    "prune_reason": null,
+    "children": [
+      {
+        "id": "n-0002",
+        "kind": "requirement",
+        "title": "需求规格：16 FR + 8 NFR",
+        "intent": "每条 FR 带可机械判定的判据，且锚回定位的问题",
+        "role": "spec",
+        "artifacts": [
+          {
+            "role": "spec",
+            "ref": "docs/V0/spec.html",
+            "version": "V0",
+            "block": "fr-001",
+            "digest": "9176a254902e8982"
+          }
+        ],
+        "carried": false,
+        "from_version": null,
+        "from_id": null,
+        "status": "approved",
+        "opened_at": "2026-12-10T09:26:14Z",
+        "converged_at": "2026-12-10T09:30:21Z",
+        "pruned": false,
+        "prune_reason": null,
+        "children": [
+          {
+            "id": "n-0003",
+            "kind": "architecture",
+            "title": "总体设计：分层 / 数据模型 / 数据流 / 五模块承载位",
+            "intent": "把系统切成五块并各点名一份 DESIGN-*，让 D3b 有开工对象",
+            "role": "architecture",
+            "artifacts": [
+              {
+                "role": "architecture",
+                "ref": "docs/V0/architecture.html",
+                "version": "V0",
+                "block": "layers",
+                "digest": "cff91827b7cbedba"
+              }
+            ],
+            "carried": false,
+            "from_version": null,
+            "from_id": null,
+            "status": "approved",
+            "opened_at": "2026-12-10T09:30:21Z",
+            "converged_at": "2026-12-10T15:36:20Z",
+            "pruned": false,
+            "prune_reason": null,
+            "children": [],
+            "branch_stage": null
+          }
+        ],
+        "branch_stage": null
+      }
+    ],
+    "branch_stage": null
+  },
+  "pointers": {
+    "current": "n-0003",
+    "next": null,
+    "updated_at": "2026-12-10T09:31:12Z"
+  }
+}

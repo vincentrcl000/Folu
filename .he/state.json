@@ -1,13 +1,13 @@
 {
   "schema_version": "1.1",
-  "revision": 6,
+  "revision": 7,
   "created_at": "2026-12-01T07:08:27Z",
-  "written_at": "2026-12-01T07:17:03Z",
-  "current_phase": "D3 设计",
+  "written_at": "2026-12-10T15:36:26Z",
+  "current_phase": "D3b 模块设计",
   "current_goal": {
-    "stage": "D3 设计",
+    "stage": "D3b 模块设计",
     "status": "in_progress",
-    "note": "下一步：总体设计（架构+数据模型+导入/排期机制）；未决项见 spec#open-questions"
+    "note": "D3a 已收口（5 模块承载位 + 审计 3 轮 0 新发现）；下一步逐模块写 design.html 的切片清单"
   },
   "design_session": {},
   "review_session": {},
