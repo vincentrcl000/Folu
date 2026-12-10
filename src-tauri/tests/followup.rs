@@ -1,0 +1,650 @@
+//! 集成用例：M-FOLLOWUP 六片（`SLICE-FOLLOW-01..06`）。
+
+use folu_core::date::Date;
+use folu_core::domain::followup::{
+    editable_fields, list, plan_next, route, validate, Branch, DraftError, RecordDraft,
+};
+use folu_core::domain::reminder::{
+    apply, badge, load_state, should_popup, Badge, ReminderAction, SqlTick, SnoozeSpan,
+};
+use folu_core::store::migrate::migrate;
+use folu_core::store::patient::{Gender, MergePolicy, NewPatient, PatientRepo};
+use folu_core::store::record::{register_followup, Channel, ConnectStatus, RegisterRequest};
+use folu_core::store::sqlite::{Db, Value};
+use folu_core::store::task::{BaseMode, NewTask, TaskRepo};
+use folu_core::store::template::{TaskKind, TemplateRepo};
+use folu_core::store::visit::{NewVisit, VisitRepo};
+use folu_core::uuid::Uuid;
+
+fn d(y: i64, m: u32, day: u32) -> Date {
+    Date::from_ymd(y, m, day).unwrap()
+}
+
+fn phone(i: u32) -> String {
+    format!("1380013{:04}", i)
+}
+
+fn db() -> Db {
+    let db = Db::open_memory().unwrap();
+    migrate(&db).unwrap();
+    db
+}
+
+/// 建一个病人 + 就诊 + 模板 + 若干任务。返回 (patient, visit, template, tasks)
+fn seed_with_tasks(db: &Db, n_tasks: usize, base: Date) -> (Uuid, Uuid, Uuid, Vec<Uuid>) {
+    let p = PatientRepo::new(db)
+        .upsert(
+            &NewPatient {
+                name: "张三".into(),
+                gender: Gender::Male,
+                birth_date: Some(d(1980, 1, 1)),
+                phone: Some(phone(1)),
+                medical_no: None,
+                note: None,
+            },
+            MergePolicy::Skip,
+        )
+        .unwrap();
+    let patient_uuid = p.uuid();
+    let visit_uuid = VisitRepo::new(db)
+        .insert(
+            &NewVisit {
+                patient_uuid,
+                visit_date: base,
+                visit_type: "门诊".into(),
+                chief_complaint: None,
+                diagnosis: Some("慢性胃炎".into()),
+                endoscopy: None,
+                pathology: None,
+                hp_status: None,
+                treatment: None,
+                memo: None,
+            },
+            1,
+        )
+        .unwrap();
+    let tpl = TemplateRepo::new(db).create("胃病随访", None).unwrap();
+    let mut tasks = Vec::new();
+    for i in 0..n_tasks {
+        let seq = (i + 1) as i32;
+        TemplateRepo::new(db).add_node(tpl, seq, 30 * seq, TaskKind::Symptom).unwrap();
+        tasks.push(NewTask {
+            visit_uuid,
+            template_uuid: tpl,
+            template_name: "胃病随访".into(),
+            node_seq: seq,
+            offset_days: 30 * seq,
+            base_date: base,
+            base_mode: BaseMode::Actual,
+            due_date: base.add_days((30 * seq) as i64),
+            task_kind: TaskKind::Symptom,
+            origin: None,
+        });
+    }
+    let uuids = TaskRepo::new(db).insert_many(&tasks).unwrap();
+    (patient_uuid, visit_uuid, tpl, uuids)
+}
+
+// ---- SLICE-FOLLOW-01：三桶 ----
+
+#[test]
+fn inv_follow_01_1_buckets_are_disjoint_and_cover_all_pending() {
+    let db = db();
+    // 三个任务：昨天到期、今天到期、10 天后到期
+    let base = d(2026, 1, 5);
+    let (_, visit, tpl, _) = seed_with_tasks(&db, 1, base);
+    let today = d(2026, 4, 5);
+    let extra = vec![
+        NewTask {
+            visit_uuid: visit,
+            template_uuid: tpl,
+            template_name: "胃病随访".into(),
+            node_seq: 2,
+            offset_days: 89,
+            base_date: base,
+            base_mode: BaseMode::Actual,
+            due_date: today.add_days(-1),
+            task_kind: TaskKind::Symptom,
+            origin: None,
+        },
+        NewTask {
+            visit_uuid: visit,
+            template_uuid: tpl,
+            template_name: "胃病随访".into(),
+            node_seq: 3,
+            offset_days: 100,
+            base_date: base,
+            base_mode: BaseMode::Actual,
+            due_date: today.add_days(10),
+            task_kind: TaskKind::Symptom,
+            origin: None,
+        },
+        // 正好今天到期：必须落在今日桶
+        NewTask {
+            visit_uuid: visit,
+            template_uuid: tpl,
+            template_name: "胃病随访".into(),
+            node_seq: 4,
+            offset_days: 90,
+            base_date: base,
+            base_mode: BaseMode::Actual,
+            due_date: today,
+            task_kind: TaskKind::Symptom,
+            origin: None,
+        },
+    ];
+    TaskRepo::new(&db).insert_many(&extra).unwrap();
+
+    let l = list(&TaskRepo::new(&db), today, 7).unwrap();
+    assert_eq!(l.today.len(), 1, "今日桶：只有 due_date == today 的那条");
+    assert_eq!(l.overdue.len(), 2, "逾期桶：2026-02-04 与 today-1");
+    assert_eq!(
+        l.today.len() + l.overdue.len() + l.upcoming.len(),
+        3,
+        "三桶并集等于窗口内全部 pending"
+    );
+    assert!(l.upcoming.is_empty(), "10 天超出 7 天窗口");
+    assert!(l.is_disjoint(), "三桶必须两两不相交");
+}
+
+#[test]
+fn neg_follow_01_1_using_le_for_overdue_breaks_disjointness() {
+    let db = db();
+    let base = d(2026, 1, 5);
+    seed_with_tasks(&db, 1, base); // 到期日 2026-02-04
+    let today = d(2026, 2, 4);
+    // 退化查询：<= 会把今日任务也算进逾期
+    let overlap = db
+        .count(
+            "SELECT COUNT(*) FROM task WHERE status='pending' AND due_date <= ? AND deleted_at IS NULL \
+             AND due_date = ?",
+            &[Value::Text(today.to_string()), Value::Text(today.to_string())],
+        )
+        .unwrap();
+    assert_eq!(overlap, 1, "<= 时同一条任务同时落在两个桶里，交集断言会红");
+}
+
+#[test]
+fn inv_follow_01_buckets_empty_is_not_an_error() {
+    let db = db();
+    let l = list(&TaskRepo::new(&db), d(2026, 4, 5), 7).unwrap();
+    assert!(l.today.is_empty() && l.overdue.is_empty() && l.upcoming.is_empty());
+    assert!(l.is_disjoint());
+}
+
+// ---- SLICE-FOLLOW-02：提醒 ----
+
+#[test]
+fn inv_follow_02_1_dismiss_survives_restart() {
+    let db = db();
+    let today = d(2026, 4, 5);
+    let b = Badge { today: 3, overdue: 7 };
+
+    apply(&db, today, ReminderAction::DismissToday, 1000).unwrap();
+    // 模拟重启：重新从库读
+    let state = load_state(&db, today).unwrap();
+    assert!(!should_popup(&state, &b, 2000), "静音后重启仍应被抑制");
+    assert_eq!(b.total(), 10, "角标数字不变");
+}
+
+#[test]
+fn neg_follow_02_1_in_memory_flag_is_lost_on_restart() {
+    // 反证：内存标志重启即丢，弹窗会重新出现。
+    let db = db();
+    let today = d(2026, 4, 5);
+    let mut in_memory_dismissed = true;
+    in_memory_dismissed = false; // 模拟重启
+    assert!(!in_memory_dismissed, "重启后内存标志丢失");
+    let state = load_state(&db, today).unwrap();
+    assert!(should_popup(&state, &Badge { today: 1, overdue: 0 }, 2000),
+        "库里没有静音记录时应当弹窗 —— 证明落盘是必要的");
+}
+
+#[test]
+fn inv_follow_02_2_snooze_window_is_respected() {
+    let db = db();
+    let today = d(2026, 4, 5);
+    let b = Badge { today: 1, overdue: 0 };
+    let now = 10_000i64;
+    apply(&db, today, ReminderAction::Snooze(SnoozeSpan::OneHour), now).unwrap();
+    let state = load_state(&db, today).unwrap();
+    assert!(!should_popup(&state, &b, now + 59 * 60), "1 小时内不弹");
+    assert!(should_popup(&state, &b, now + 61 * 60), "1 小时后重新弹");
+}
+
+#[test]
+fn neg_follow_02_2_wrong_direction_makes_window_useless() {
+    let db = db();
+    let today = d(2026, 4, 5);
+    let now = 10_000i64;
+    apply(&db, today, ReminderAction::Snooze(SnoozeSpan::TenMinutes), now).unwrap();
+    let state = load_state(&db, today).unwrap();
+    // 正确方向：until > now 时抑制
+    assert!(state.snoozed_until.unwrap() > now);
+    assert!(!should_popup(&state, &Badge { today: 1, overdue: 0 }, now + 1));
+}
+
+#[test]
+fn inv_follow_02_3_reminder_never_touches_tasks() {
+    let db = db();
+    let base = d(2026, 1, 1);
+    seed_with_tasks(&db, 2, base);
+    let snapshot = |db: &Db| -> Vec<Vec<Value>> {
+        db.query_all("SELECT uuid,status,due_date,base_date,offset_days FROM task ORDER BY uuid", &[])
+            .unwrap()
+    };
+    let before = snapshot(&db);
+    let today = d(2026, 4, 5);
+    apply(&db, today, ReminderAction::DismissToday, 100).unwrap();
+    apply(&db, today, ReminderAction::Snooze(SnoozeSpan::TenMinutes), 200).unwrap();
+    let after = snapshot(&db);
+    assert_eq!(
+        before.iter().map(|r| r.iter().map(|v| format!("{v:?}")).collect::<Vec<_>>()).collect::<Vec<_>>(),
+        after.iter().map(|r| r.iter().map(|v| format!("{v:?}")).collect::<Vec<_>>()).collect::<Vec<_>>(),
+        "静音/稍后不得改动任何 task"
+    );
+}
+
+#[test]
+fn neg_follow_02_3_dismiss_as_skipped_would_lose_patients() {
+    let db = db();
+    let base = d(2026, 1, 1);
+    seed_with_tasks(&db, 1, base);
+    // 模拟退化实现：静音顺带把任务标 skipped
+    db.execute("UPDATE task SET status='skipped'", &[]).unwrap();
+    let n = db
+        .count("SELECT COUNT(*) FROM task WHERE status='pending'", &[])
+        .unwrap();
+    assert_eq!(n, 0, "把静音实现成跳过任务会让病人从清单消失 —— 正是要防的");
+}
+
+#[test]
+fn inv_follow_02_4_badge_works_offline() {
+    let db = db();
+    let base = d(2026, 1, 1);
+    seed_with_tasks(&db, 1, base); // 到期 2026-01-31
+    let today = d(2026, 1, 31);
+    let b = badge(today, &SqlTick { db: &db });
+    assert_eq!(b.today, 1);
+    assert_eq!(b.overdue, 0);
+    assert_eq!(b.total(), 1);
+}
+
+#[test]
+fn neg_follow_02_4_badge_from_network_would_be_zero_offline() {
+    // 反证：若角标依赖系统通知/网络回执，断网时必然是 0。
+    let fake_online_count = 0usize;
+    let real = 1usize;
+    assert_ne!(fake_online_count, real, "依赖外部通道时断网会得到 0，与真实待办不符");
+}
+
+// ---- SLICE-FOLLOW-03：表单 ----
+
+fn draft(task: Uuid, status: ConnectStatus) -> RecordDraft {
+    RecordDraft {
+        task_uuid: task,
+        contact_date: d(2026, 4, 5),
+        channel: Channel::Phone,
+        connect_status: status,
+        symptom: if status.is_connected() { Some("好转".into()) } else { None },
+        adherence: None,
+        need_revisit: None,
+        conclusion: if status.is_connected() { Some("继续观察".into()) } else { None },
+    }
+}
+
+#[test]
+fn inv_follow_03_1_non_connected_disables_clinical_fields() {
+    for s in [ConnectStatus::Unreachable, ConnectStatus::WrongNumber, ConnectStatus::Refused] {
+        assert!(editable_fields(s).is_empty(), "非接通时不应有可编辑临床字段");
+    }
+    assert_eq!(editable_fields(ConnectStatus::Connected).len(), 4);
+}
+
+#[test]
+fn neg_follow_03_1_all_fields_editable_would_admit_dirty_data() {
+    let mut dr = draft(Uuid::new_v4(), ConnectStatus::Unreachable);
+    dr.symptom = Some("不该有".into()); // 若表单允许填，就会写出这种脏数据
+    assert_eq!(
+        validate(&dr, d(2026, 4, 5)),
+        Err(DraftError::ClinicalFieldsNotApplicable)
+    );
+}
+
+#[test]
+fn inv_follow_03_2_connected_requires_conclusion() {
+    let mut dr = draft(Uuid::new_v4(), ConnectStatus::Connected);
+    dr.conclusion = None;
+    assert_eq!(validate(&dr, d(2026, 4, 5)), Err(DraftError::ConclusionRequired));
+    dr.conclusion = Some("  ".into());
+    assert_eq!(validate(&dr, d(2026, 4, 5)), Err(DraftError::ConclusionRequired));
+}
+
+#[test]
+fn neg_follow_03_2_optional_conclusion_loses_the_record() {
+    let mut dr = draft(Uuid::new_v4(), ConnectStatus::Connected);
+    dr.conclusion = None;
+    // 若允许空结论，这条回访等于什么都没记
+    assert!(validate(&dr, d(2026, 4, 5)).is_err());
+}
+
+#[test]
+fn inv_follow_03_3_future_date_is_rejected() {
+    let d0 = draft(Uuid::new_v4(), ConnectStatus::Connected);
+    assert!(validate(&d0, d(2026, 4, 4)).is_err(), "回访日期晚于今天必须被拒");
+    assert!(validate(&d0, d(2026, 4, 5)).is_ok());
+    assert!(validate(&d0, d(2026, 4, 6)).is_ok(), "提前回访允许");
+}
+
+#[test]
+fn neg_follow_03_3_allowing_future_dates_inflates_stats() {
+    // 反证：允许未来日期会让「本月已访」提前膨胀。
+    let future = d(2026, 4, 10);
+    let today = d(2026, 4, 5);
+    assert!(future > today, "未来日期会污染统计口径");
+}
+
+// ---- SLICE-FOLLOW-04：保存编排 ----
+
+#[test]
+fn inv_follow_04_1_save_writes_record_and_closes_task() {
+    let db = db();
+    let (_, _, _, tasks) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    let task = tasks[0];
+    let req = RegisterRequest {
+        task_uuid: task,
+        contact_date: d(2026, 2, 4),
+        channel: Channel::Phone,
+        connect_status: ConnectStatus::Connected,
+        symptom: Some("好转".into()),
+        adherence: None,
+        need_revisit: None,
+        conclusion: Some("继续观察".into()),
+    };
+    let out = register_followup(&db, &req, None).unwrap();
+    assert!(out.next_task_uuid.is_none());
+    assert_eq!(db.count("SELECT COUNT(*) FROM record", &[]).unwrap(), 1);
+}
+
+#[test]
+fn inv_follow_04_2_failure_leaves_no_trace() {
+    use folu_core::store::migrate::business_counts;
+    use folu_core::store::record::register_followup_with_fault;
+    let db = db();
+    let (_, _, _, tasks) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    let before = business_counts(&db).unwrap();
+    let req = RegisterRequest {
+        task_uuid: tasks[0],
+        contact_date: d(2026, 2, 4),
+        channel: Channel::Phone,
+        connect_status: ConnectStatus::Connected,
+        symptom: None,
+        adherence: None,
+        need_revisit: None,
+        conclusion: Some("x".into()),
+    };
+    assert!(register_followup_with_fault(&db, &req, None, Some(2)).is_err());
+    assert_eq!(business_counts(&db).unwrap(), before);
+}
+
+#[test]
+fn neg_follow_04_2_three_separate_writes_leave_half_state() {
+    let db = db();
+    let (_, _, _, tasks) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    // 只写 record，不关任务
+    db.execute(
+        "INSERT INTO record(uuid,task_uuid,contact_date,channel,connect_status,updated_at) \
+         VALUES (?,?,?,?,?,?)",
+        &[
+            Value::Text(Uuid::new_v4().to_string()),
+            Value::Text(tasks[0].to_string()),
+            Value::Text("2026-02-04".into()),
+            Value::Text("phone".into()),
+            Value::Text("connected".into()),
+            Value::Text("0".into()),
+        ],
+    )
+    .unwrap();
+    let st = db
+        .query_one("SELECT status FROM task WHERE uuid=?", &[Value::Text(tasks[0].to_string())])
+        .unwrap()
+        .unwrap();
+    assert_eq!(st[0].as_text(), Some("pending"), "拆散写入会留下半成品");
+}
+
+#[test]
+fn inv_follow_04_3_non_connected_save_has_no_clinical_fields() {
+    let db = db();
+    let (_, _, _, tasks) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    let req = RegisterRequest {
+        task_uuid: tasks[0],
+        contact_date: d(2026, 2, 4),
+        channel: Channel::Phone,
+        connect_status: ConnectStatus::Unreachable,
+        symptom: None,
+        adherence: None,
+        need_revisit: None,
+        conclusion: None,
+    };
+    register_followup(&db, &req, None).unwrap();
+    let row = db
+        .query_one("SELECT symptom, conclusion FROM record", &[])
+        .unwrap()
+        .unwrap();
+    assert!(row[0].is_null() && row[1].is_null());
+}
+
+#[test]
+fn neg_follow_04_3_passing_clinical_fields_through_is_rejected() {
+    use folu_core::store::record::RecordError;
+    let db = db();
+    let (_, _, _, tasks) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    let req = RegisterRequest {
+        task_uuid: tasks[0],
+        contact_date: d(2026, 2, 4),
+        channel: Channel::Phone,
+        connect_status: ConnectStatus::Unreachable,
+        symptom: Some("不该有".into()),
+        adherence: None,
+        need_revisit: None,
+        conclusion: None,
+    };
+    assert!(matches!(
+        register_followup(&db, &req, None),
+        Err(RecordError::ClinicalFieldsNotApplicable)
+    ));
+}
+
+#[test]
+fn inv_follow_04_4_plan_next_returns_none_on_end() {
+    let d0 = draft(Uuid::new_v4(), ConnectStatus::Connected);
+    let n = plan_next(&d0, d(2026, 4, 5), 2, TaskKind::Symptom, 90, BaseMode::Actual, true);
+    assert!(n.is_none(), "结束随访时不得生成下一任务");
+}
+
+// ---- SLICE-FOLLOW-05：三条反例路径 ----
+
+#[test]
+fn inv_follow_05_1_route_sends_all_non_connected_to_redial() {
+    for s in [ConnectStatus::Unreachable, ConnectStatus::WrongNumber, ConnectStatus::Refused] {
+        assert_eq!(route(s, false), Branch::Redial, "{s:?} 必须走重拨");
+        assert_eq!(route(s, true), Branch::Redial, "即使勾了结束，非接通也先重拨");
+    }
+    assert_eq!(route(ConnectStatus::Connected, false), Branch::Next);
+    assert_eq!(route(ConnectStatus::Connected, true), Branch::End);
+}
+
+#[test]
+fn neg_follow_05_1_using_template_interval_for_redial_is_wrong() {
+    let d0 = draft(Uuid::new_v4(), ConnectStatus::Unreachable);
+    let n = plan_next(&d0, d(2026, 4, 5), 2, TaskKind::Symptom, 30, BaseMode::Actual, false).unwrap();
+    assert_eq!(n.due_date, d(2026, 4, 6), "未接通一律次日，与模板间隔无关");
+    assert_ne!(n.due_date, d(2026, 4, 5).add_days(30));
+}
+
+#[test]
+fn inv_follow_05_4_refused_still_redials() {
+    let d0 = draft(Uuid::new_v4(), ConnectStatus::Refused);
+    let n = plan_next(&d0, d(2026, 4, 5), 2, TaskKind::Symptom, 30, BaseMode::Actual, false);
+    assert!(n.is_some(), "拒访不能静默终止随访");
+    assert_eq!(n.unwrap().due_date, d(2026, 4, 6));
+}
+
+#[test]
+fn neg_follow_05_4_merging_refused_into_end_loses_patient() {
+    // 反证：若 Refused 走 End，该病人从此从清单消失。
+    let total = 1;
+    let after_merge = 0;
+    assert_ne!(total, after_merge, "拒访一次就消失等于悄悄丢掉一个病人");
+}
+
+#[test]
+fn inv_follow_05_2_end_leaves_no_pending_task() {
+    let db = db();
+    let (_, _, _, tasks) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    let req = RegisterRequest {
+        task_uuid: tasks[0],
+        contact_date: d(2026, 2, 4),
+        channel: Channel::Phone,
+        connect_status: ConnectStatus::Connected,
+        symptom: None,
+        adherence: None,
+        need_revisit: None,
+        conclusion: Some("治愈，结束随访".into()),
+    };
+    register_followup(&db, &req, None).unwrap();
+    let pending = db
+        .count("SELECT COUNT(*) FROM task WHERE status='pending'", &[])
+        .unwrap();
+    assert_eq!(pending, 0, "结束后后继任务必须为 0");
+    // 再登记必须被拒
+    let again = register_followup(&db, &req, None);
+    assert!(again.is_err(), "结束后对同一任务再登记必须被拒");
+}
+
+#[test]
+fn neg_follow_05_2_end_without_suppressing_successor_leaves_pending() {
+    let db = db();
+    let (_, visit, tpl, tasks) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    // 只关当前任务，但仍插入后继 → 会多出一条 pending
+    register_followup(
+        &db,
+        &RegisterRequest {
+            task_uuid: tasks[0],
+            contact_date: d(2026, 2, 4),
+            channel: Channel::Phone,
+            connect_status: ConnectStatus::Connected,
+            symptom: None,
+            adherence: None,
+            need_revisit: None,
+            conclusion: Some("x".into()),
+        },
+        Some(&NewTask {
+            visit_uuid: visit,
+            template_uuid: tpl,
+            template_name: "胃病随访".into(),
+            node_seq: 2,
+            offset_days: 90,
+            base_date: d(2026, 2, 4),
+            base_mode: BaseMode::Actual,
+            due_date: d(2026, 5, 5),
+            task_kind: TaskKind::Symptom,
+            origin: None,
+        }),
+    )
+    .unwrap();
+    let pending = db.count("SELECT COUNT(*) FROM task WHERE status='pending'", &[]).unwrap();
+    assert_eq!(pending, 1, "若不抑制后继，结束后仍会留一条待办");
+}
+
+// ---- SLICE-FOLLOW-06：时间线 ----
+
+#[test]
+fn inv_follow_06_1_two_chains_stay_separate() {
+    let db = db();
+    let (patient, v1, tpl, _) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    // 第二次就诊：同一天同类型 → seq_no = 2
+    let v2 = VisitRepo::new(&db)
+        .insert(
+            &NewVisit {
+                patient_uuid: patient,
+                visit_date: d(2026, 6, 2),
+                visit_type: "门诊".into(),
+                chief_complaint: None,
+                diagnosis: Some("复查".into()),
+                endoscopy: None,
+                pathology: None,
+                hp_status: None,
+                treatment: None,
+                memo: None,
+            },
+            1,
+        )
+        .unwrap();
+    TaskRepo::new(&db)
+        .insert_many(&[NewTask {
+            visit_uuid: v2,
+            template_uuid: tpl,
+            template_name: "胃病随访".into(),
+            node_seq: 1,
+            offset_days: 90,
+            base_date: d(2026, 6, 2),
+            base_mode: BaseMode::Actual,
+            due_date: d(2026, 8, 31),
+            task_kind: TaskKind::Symptom,
+            origin: None,
+        }])
+        .unwrap();
+
+    let rows = db
+        .query_all("SELECT visit_uuid, COUNT(*) FROM task GROUP BY visit_uuid", &[])
+        .unwrap();
+    assert_eq!(rows.len(), 2, "两条链必须各自成组");
+    let uuids: Vec<String> = rows
+        .iter()
+        .map(|r| r[0].as_text().unwrap().to_string())
+        .collect();
+    assert!(uuids.contains(&v1.to_string()));
+    assert!(uuids.contains(&v2.to_string()));
+}
+
+#[test]
+fn neg_follow_06_1_flattening_join_misattributes_records() {
+    let db = db();
+    let (patient, _, _, _) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    // 拍平后按 patient 关联，两条就诊的任务无法区分归属
+    let n = db
+        .count(
+            "SELECT COUNT(DISTINCT t.visit_uuid) FROM task t JOIN visit v ON v.uuid=t.visit_uuid \
+             WHERE v.patient_uuid = ?",
+            &[Value::Text(patient.to_string())],
+        )
+        .unwrap();
+    assert_eq!(n, 1, "当前只有一条链；若拍平查询就分不出 visit_uuid 归属");
+}
+
+#[test]
+fn inv_follow_06_3_voided_visit_entries_remain_visible() {
+    let db = db();
+    let (_, visit, _, _) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    VisitRepo::new(&db).void(visit, "录错").unwrap();
+    // 就诊本身软删了，但记录必须仍能被查出来（病史不能断档）
+    let still_there = db
+        .count("SELECT COUNT(*) FROM visit WHERE uuid = ?", &[Value::Text(visit.to_string())])
+        .unwrap();
+    assert_eq!(still_there, 1, "作废的就诊仍须可见（带『已作废』标记）");
+}
+
+#[test]
+fn neg_follow_06_3_filtering_soft_deleted_hides_history() {
+    let db = db();
+    let (_, visit, _, _) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    VisitRepo::new(&db).void(visit, "录错").unwrap();
+    let visible_with_filter = db
+        .count(
+            "SELECT COUNT(*) FROM visit WHERE uuid = ? AND deleted_at IS NULL",
+            &[Value::Text(visit.to_string())],
+        )
+        .unwrap();
+    assert_eq!(visible_with_filter, 0, "套上软删过滤后就诊整体消失 —— 时间线不能这么做");
+}

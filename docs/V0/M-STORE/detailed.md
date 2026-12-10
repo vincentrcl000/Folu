@@ -397,4 +397,4 @@ pub fn data_dir() -> Result<PathBuf, StoreError>;
 
 | # | 偏差 | 裁决 | 去向 |
 |:--|:--|:--|:--|
-| — | 尚无偏差 | — | — |
+| d-1 | §9.4 只写了「事务边界只在这里」，没写「被外层事务包住时怎么办」。实施期 `M-IMPORT` 的 `commit` 已开事务，再调 `insert_many` 时 SQLite 报 `cannot start a transaction within a transaction`，整行被回滚、`written=0` | code-fix → 已闭合 | 存储层所有写方法改为 `SAVEPOINT <name>` / `RELEASE` / `ROLLBACK TO`：顶层调用时 savepoint 自身开启事务，嵌套时自动成为子事务，语义不变。涉及 `TaskRepo::insert_many` / `TaskRepo::reschedule` / `VisitRepo::void` / `register_followup` / `clear_all_data`。**新增约束**：repository 的写方法必须可嵌套，不得假设自己拥有最外层事务 |

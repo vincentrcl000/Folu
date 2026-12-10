@@ -1,0 +1,11 @@
+id: FR-006-dirty-normalisation
+title: 八种脏写法的手机号与四种日期写法归一后全部合法，坏值仍被拒
+runner: fr_006_dirty_normalisation
+assert:
+  precondition_template_seeded: true
+  dirty_rows_all_valid: 4
+  dirty_rows_errors: 0
+  bad_rows_valid: 0
+  bad_phone_and_date_rejected: 1
+pass_score: 100
+isolation: own-instance

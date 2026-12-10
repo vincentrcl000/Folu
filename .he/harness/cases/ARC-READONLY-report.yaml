@@ -1,0 +1,10 @@
+id: ARC-READONLY-report
+title: 报表三个领域文件不含 INSERT/UPDATE/DELETE 整词
+runner: readonly_boundary
+assert:
+  precondition_files_read: true
+  query_no_write: []
+  export_no_write: []
+  stats_no_write: []
+pass_score: 100
+isolation: none

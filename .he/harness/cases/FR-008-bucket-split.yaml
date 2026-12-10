@@ -1,0 +1,11 @@
+id: FR-008-bucket-split
+title: 今日与逾期两桶不相交，且提醒状态表不因清单查询被写入
+runner: fr_008_reminder_restart
+assert:
+  precondition_list_works: true
+  today_bucket_size: 1
+  buckets_disjoint: true
+  reminder_state_table_exists: true
+  tasks_untouched: 2
+pass_score: 100
+isolation: own-instance

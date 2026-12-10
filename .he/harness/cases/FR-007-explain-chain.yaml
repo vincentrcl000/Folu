@@ -1,0 +1,14 @@
+id: FR-007-explain-chain
+title: 任一任务的到期日可由四要素重算自证，手改后必须被识别
+runner: fr_007_explain_chain
+assert:
+  precondition_task_exists: true
+  explain_ok: true
+  equation_holds: true
+  rendered_has_template: true
+  rendered_has_interval: true
+  verify_before_tamper: true
+  verify_after_tamper: false
+  tamper_detected: true
+pass_score: 100
+isolation: own-instance

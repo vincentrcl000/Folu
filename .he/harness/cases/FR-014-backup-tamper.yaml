@@ -1,0 +1,13 @@
+id: FR-014-backup-tamper
+title: 备份不含明文姓名，改动任意 1 字节或口令错误都被拒，未确认不清空
+runner: fr_014_backup_tamper
+assert:
+  precondition_backup_created: true
+  backup_has_no_plaintext_name: true
+  restore_ok: true
+  tamper_rejected: true
+  wrong_passphrase_rejected: true
+  clear_without_confirm_rejected: true
+  clear_reason_mentions_confirm: true
+pass_score: 100
+isolation: own-instance

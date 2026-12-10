@@ -1,0 +1,13 @@
+id: FR-009-register-closure
+title: 一次登记同时写记录、关旧任务、决定下一次；已预生成的下一节点不重复生成
+runner: fr_009_register_closure
+assert:
+  precondition_task_found: true
+  first_register_ok: true
+  record_created: 1
+  tasks_after_first_register: 2
+  second_register_rejected: true
+  unreachable_ok: true
+  redial_due_date: "2026-03-11"
+pass_score: 100
+isolation: own-instance

@@ -1,0 +1,13 @@
+id: FR-005-import-idempotent
+title: 同一份名单重导不产生重复，且未决策的冲突不静默通过
+runner: fr_005_import_idempotent
+assert:
+  precondition_db_created: true
+  first_import_written: 3
+  second_import_written: 0
+  second_import_conflicts: 3
+  patients_after_two_imports: 3
+  tasks_after_two_imports: 6
+  undecided_conflict_rejected: true
+pass_score: 100
+isolation: own-instance

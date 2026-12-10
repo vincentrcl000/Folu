@@ -1,13 +1,13 @@
 {
   "schema_version": "1.1",
-  "revision": 8,
+  "revision": 14,
   "created_at": "2026-12-01T07:08:27Z",
-  "written_at": "2026-12-10T16:00:09Z",
-  "current_phase": "D3b 模块设计",
+  "written_at": "2026-12-10T23:31:37Z",
+  "current_phase": "D7 已收口",
   "current_goal": {
-    "stage": "D3b 模块设计",
-    "status": "in_progress",
-    "note": "D3a 已收口（5 模块承载位 + 审计 3 轮 0 新发现）；下一步逐模块写 design.html 的切片清单"
+    "stage": "D7 已收口",
+    "status": "completed",
+    "note": "27 片全部经 D5 impl / D6 verify / D7 closeout 收据；188 单元集成用例 + 8 harness 案例全绿；2 条偏离（DR-001/002）已闭合；0 open finding"
   },
   "design_session": {},
   "review_session": {},
@@ -24,9 +24,34 @@
       "gates": {
         "spec_review.json verdict": "APPROVED; doc_structure 0 FAIL 0 WARN; ddd_lint PASS"
       }
+    },
+    "T-001": {
+      "id": "T-001",
+      "title": "V0 医生回访系统：设计到实施全链路",
+      "status": "completed",
+      "design_ref": "",
+      "created_at": "2026-12-10",
+      "description": "D1-D7 全流程；35 节点 approved；27 片落地"
     }
   },
-  "drifts": [],
+  "drifts": [
+    {
+      "id": "DR-001",
+      "what": "存储层写方法各自 BEGIN IMMEDIATE，被导入 commit 的外层事务包住时报 SQLite 'cannot start a transaction within a transaction'，整行被回滚、written=0（D6 的 FR-005 案例首先暴露）",
+      "verdict": "code-fix",
+      "closed": true,
+      "at": "2026-12-10",
+      "closed_at": "2026-12-10"
+    },
+    {
+      "id": "DR-002",
+      "what": "FR-009「登记后生成下一周期」与 FR-004「一次就诊预生成全部节点任务」在模板多节点时冲突：登记节点1时节点2已存在，再生成撞 ux_task_business",
+      "verdict": "design-fix",
+      "closed": true,
+      "at": "2026-12-10",
+      "closed_at": "2026-12-10"
+    }
+  ],
   "outstanding_tasks": {
     "B-1": {
       "id": "B-1",

@@ -1,0 +1,11 @@
+id: FR-016-month-boundary
+title: 1 月 31 日与 2 月 1 日各一条时，两个月视图各自只计 1 条
+runner: fr_016_month_boundary
+assert:
+  precondition_stats_ok: true
+  january_due: 1
+  february_due: 1
+  sum_equals_total: 2
+  connect_rate_not_nan: true
+pass_score: 100
+isolation: own-instance
