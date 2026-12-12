@@ -1,0 +1,13 @@
+id: NEG-xlsx-broken-input
+title: 不是工作簿的 zip、纯文本、缺部件的包都必须明确报错；含非法行的真实文件要逐行报错
+runner: xlsx_rejects_broken_input
+assert:
+  precondition_db_created: true
+  zip_without_content_is_rejected: true
+  plain_text_is_rejected: true
+  empty_package_is_rejected: true
+  no_silent_success: true
+  bad_rows_triage_valid: 1
+  bad_rows_triage_errors: 2
+pass_score: 100
+isolation: own-instance

@@ -58,3 +58,11 @@ coverage/
 *.xlsx
 *.csv
 !.he/harness/fixtures/**
+
+# ---- Python（harness 脚本的字节码缓存）----
+__pycache__/
+*.pyc
+
+# ---- Tauri 打包产物 ----
+/src-tauri/target/
+/src-tauri/gen/

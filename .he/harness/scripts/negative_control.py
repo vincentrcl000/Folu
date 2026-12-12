@@ -27,20 +27,12 @@ CONTROLS = [
         "expect": "tamper_detected",
     },
     {
-        # 篡改检测是**双层**的：HMAC 认证 + 解密后校验和。只拆一层仍能检出 ——
-        # 这是更强的性质。要证明断言非恒真，必须两层同时拆掉。
+        # 篡改检测现在由 AES-256-GCM 的认证标签承担（一条路径）。
+        # 要证明断言非恒真，就把解密后的认证失败忽略掉 —— 改坏后必须翻红。
         "case": "FR-014-backup-tamper",
         "file": "src-tauri/src/store/backup.rs",
-        "edits": [
-            (
-                "    if hmac_sha256(&key, body) != tag {\n        return Err(BackupError::Tampered);\n    }",
-                "    // NEGATIVE CONTROL: 关掉 HMAC 认证\n    if false {\n        return Err(BackupError::Tampered);\n    }",
-            ),
-            (
-                "    if hex(&sha256(&plain)) != meta.checksum {\n        return Err(BackupError::Tampered);\n    }",
-                "    // NEGATIVE CONTROL: 关掉校验和\n    if false {\n        return Err(BackupError::Tampered);\n    }",
-            ),
-        ],
+        "old": "    let plain = cipher\n        .decrypt(nonce, ct)\n        .map_err(|_| BackupError::Tampered)?;",
+        "new": "    // NEGATIVE CONTROL: 忽略认证失败\n    let plain = cipher.decrypt(nonce, ct).unwrap_or_default();",
         "expect": "tamper_rejected",
     },
     {

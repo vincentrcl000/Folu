@@ -4,7 +4,7 @@
 //! 它只做「参数翻译 + 结果序列化」，业务判断全在 `folu_core` 里。
 
 use folu_core::date::Date;
-use folu_core::domain::export::{export_pending, export_records, ExportRequest, Format};
+use folu_core::domain::export::{export_pending_as, export_records, ExportRequest, Format};
 use folu_core::domain::followup::{list, plan_next, validate, Branch, RecordDraft};
 use folu_core::domain::import::commit::{
     commit, resolve, to_csv, Confirmations, ConflictDecision, NoTasks,
@@ -56,11 +56,26 @@ fn open(args: &[String]) -> Result<Db, String> {
     Ok(db)
 }
 
+/// 取子命令：跳过每一个 `--flag value` 对，第一个剩下的裸 token 就是命令。
+///
+/// 早先的实现取「第一个不以 `/` 开头、不含 `=` 的参数」，于是 `--db rel/x.db
+/// cmd` 会把相对路径当成命令 —— 绝对路径时才碰巧对。参数解析不能依赖值的形状。
 fn cmd(args: &[String]) -> Result<&str, String> {
-    args.iter()
-        .find(|a| !a.starts_with("--") && !a.starts_with('/') && !a.contains('='))
-        .map(|s| s.as_str())
-        .ok_or_else(|| "缺少子命令".to_string())
+    let mut i = 0;
+    while i < args.len() {
+        let a = &args[i];
+        if a.starts_with("--") {
+            // `--flag value` 或 `--flag`（布尔开关，无值）
+            if args.get(i + 1).map(|v| !v.starts_with("--")).unwrap_or(false) {
+                i += 2;
+            } else {
+                i += 1;
+            }
+            continue;
+        }
+        return Ok(a.as_str());
+    }
+    Err("缺少子命令".to_string())
 }
 
 fn run(args: &[String]) -> Result<(), String> {
@@ -111,8 +126,29 @@ fn run(args: &[String]) -> Result<(), String> {
 
 // ---- 导入 ----
 
-/// 读 CSV（表头一行 + 数据行）。这是 `reader` 的可替换实现：
-/// 换成 xlsx 只影响本函数，映射/规范化/分拣/提交都不动。
+/// 读输入表：按后缀分派到 xlsx 或 csv。
+///
+/// 这是 `reader` 的唯一入口 —— 换格式只影响本函数，映射/规范化/分拣/提交/
+/// 回执全都不动。xlsx 走本项目自带的 zip+xml 实现（`crate::xlsx`）。
+fn read_table(path: &str) -> Result<(Vec<String>, Vec<RawRow>), String> {
+    let ext = std::path::Path::new(path)
+        .extension()
+        .and_then(|s| s.to_str())
+        .map(|s| s.to_ascii_lowercase())
+        .unwrap_or_default();
+    match ext.as_str() {
+        "xlsx" => {
+            // calamine 负责解包：表头识别、行号保留都在 read_sheet 里，
+            // 与 CSV 分支产出同一个 (headers, rows)。
+            let sheet = folu_core::domain::import::read_sheet(std::path::Path::new(path))
+                .map_err(|e| e.to_string())?;
+            Ok((sheet.headers, sheet.rows))
+        }
+        _ => read_csv(path),
+    }
+}
+
+/// 读 CSV（表头一行 + 数据行）。
 fn read_csv(path: &str) -> Result<(Vec<String>, Vec<RawRow>), String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
     let text = text.trim_start_matches('\u{feff}');
@@ -203,8 +239,9 @@ impl<'a> Lookup for DbLookup<'a> {
 
 /// 任务生成器：把 triage 出来的行变成真实任务。
 struct RealPlanner<'a> {
+    /// 基准日固定取就诊日期 —— 导入时还没有回访记录，
+    /// 「按计划/按实际」的差异从第一次登记起才存在。
     db: &'a Db,
-    base_mode: BaseMode,
 }
 
 impl<'a> folu_core::domain::import::commit::TaskPlanner for RealPlanner<'a> {
@@ -245,7 +282,7 @@ impl<'a> folu_core::domain::import::commit::TaskPlanner for RealPlanner<'a> {
 fn triage_csv(args: &[String]) -> Result<(), String> {
     let db = open(args)?;
     let file = opt(args, "--file").ok_or("缺少 --file")?;
-    let (headers, rows) = read_csv(file)?;
+    let (headers, rows) = read_table(file)?;
     let map = map_headers(&headers).map_err(|e| e.to_string())?;
     let t = triage(&rows, &map, &DbLookup { db: &db });
 
@@ -271,7 +308,7 @@ fn triage_csv(args: &[String]) -> Result<(), String> {
 fn import_csv(args: &[String]) -> Result<(), String> {
     let db = open(args)?;
     let file = opt(args, "--file").ok_or("缺少 --file")?;
-    let (headers, rows) = read_csv(file)?;
+    let (headers, rows) = read_table(file)?;
     let map = map_headers(&headers).map_err(|e| e.to_string())?;
     let t = triage(&rows, &map, &DbLookup { db: &db });
 
@@ -293,7 +330,7 @@ fn import_csv(args: &[String]) -> Result<(), String> {
     }
     let resolved = resolve(&t, &conf);
 
-    let planner = RealPlanner { db: &db, base_mode: BaseMode::Actual };
+    let planner = RealPlanner { db: &db };
     match commit(&db, &resolved, rows.len(), &planner) {
         Ok(out) => {
             let csv = to_csv(&out.receipt);
@@ -583,8 +620,8 @@ fn backup_cmd(args: &[String]) -> Result<(), String> {
     let meta = create_backup(&db, std::path::Path::new(&path), std::path::Path::new(out), pass)
         .map_err(|e| e.to_string())?;
     println!(
-        "{{\"out\":\"{}\",\"schema_version\":{},\"checksum\":\"{}\"}}",
-        out, meta.schema_version, meta.checksum
+        "{{\"out\":\"{}\",\"schema_version\":{},\"created_at\":\"{}\"}}",
+        out, meta.schema_version, meta.created_at
     );
     Ok(())
 }
@@ -642,23 +679,32 @@ fn export_cmd(args: &[String]) -> Result<(), String> {
     let db = open(args)?;
     let out = opt(args, "--out").ok_or("缺少 --out")?;
     let pending = args.iter().any(|a| a == "--pending");
-    let n = if pending {
-        export_pending(
-            &db,
-            &Filter::default(),
-            today_arg(args)?,
-            std::path::Path::new(out),
-        )
-        .map_err(|e| e.to_string())?
-    } else {
-        export_records(
-            &db,
-            &ExportRequest { filter: Filter::default(), format: Format::Csv },
-            std::path::Path::new(out),
-        )
-        .map_err(|e| e.to_string())?
+    let path = std::path::Path::new(out);
+
+    // 格式：显式 `--format csv|xlsx` 优先，否则按后缀推断，再否则 CSV。
+    let format = match opt(args, "--format") {
+        Some("xlsx") => Format::Xlsx,
+        Some("csv") => Format::Csv,
+        Some(other) => return Err(format!("未知导出格式 `{other}`")),
+        None => Format::from_path(path).unwrap_or(Format::Csv),
     };
-    println!("{{\"rows\":{},\"out\":\"{}\"}}", n, out);
+
+    let n = if pending {
+        export_pending_as(&db, &Filter::default(), today_arg(args)?, path, format)
+            .map_err(|e| e.to_string())?
+    } else {
+        export_records(&db, &ExportRequest { filter: Filter::default(), format }, path)
+            .map_err(|e| e.to_string())?
+    };
+    println!(
+        "{{\"rows\":{},\"out\":\"{}\",\"format\":\"{}\"}}",
+        n,
+        out,
+        match format {
+            Format::Csv => "csv",
+            Format::Xlsx => "xlsx",
+        }
+    );
     Ok(())
 }
 

@@ -40,6 +40,14 @@ depends_on: V0-DETAIL-SCHEDULE-001#slices
 | <code>SLICE-SCHED-04</code> | `src-tauri/src/domain/schedule.rs`<br>`src-tauri/src/store/task.rs` | `sched_04` | — | 已完成 |
 | <code>SLICE-SCHED-05</code> | `src-tauri/src/domain/schedule.rs` | `sched_05` | `FR-007-explain-chain` | 已完成 |
 
+
+## 前端落点 {#frontend}
+
+| 文件 | 承担什么 |
+|:--|:--|
+| `src/App.vue` | 侧栏导航、角标、跨天检测（全模块共用） |
+| `src/api.ts` | IPC 契约（类型与 Rust DTO 一一对应）（全模块共用） |
+| `src/styles.css` | 设计系统：纸感底色、衬线标题、等宽数字、逾期暗红（全模块共用） |
 ## 门禁 {#gates}
 
 | 门禁 | 命令 | 最近结果 |
@@ -63,10 +71,10 @@ depends_on: V0-DETAIL-SCHEDULE-001#slices
 
 ## 已知边界
 
-- **Excel 解析未接入**：`calamine` 不可得（执行环境无法访问 crates.io）。
-  导入链路用 CSV 代替 `reader` 一层，其下全部为真实实现。
-- **xlsx 导出未接入**：同上；CSV 导出（BOM / 转义 / 列定义）为真实实现。
-- **加密为临时方案**：备份用 SHA-256 密钥流 + HMAC-SHA256，满足离线与篡改必拒，
-  但不是受审加密库；集成期须替换为 AES-256-GCM。
-- **Tauri 外壳与 Vue 界面未构建**：依赖 npm/crates 生态不可达。
-  命令层以 `src-tauri/src/bin/folu.rs` 的 CLI 形式存在，是用例调用的同一入口。
+- **无**。此前登记的三条边界（xlsx 解析、xlsx 导出、受审加密）都已解决：
+  - 导入读表走 `calamine`，直接读 xlsx / xls 二进制；
+  - 导出走 `rust_xlsxwriter`，xlsx 与 csv 双格式（csv 带 UTF-8 BOM）；
+  - 备份用 `aes-gcm`（AES-256-GCM）加密 + `argon2` 派生密钥，替代了临时的
+    SHA-256 密钥流方案。
+- **平台范围**：Tauri 外壳按 macOS 构建与验证；Windows / Linux 未实测，
+  属于发布期而非本版本的设计范围。

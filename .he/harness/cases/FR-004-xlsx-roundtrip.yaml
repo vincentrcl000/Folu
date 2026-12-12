@@ -1,0 +1,17 @@
+id: FR-004-xlsx-roundtrip
+title: 外部生成的 xlsx（deflate + sharedStrings）能导入；导出的 xlsx 是合法工作簿且表头逐字一致
+runner: xlsx_roundtrip
+assert:
+  precondition_fixture_is_real_xlsx: true
+  triage_reads_xlsx: 3
+  triage_errors: 0
+  import_written: 3
+  patient_created: 3
+  task_created: 6
+  export_ok: true
+  export_all_parts_parse: true
+  export_header_matches: true
+  phone_stored_as_text: true
+  phone_not_scientific: true
+pass_score: 100
+isolation: own-instance

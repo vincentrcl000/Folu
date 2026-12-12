@@ -1,0 +1,9 @@
+id: NEG-xlsx-corrupted-stream
+title: xlsx 里压缩数据被改坏 1 字节必须报错，原件仍然可读
+runner: xlsx_corrupted_stream_is_rejected
+assert:
+  precondition_original_readable: true
+  corrupted_is_rejected: true
+  corrupted_yields_no_rows: true
+pass_score: 100
+isolation: own-instance

@@ -79,7 +79,9 @@ impl Badge {
     }
 }
 
-fn now_secs() -> i64 {
+/// 当前 Unix 秒。`apply` / `should_popup` 收的是调用方传入的 `now`，
+/// 以便用例构造任意时刻；这个助手供真正的运行时入口（命令层）取真实时间。
+pub fn now_secs() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)

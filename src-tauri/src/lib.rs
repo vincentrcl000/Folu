@@ -10,6 +10,7 @@
 //! 命令层（Tauri commands）与 UI 层（Vue）不在本 crate 内：它们依赖 `tauri` /
 //! `npm` 生态，而当前构建环境网络封闭。本 crate 是**可编译、可测试**的全部业务逻辑。
 
+pub mod commands;
 pub mod date;
 pub mod domain;
 pub mod sha256;

@@ -648,3 +648,231 @@ fn neg_follow_06_3_filtering_soft_deleted_hides_history() {
         .unwrap();
     assert_eq!(visible_with_filter, 0, "套上软删过滤后就诊整体消失 —— 时间线不能这么做");
 }
+
+// ---- 时间线的用例层实现（FR-012 的界面数据源）----
+
+fn timeline(db: &Db, patient: Uuid) -> folu_core::commands::TimelineDto {
+    folu_core::commands::patient_timeline(db, &patient.to_string()).unwrap()
+}
+
+#[test]
+fn inv_follow_06_4_timeline_groups_by_chain_not_flattened() {
+    let db = db();
+    let (patient, v1, tpl, tasks) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+
+    // 登记一次，产生回访记录
+    folu_core::store::record::register_followup(
+        &db,
+        &RegisterRequest {
+            task_uuid: tasks[0],
+            contact_date: d(2026, 2, 4),
+            channel: Channel::Phone,
+            connect_status: ConnectStatus::Connected,
+            symptom: Some("好转".into()),
+            adherence: None,
+            need_revisit: None,
+            conclusion: Some("继续观察".into()),
+        },
+        None,
+    )
+    .unwrap();
+
+    // 第二次就诊：另一条链
+    let v2 = VisitRepo::new(&db)
+        .insert(
+            &NewVisit {
+                patient_uuid: patient,
+                visit_date: d(2026, 6, 2),
+                visit_type: "门诊".into(),
+                chief_complaint: None,
+                diagnosis: Some("复查".into()),
+                endoscopy: None,
+                pathology: None,
+                hp_status: None,
+                treatment: None,
+                memo: None,
+            },
+            1,
+        )
+        .unwrap();
+    TaskRepo::new(&db)
+        .insert_many(&[NewTask {
+            visit_uuid: v2,
+            template_uuid: tpl,
+            template_name: "胃病随访".into(),
+            node_seq: 1,
+            offset_days: 90,
+            base_date: d(2026, 6, 2),
+            base_mode: BaseMode::Actual,
+            due_date: d(2026, 8, 31),
+            task_kind: TaskKind::Symptom,
+            origin: None,
+        }])
+        .unwrap();
+
+    let tl = timeline(&db, patient);
+    assert_eq!(tl.chains, 2, "两次就诊 = 两条链");
+    assert_eq!(tl.patient_name, "张三");
+
+    // 每条条目的 visit_uuid 必须是它自己那条链的
+    let mut seen_v1 = 0;
+    let mut seen_v2 = 0;
+    for e in &tl.entries {
+        if e.visit_uuid == v1.to_string() {
+            seen_v1 += 1;
+        } else if e.visit_uuid == v2.to_string() {
+            seen_v2 += 1;
+        } else {
+            panic!("条目挂在了不存在的链上：{}", e.visit_uuid);
+        }
+    }
+    assert!(seen_v1 >= 3, "第一条链至少三条（就诊+任务+回访），实际 {seen_v1}");
+    assert!(seen_v2 >= 2, "第二条链至少两条（就诊+任务），实际 {seen_v2}");
+
+    // 回访记录只能出现在它自己的链里
+    let rec = tl
+        .entries
+        .iter()
+        .find(|e| e.kind == "record")
+        .expect("应有一条回访记录");
+    assert_eq!(rec.visit_uuid, v1.to_string(), "回访记录必须挂在第一次就诊的链上");
+    assert!(!rec.chain_label.contains("复查"), "链标签不能串到另一条链");
+}
+
+#[test]
+fn neg_follow_06_4_flattening_join_would_misattribute_on_timeline() {
+    // 反证：用 patient→record 的两表 JOIN 拍平后，无法区分记录属于哪一次就诊。
+    let db = db();
+    let (patient, v1, tpl, _) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    let v2 = VisitRepo::new(&db)
+        .insert(
+            &NewVisit {
+                patient_uuid: patient,
+                visit_date: d(2026, 6, 2),
+                visit_type: "门诊".into(),
+                chief_complaint: None,
+                diagnosis: Some("复查".into()),
+                endoscopy: None,
+                pathology: None,
+                hp_status: None,
+                treatment: None,
+                memo: None,
+            },
+            1,
+        )
+        .unwrap();
+    TaskRepo::new(&db)
+        .insert_many(&[NewTask {
+            visit_uuid: v2,
+            template_uuid: tpl,
+            template_name: "胃病随访".into(),
+            node_seq: 1,
+            offset_days: 90,
+            base_date: d(2026, 6, 2),
+            base_mode: BaseMode::Actual,
+            due_date: d(2026, 8, 31),
+            task_kind: TaskKind::Symptom,
+            origin: None,
+        }])
+        .unwrap();
+
+    // 拍平查询：只按 patient 关联，得到的是「任意一条 visit」
+    let flat = db
+        .query_one(
+            "SELECT v.uuid FROM visit v WHERE v.patient_uuid = ? LIMIT 1",
+            &[Value::Text(patient.to_string())],
+        )
+        .unwrap()
+        .unwrap();
+    let flat_uuid = flat[0].as_text().unwrap().to_string();
+    // 它只可能是两条中的一个 —— 用它的 place 去归属全部任务，必然错一半
+    assert!(flat_uuid == v1.to_string() || flat_uuid == v2.to_string());
+    let tasks_total = db.count("SELECT COUNT(*) FROM task", &[]).unwrap();
+    assert_eq!(tasks_total, 2, "两条链各一个任务；拍平后都会挂到同一个 visit 上");
+}
+
+#[test]
+fn inv_follow_06_5_timeline_is_sorted_newest_first() {
+    let db = db();
+    let (patient, _, _, tasks) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    folu_core::store::record::register_followup(
+        &db,
+        &RegisterRequest {
+            task_uuid: tasks[0],
+            contact_date: d(2026, 2, 4),
+            channel: Channel::Phone,
+            connect_status: ConnectStatus::Connected,
+            symptom: None,
+            adherence: None,
+            need_revisit: None,
+            conclusion: Some("ok".into()),
+        },
+        None,
+    )
+    .unwrap();
+
+    let tl = timeline(&db, patient);
+    let dates: Vec<&str> = tl.entries.iter().map(|e| e.at.as_str()).collect();
+    let mut sorted = dates.clone();
+    sorted.sort_by(|a, b| b.cmp(a));
+    assert_eq!(dates, sorted, "时间线必须按日期倒序：{dates:?}");
+}
+
+#[test]
+fn inv_follow_06_6_voided_chain_still_shows_with_flag() {
+    let db = db();
+    let (patient, visit, _, _) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    VisitRepo::new(&db).void(visit, "录错").unwrap();
+
+    let tl = timeline(&db, patient);
+    assert_eq!(tl.chains, 1, "作废的链仍在时间线里");
+    let visit_entry = tl
+        .entries
+        .iter()
+        .find(|e| e.kind == "visit")
+        .expect("作废的就诊仍要出现");
+    assert!(visit_entry.voided, "作废的就诊必须带 voided 标记");
+    assert!(visit_entry.summary.contains("已作废"), "摘要里要写明已作废");
+}
+
+#[test]
+fn neg_follow_06_6_dropping_voided_breaks_history() {
+    let db = db();
+    let (patient, visit, _, _) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    VisitRepo::new(&db).void(visit, "录错").unwrap();
+
+    // 反证：若时间线套上 deleted_at IS NULL，作废链整体消失，病史断档。
+    let remaining = db
+        .count(
+            "SELECT COUNT(*) FROM visit WHERE patient_uuid = ? AND deleted_at IS NULL",
+            &[Value::Text(patient.to_string())],
+        )
+        .unwrap();
+    assert_eq!(remaining, 0, "套上软删过滤后整条链消失 —— 病史不能这么做");
+}
+
+#[test]
+fn inv_follow_06_7_timeline_reports_connect_status_and_conclusion() {
+    let db = db();
+    let (patient, _, _, tasks) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    folu_core::store::record::register_followup(
+        &db,
+        &RegisterRequest {
+            task_uuid: tasks[0],
+            contact_date: d(2026, 2, 4),
+            channel: Channel::Phone,
+            connect_status: ConnectStatus::Refused,
+            symptom: None,
+            adherence: None,
+            need_revisit: None,
+            conclusion: None,
+        },
+        None,
+    )
+    .unwrap();
+
+    let tl = timeline(&db, patient);
+    let rec = tl.entries.iter().find(|e| e.kind == "record").unwrap();
+    assert!(rec.summary.contains("拒访"), "摘要要点明拒访：{}", rec.summary);
+    assert_eq!(rec.status.as_deref(), Some("refused"));
+}

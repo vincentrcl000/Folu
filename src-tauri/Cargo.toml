@@ -2,16 +2,39 @@
 name = "folu-core"
 version = "0.1.0"
 edition = "2021"
-description = "医生回访系统 V0 的领域层与存储层（零外部依赖）"
+description = "医生回访系统 V0：领域层 + 存储层 + CLI + 桌面外壳"
+build = "build.rs"
+# 两个二进制：`folu` 是 CLI（harness 驱动），`folu-app` 是桌面外壳。
+# Tauri 打包时要明确哪个是主程序，否则报 "failed to find main binary"。
+default-run = "folu-app"
 
 [dependencies]
-# 故意为空：本机网络封闭，crates.io 不可达。
-# SQLite 通过 libsqlite3 的 FFI 直接调用（系统自带 3.51），日期与 UUID 自实现。
-# 引入受审库（rusqlite / chrono / uuid / aes-gcm）属于集成期任务，见 docs 偏差登记。
+aes-gcm = "0.11.1"
+argon2 = "0.6.0"
+calamine = "0.40.0"
+rust_xlsxwriter = "0.105.0"
+getrandom = "0.4.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2.9.0"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
 
 [lib]
 name = "folu_core"
 path = "src/lib.rs"
+
+# CLI：命令层的最小可测入口，harness 靠它驱动。
+[[bin]]
+name = "folu"
+path = "src/bin/folu.rs"
+
+# 桌面外壳：把同一套用例调用搬到 IPC 上。
+[[bin]]
+name = "folu-app"
+path = "src/main.rs"
 
 [profile.test]
 opt-level = 1

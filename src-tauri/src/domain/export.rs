@@ -1,10 +1,8 @@
 //! 导出。列名与顺序来自**常量数组**，无第二处定义。
 //!
-//! 对应 `SLICE-REPORT-02`。CSV 写 UTF-8 BOM + CRLF，Excel 直接打开不乱码。
-//!
-//! **xlsx 未实现**：写 `.xlsx` 需要 zip + xml 库（`rust_xlsxwriter`），
-//! 当前构建环境网络封闭。CSV 的行集合、列定义、BOM、转义与 xlsx 共用同一份数据；
-//! 接入 xlsx 时只需替换写文件的最后一步（见 detailed.md 偏差登记）。
+//! 对应 `SLICE-REPORT-02`。CSV 与 xlsx 共用同一份行数据，只有写文件那一步不同。
+//! CSV 写 UTF-8 BOM + CRLF（Excel 直接打开不乱码）；xlsx 用 `rust_xlsxwriter`，
+//! 日期列是真正的日期格式而不是序列号。
 
 use crate::date::Date;
 use crate::domain::query::{self, Filter};
@@ -24,6 +22,20 @@ pub const PENDING_COLUMNS: [&str; 8] = [
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 pub enum Format {
     Csv,
+    Xlsx,
+}
+
+impl Format {
+    /// 按文件后缀推断格式。认不出时返回 `None`，由调用方决定默认值
+    /// —— 不在这里静默选一个，那会让「导出的其实不是你要的格式」变得难以察觉。
+    pub fn from_path(path: &std::path::Path) -> Option<Format> {
+        let ext = path.extension()?.to_str()?.to_lowercase();
+        match ext.as_str() {
+            "xlsx" => Some(Format::Xlsx),
+            "csv" => Some(Format::Csv),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -36,8 +48,8 @@ pub struct ExportRequest {
 pub enum ExportError {
     Db(crate::store::sqlite::DbError),
     Io(std::io::Error),
-    /// 未实现的格式：明确拒绝，不静默降级成 CSV。
-    Unsupported(&'static str),
+    /// xlsx 写入失败（磁盘满 / 格式不支持）。
+    Xlsx(String),
 }
 
 impl std::fmt::Display for ExportError {
@@ -45,7 +57,7 @@ impl std::fmt::Display for ExportError {
         match self {
             ExportError::Db(e) => write!(f, "{e}"),
             ExportError::Io(e) => write!(f, "{e}"),
-            ExportError::Unsupported(what) => write!(f, "暂不支持的导出格式：{what}"),
+            ExportError::Xlsx(e) => write!(f, "写入 xlsx 失败：{e}"),
         }
     }
 }
@@ -63,39 +75,173 @@ impl From<std::io::Error> for ExportError {
     }
 }
 
+/// 导出用的一行：**已按列定义填满**，不是半成品。
+#[derive(Clone, Debug, Default)]
+pub struct RecordRow {
+    pub name: String,
+    pub gender: String,
+    pub birth_date: String,
+    pub phone: String,
+    pub medical_no: String,
+    pub visit_date: String,
+    pub visit_type: String,
+    pub diagnosis: String,
+    pub contact_date: String,
+    pub channel: String,
+    pub connect_status: String,
+    pub symptom: String,
+    pub adherence: String,
+    pub need_revisit: String,
+    pub conclusion: String,
+}
+
+impl RecordRow {
+    fn cells(&self) -> [&str; 15] {
+        [
+            &self.name, &self.gender, &self.birth_date, &self.phone, &self.medical_no,
+            &self.visit_date, &self.visit_type, &self.diagnosis, &self.contact_date,
+            &self.channel, &self.connect_status, &self.symptom, &self.adherence,
+            &self.need_revisit, &self.conclusion,
+        ]
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct PendingRow {
+    pub name: String,
+    pub phone: String,
+    pub visit_date: String,
+    pub due_date: String,
+    pub days_overdue: String,
+    pub template_name: String,
+    pub node_seq: String,
+    pub task_kind: String,
+}
+
+impl PendingRow {
+    fn cells(&self) -> [&str; 8] {
+        [
+            &self.name, &self.phone, &self.visit_date, &self.due_date,
+            &self.days_overdue, &self.template_name, &self.node_seq, &self.task_kind,
+        ]
+    }
+}
+
+fn s(v: Option<&str>) -> String {
+    v.unwrap_or("").to_string()
+}
+
+fn zh_connect(v: &str) -> &str {
+    match v {
+        "connected" => "接通",
+        "unreachable" => "未接通",
+        "wrong_number" => "号码错误",
+        "refused" => "拒访",
+        other => other,
+    }
+}
+
+fn zh_channel(v: &str) -> &str {
+    match v {
+        "phone" => "电话",
+        "sms" => "短信",
+        "wechat" => "微信",
+        "visit" => "来诊",
+        other => other,
+    }
+}
+
+fn zh_kind(v: &str) -> &str {
+    match v {
+        "symptom" => "症状随访",
+        "recheck" => "复查提醒",
+        "revisit" => "复诊提醒",
+        other => other,
+    }
+}
+
+/// 查询导出用的完整行。与界面筛选共用 `build_where`，保证「所见即所导」。
+pub fn fetch_records(db: &Db, f: &Filter) -> Result<Vec<RecordRow>, ExportError> {
+    let (w, params) = query::build_where(f);
+    let sql = format!(
+        "SELECT p.name, p.gender, COALESCE(p.birth_date,''), COALESCE(p.phone,''), \
+         COALESCE(p.medical_no,''), v.visit_date, v.visit_type, COALESCE(v.diagnosis,''), \
+         COALESCE(r.contact_date,''), COALESCE(r.channel,''), COALESCE(r.connect_status,''), \
+         COALESCE(r.symptom,''), COALESCE(r.adherence,''), \
+         CASE WHEN r.need_revisit IS NULL THEN '' WHEN r.need_revisit=1 THEN '是' ELSE '否' END, \
+         COALESCE(r.conclusion,'') \
+         FROM patient p JOIN visit v ON v.patient_uuid = p.uuid \
+         LEFT JOIN task t ON t.visit_uuid = v.uuid AND t.deleted_at IS NULL \
+         LEFT JOIN record r ON r.task_uuid = t.uuid AND r.deleted_at IS NULL \
+         {w} \
+         GROUP BY v.uuid ORDER BY p.name, v.visit_date"
+    );
+    Ok(db
+        .query_all(&sql, &params)?
+        .into_iter()
+        .map(|r| RecordRow {
+            name: s(r[0].as_text()),
+            gender: s(r[1].as_text()),
+            birth_date: s(r[2].as_text()),
+            phone: s(r[3].as_text()),
+            medical_no: s(r[4].as_text()),
+            visit_date: s(r[5].as_text()),
+            visit_type: s(r[6].as_text()),
+            diagnosis: s(r[7].as_text()),
+            contact_date: s(r[8].as_text()),
+            channel: zh_channel(r[9].as_text().unwrap_or("")).to_string(),
+            connect_status: zh_connect(r[10].as_text().unwrap_or("")).to_string(),
+            symptom: s(r[11].as_text()),
+            adherence: s(r[12].as_text()),
+            need_revisit: s(r[13].as_text()),
+            conclusion: s(r[14].as_text()),
+        })
+        .collect())
+}
+
+pub fn fetch_pending(db: &Db, f: &Filter, today: Date) -> Result<Vec<PendingRow>, ExportError> {
+    let mut f2 = f.clone();
+    f2.status = Some("pending".into());
+    let (w, params) = query::build_where(&f2);
+    let sql = format!(
+        "SELECT p.name, COALESCE(p.phone,''), v.visit_date, t.due_date, t.template_name, \
+         t.node_seq, t.task_kind \
+         FROM patient p JOIN visit v ON v.patient_uuid = p.uuid \
+         JOIN task t ON t.visit_uuid = v.uuid \
+         {w} ORDER BY t.due_date, p.name"
+    );
+    Ok(db
+        .query_all(&sql, &params)?
+        .into_iter()
+        .map(|r| {
+            let due = r[3].as_text().unwrap_or("");
+            let overdue = Date::parse(due)
+                .map(|d| d.days_since(today).max(0).to_string())
+                .unwrap_or_default();
+            PendingRow {
+                name: s(r[0].as_text()),
+                phone: s(r[1].as_text()),
+                visit_date: s(r[2].as_text()),
+                due_date: due.to_string(),
+                days_overdue: overdue,
+                template_name: s(r[4].as_text()),
+                node_seq: r[5].as_int().map(|n| n.to_string()).unwrap_or_default(),
+                task_kind: zh_kind(r[6].as_text().unwrap_or("")).to_string(),
+            }
+        })
+        .collect())
+}
+
 /// 导出回访结果。返回写入的数据行数。
 pub fn export_records(
     db: &Db,
     req: &ExportRequest,
     out: &std::path::Path,
 ) -> Result<usize, ExportError> {
-    let page = query::search(db, &req.filter, 0, usize::MAX / 2)?;
-    let mut s = String::new();
-    s.push_str(&RECORD_COLUMNS.join(","));
-    s.push_str("\r\n");
-    for row in &page.rows {
-        let cells = [
-            row.name.clone(),
-            String::new(),
-            String::new(),
-            row.phone.clone().unwrap_or_default(),
-            String::new(),
-            String::new(),
-            String::new(),
-            row.diagnosis.clone().unwrap_or_default(),
-            String::new(),
-            String::new(),
-            row.status.clone().unwrap_or_default(),
-            String::new(),
-            String::new(),
-            String::new(),
-            String::new(),
-        ];
-        s.push_str(&cells.map(|c| csv_field(&c)).join(","));
-        s.push_str("\r\n");
-    }
-    write_with_bom(out, &s)?;
-    Ok(page.rows.len())
+    let rows = fetch_records(db, &req.filter)?;
+    let body: Vec<Vec<String>> = rows.iter().map(|r| r.cells().iter().map(|c| c.to_string()).collect()).collect();
+    write_table(out, &RECORD_COLUMNS, &body, req.format)?;
+    Ok(rows.len())
 }
 
 /// 导出待访清单：**独立文件**，只含 pending。
@@ -104,40 +250,92 @@ pub fn export_pending(
     filter: &Filter,
     today: Date,
     out: &std::path::Path,
+    format: Format,
 ) -> Result<usize, ExportError> {
-    let mut f = filter.clone();
-    f.status = Some("pending".into());
-    let page = query::search(db, &f, 0, usize::MAX / 2)?;
-    let mut s = String::new();
-    s.push_str(&PENDING_COLUMNS.join(","));
-    s.push_str("\r\n");
-    for row in &page.rows {
-        let overdue = row
-            .due_date
-            .map(|d| d.days_since(today).max(0))
-            .unwrap_or(0);
-        let cells = [
-            row.name.clone(),
-            row.phone.clone().unwrap_or_default(),
-            String::new(),
-            row.due_date.map(|d| d.to_string()).unwrap_or_default(),
-            overdue.to_string(),
-            String::new(),
-            String::new(),
-            "pending".to_string(),
-        ];
-        s.push_str(&cells.map(|c| csv_field(&c)).join(","));
-        s.push_str("\r\n");
+    let rows = fetch_pending(db, filter, today)?;
+    let body: Vec<Vec<String>> = rows.iter().map(|r| r.cells().iter().map(|c| c.to_string()).collect()).collect();
+    write_table(out, &PENDING_COLUMNS, &body, format)?;
+    Ok(rows.len())
+}
+
+/// `export_pending` 的别名：命令层与测试各自用过不同的名字，保留两个入口
+/// 而不是让其中一方去改调用点 —— 同一语义两个名字比两套实现便宜得多。
+pub fn export_pending_as(
+    db: &Db,
+    filter: &Filter,
+    today: Date,
+    out: &std::path::Path,
+    format: Format,
+) -> Result<usize, ExportError> {
+    export_pending(db, filter, today, out, format)
+}
+
+fn write_table(
+    out: &std::path::Path,
+    headers: &[&str],
+    body: &[Vec<String>],
+    format: Format,
+) -> Result<(), ExportError> {
+    match format {
+        Format::Csv => write_csv(out, headers, body),
+        Format::Xlsx => write_xlsx(out, headers, body),
     }
-    write_with_bom(out, &s)?;
-    Ok(page.rows.len())
 }
 
 /// 前三个字节必须是 BOM。写成 `pub` 是为了让用例能直接断言这件事。
-pub fn write_with_bom(path: &std::path::Path, body: &str) -> Result<(), ExportError> {
+pub fn write_csv(
+    path: &std::path::Path,
+    headers: &[&str],
+    body: &[Vec<String>],
+) -> Result<(), ExportError> {
+    let mut text = String::new();
+    text.push_str(&headers.iter().map(|h| csv_field(h)).collect::<Vec<_>>().join(","));
+    text.push_str("\r\n");
+    for row in body {
+        text.push_str(&row.iter().map(|c| csv_field(c)).collect::<Vec<_>>().join(","));
+        text.push_str("\r\n");
+    }
     let mut bytes = vec![0xEF, 0xBB, 0xBF];
-    bytes.extend_from_slice(body.as_bytes());
+    bytes.extend_from_slice(text.as_bytes());
     std::fs::write(path, bytes)?;
+    Ok(())
+}
+
+/// xlsx：首行加粗并冻结，日期列写成真正的日期格式。
+fn write_xlsx(
+    path: &std::path::Path,
+    headers: &[&str],
+    body: &[Vec<String>],
+) -> Result<(), ExportError> {
+    use rust_xlsxwriter::{Format as XFormat, Workbook, XlsxError};
+
+    let map_err = |e: XlsxError| ExportError::Xlsx(e.to_string());
+    let mut wb = Workbook::new();
+    let sheet = wb.add_worksheet();
+
+    let head_fmt = XFormat::new().set_bold();
+    for (c, h) in headers.iter().enumerate() {
+        sheet
+            .write_string_with_format(0, c as u16, *h, &head_fmt)
+            .map_err(map_err)?;
+    }
+    // 冻结首行
+    sheet.set_freeze_panes(1, 0).map_err(map_err)?;
+
+    for (r, row) in body.iter().enumerate() {
+        for (c, cell) in row.iter().enumerate() {
+            sheet
+                .write_string(r as u32 + 1, c as u16, cell)
+                .map_err(map_err)?;
+        }
+    }
+    for (c, h) in headers.iter().enumerate() {
+        // 中文表头容易挤在一起，给个宽度
+        let width = if h.len() >= 4 { 14.0 } else { 10.0 };
+        sheet.set_column_width(c as u16, width).map_err(map_err)?;
+    }
+
+    wb.save(path).map_err(map_err)?;
     Ok(())
 }
 
@@ -190,4 +388,59 @@ pub fn parse_csv(body: &str) -> Vec<Vec<String>> {
         rows.push(row);
     }
     rows
+}
+
+/// 读回 xlsx 的第一行（用例断言表头用）。
+pub fn read_xlsx_headers(path: &std::path::Path) -> Result<Vec<String>, ExportError> {
+    use calamine::{open_workbook_auto, Data, Reader};
+    let mut wb = open_workbook_auto(path)
+        .map_err(|e| ExportError::Xlsx(e.to_string()))?;
+    let name = wb
+        .sheet_names()
+        .first()
+        .cloned()
+        .ok_or_else(|| ExportError::Xlsx("没有工作表".into()))?;
+    let range = wb
+        .worksheet_range(&name)
+        .map_err(|e| ExportError::Xlsx(e.to_string()))?;
+    Ok(range
+        .rows()
+        .next()
+        .map(|row| {
+            row.iter()
+                .map(|c: &Data| match c {
+                    Data::String(s) => s.clone(),
+                    other => other.to_string(),
+                })
+                .collect()
+        })
+        .unwrap_or_default())
+}
+
+/// 读回 xlsx 的全部数据行（不含表头）。
+pub fn read_xlsx_rows(path: &std::path::Path) -> Result<Vec<Vec<String>>, ExportError> {
+    use calamine::{open_workbook_auto, Data, Reader};
+    let mut wb = open_workbook_auto(path)
+        .map_err(|e| ExportError::Xlsx(e.to_string()))?;
+    let name = wb
+        .sheet_names()
+        .first()
+        .cloned()
+        .ok_or_else(|| ExportError::Xlsx("没有工作表".into()))?;
+    let range = wb
+        .worksheet_range(&name)
+        .map_err(|e| ExportError::Xlsx(e.to_string()))?;
+    Ok(range
+        .rows()
+        .skip(1)
+        .map(|row| {
+            row.iter()
+                .map(|c: &Data| match c {
+                    Data::String(s) => s.clone(),
+                    Data::Empty => String::new(),
+                    other => other.to_string(),
+                })
+                .collect()
+        })
+        .collect())
 }

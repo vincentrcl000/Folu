@@ -5,9 +5,11 @@
 //! 表头映射、别名、脏数据、幂等、事务、回执全部在本模块内，且都可测。
 
 pub mod commit;
+pub mod reader;
 pub mod normalize;
 pub mod validate;
 
+pub use reader::{read_sheet, ReadError, Sheet};
 pub use commit::{
     commit, resolve, to_csv, CommitOutcome, ConflictDecision, Confirmations, Receipt,
     ReceiptLine, Resolved, TaskPlanner,

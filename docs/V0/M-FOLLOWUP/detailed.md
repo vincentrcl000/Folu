@@ -318,4 +318,5 @@ pub fn timeline(patient: Uuid, q: &dyn TimelineQuery) -> Vec<TimelineEntry>;
 
 | # | 偏差 | 裁决 | 去向 |
 |:--|:--|:--|:--|
+| d-2 | 设计把登记表单列为独立组件 `RecordForm.vue`，实现把表单放在 `TaskListView.vue` 内 | design-fix → 已闭合 | 表单只在这个上下文里出现（它的入参就是被选中的那一条任务卡）；拆成子组件要额外透传「选中的卡片 + 刷新回调」，换不来任何复用。设计 delta 已改为两组件：`TaskListView.vue`（清单 + 内联登记）与 `PatientTimeline.vue`（病史流） |
 | d-1 | §9.4 的「登记后生成下一周期」与 FR-004 的「一次就诊预生成全部节点任务」在模板有多节点时冲突：登记节点 1 时节点 2 的任务**已经存在**，再生成会撞 `ux_task_business`（同一 visit+template+node_seq） | design-fix → 已闭合 | 补一条判定规则：**下一节点任务已存在时，登记只关当前任务、不新建**（`next_task = None`），并把已存在任务的到期日回显给界面；只有链条要超出模板已有节点时（开放式随访）才真正新建。落点在 `bin/folu.rs::register_cmd` 的 `next_already_exists` 分岔 |

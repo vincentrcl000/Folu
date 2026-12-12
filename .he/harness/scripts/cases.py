@@ -389,3 +389,178 @@ def readonly_boundary() -> dict:
         "export_no_write": hits["export.rs"],
         "stats_no_write": hits["stats.rs"],
     }
+
+
+# -- xlsx：真实 Excel 输入 → 导入 → 导出 → 再读回 --------------------------------
+
+def xlsx_roundtrip() -> dict:
+    """用**外部生成**的 xlsx（python zipfile + 手写 OOXML，deflate 压缩）走完整链路。
+
+    替身说明（§8.1a）——两处替身都在输入侧，都不掩盖被测行为：
+    1. 「6 部件的最小工作簿」代替医生拿到的复杂表格；deflate 压缩、sharedStrings
+       与单元格类型都与 Excel 真实产出相同。
+    2. **读取器是第三方 crate（calamine）**。zip/inflate/xml/sharedStrings 这几层
+       因此不再是被测代码而是依赖；本案例被测的是「我方代码是否把它的输出正确
+       接进分诊与提交」。写在这里，免得把「依赖很强」读成「我们验过」。
+
+    阅卷人是第三方实现（python zipfile + ElementTree），不参与被测代码。
+    解析时**同时认 inlineStr 与 sharedStrings**：写入器用哪种编码是它的内部选择，
+    断言只关心「表头逐字一致、手机号以文本存储、不是科学计数法」。
+    """
+    build()
+    ws = workspace()
+    try:
+        db = _new_db(ws)
+        fixture = HARNESS / "fixtures" / "import-sample.xlsx"
+
+        rc1, p1, e1 = call("--db", db, "triage-csv", "--file", str(fixture))
+        rc2, p2, e2 = call("--db", db, "import-csv", "--file", str(fixture), "--decide", "skip")
+        _, counts, _ = call("--db", db, "count")
+
+        out = ws / "export.xlsx"
+        rc3, p3, _ = call("--db", db, "export", "--out", str(out), "--format", "xlsx")
+        is_zip = out.exists() and out.read_bytes()[:2] == b"PK"
+
+        import xml.etree.ElementTree as ET
+        import zipfile
+
+        NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+        header_cells: list[str] = []
+        parts_parse = False
+        all_text = ""
+
+        if out.exists():
+            with zipfile.ZipFile(out) as z:
+                names = z.namelist()
+
+                parts_parse = True
+                for n in names:
+                    if n.endswith(".xml") or n.endswith(".rels"):
+                        try:
+                            ET.fromstring(z.read(n))
+                        except Exception:
+                            parts_parse = False
+                            break
+
+                shared: list[str] = []
+                for n in names:
+                    if n.endswith("sharedStrings.xml"):
+                        sroot = ET.fromstring(z.read(n))
+                        for si in sroot.findall(f"{NS}si"):
+                            shared.append("".join(t.text or "" for t in si.iter(f"{NS}t")))
+
+                sheet_name = next(n for n in names if n.startswith("xl/worksheets/sheet"))
+                root = ET.fromstring(z.read(sheet_name))
+                first_row = root.find(f"{NS}sheetData/{NS}row")
+                if first_row is not None:
+                    for c in first_row.findall(f"{NS}c"):
+                        inline = c.find(f"{NS}is/{NS}t")
+                        if inline is not None and inline.text:
+                            header_cells.append(inline.text)
+                            continue
+                        v = c.find(f"{NS}v")
+                        if v is not None and v.text is not None:
+                            try:
+                                header_cells.append(shared[int(v.text)])
+                            except (ValueError, IndexError):
+                                header_cells.append(v.text)
+
+                all_text = "".join(
+                    z.read(n).decode("utf-8", "ignore") for n in names if n.endswith(".xml")
+                )
+
+        expected_header = [
+            "姓名", "性别", "出生日期", "手机号", "病历号", "就诊日期", "就诊类型", "诊断",
+            "回访日期", "回访方式", "接通状态", "症状", "用药依从", "需复诊", "回访结论",
+        ]
+        want_phone = phone(2)
+
+        return {
+            "precondition_fixture_is_real_xlsx": fixture.is_file()
+            and fixture.read_bytes()[:2] == b"PK",
+            "triage_reads_xlsx": p1.get("valid"),
+            "triage_errors": p1.get("errors"),
+            "import_written": p2.get("written"),
+            "patient_created": counts.get("patient"),
+            "task_created": counts.get("task"),
+            "export_ok": rc3 == 0 and is_zip,
+            "export_all_parts_parse": parts_parse,
+            "export_header_matches": header_cells == expected_header,
+            "phone_stored_as_text": want_phone in all_text,
+            "phone_not_scientific": "E+" not in all_text,
+        }
+    finally:
+        shutil.rmtree(ws, ignore_errors=True)
+
+
+def xlsx_rejects_broken_input() -> dict:
+    """坏输入必须明确报错，不能静默产出空结果。"""
+    build()
+    ws = workspace()
+    try:
+        db = _new_db(ws)
+        # 一个合法 zip 但不是 xlsx（缺 xl/ 部件）
+        bogus = ws / "bogus.xlsx"
+        import zipfile
+        with zipfile.ZipFile(bogus, "w") as z:
+            z.writestr("hello.txt", "not a workbook")
+        rc1, p1, e1 = call("--db", db, "triage-csv", "--file", str(bogus))
+
+        # 完全不是 zip
+        notzip = ws / "notzip.xlsx"
+        notzip.write_bytes(b"this is plain text")
+        rc2, p2, e2 = call("--db", db, "triage-csv", "--file", str(notzip))
+
+        # 真实但含非法行的 xlsx：1 合法 + 2 非法
+        bad = HARNESS / "fixtures" / "import-bad.xlsx"
+        rc4, p4, _ = call("--db", db, "triage-csv", "--file", str(bad))
+
+        # 空表（只有表头）
+        empty = ws / "empty.xlsx"
+        with zipfile.ZipFile(empty, "w") as z:
+            z.writestr(
+                "[Content_Types].xml",
+                '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>',
+            )
+        rc3, p3, e3 = call("--db", db, "triage-csv", "--file", str(empty))
+
+        return {
+            "precondition_db_created": True,
+            "zip_without_content_is_rejected": rc1 != 0,
+            "plain_text_is_rejected": rc2 != 0,
+            "empty_package_is_rejected": rc3 != 0,
+            "no_silent_success": not (rc1 == 0 or rc2 == 0 or rc3 == 0),
+            "bad_rows_triage_valid": p4.get("valid"),
+            "bad_rows_triage_errors": p4.get("errors"),
+        }
+    finally:
+        shutil.rmtree(ws, ignore_errors=True)
+
+
+def xlsx_corrupted_stream_is_rejected() -> dict:
+    """把 xlsx 里某个部件的压缩数据改坏 1 字节 → 必须报错，不能读出垃圾。"""
+    build()
+    ws = workspace()
+    try:
+        db = _new_db(ws)
+        src = HARNESS / "fixtures" / "import-sample.xlsx"
+        raw = bytearray(src.read_bytes())
+        # 找 sheet1.xml 的名字，然后改它后面的压缩数据第一个字节
+        needle = b"xl/worksheets/sheet1.xml"
+        at = raw.find(needle)
+        corrupt_at = at + len(needle) + 5  # 跳过头尾几个固定字段
+        raw[corrupt_at] ^= 0xFF
+        bad = ws / "corrupt.xlsx"
+        bad.write_bytes(bytes(raw))
+
+        rc, payload, err = call("--db", db, "triage-csv", "--file", str(bad))
+        # 未损坏的原件必须仍然能读（反恒真前置臂之二）
+        rc_ok, payload_ok, _ = call("--db", db, "triage-csv", "--file", str(src))
+
+        return {
+            "precondition_original_readable": rc_ok == 0 and payload_ok.get("valid") == 3,
+            "corrupted_is_rejected": rc != 0,
+            "corrupted_yields_no_rows": payload.get("valid") is None,
+        }
+    finally:
+        shutil.rmtree(ws, ignore_errors=True)

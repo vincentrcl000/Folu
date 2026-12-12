@@ -6,37 +6,46 @@
 //! * 未确认的 `clear_all_data` 不执行任何 SQL；
 //! * 库文件落在用户数据目录，不在 tmp。
 //!
-//! **加密实现是临时方案**：本机网络封闭，`aes-gcm` 不可得。这里用
-//! SHA-256 派生的密钥流 + HMAC-SHA256 认证（encrypt-then-MAC）。
-//! 它能满足「离线可跑 + 篡改必被拒」，但**不是受审的加密库**；
-//! 集成期必须替换为 AES-256-GCM（见 detailed.md 偏差登记）。
+//! **加密用受审库**：口令派生 AES-256-GCM 的密钥走 Argon2id（内存硬 KDF），
+//! 认证加密本身由 `aes-gcm` 提供。GCM 同时给出机密性与完整性，因此
+//! 「改 1 字节」与「口令错」都在认证标签上失败 —— 两者无法区分，这是
+//! 认证加密的固有性质，错误信息里要如实说明，不要让用户以为是文件坏了。
 
-use crate::sha256::{hmac_sha256, sha256};
 use crate::store::migrate::all_counts;
 use crate::store::schema::{SCHEMA_VERSION, TABLES};
-use crate::store::sqlite::{Db, DbError, Value};
+use crate::store::sqlite::{Db, DbError};
 use std::path::{Path, PathBuf};
 
-const MAGIC: &[u8; 8] = b"FOLUBK01";
-const CONTAINER_VERSION: u32 = 1;
+use aes_gcm::aead::{Aead, KeyInit};
+use aes_gcm::{Aes256Gcm, Key, Nonce};
+use argon2::{Algorithm, Argon2, Params, Version};
+
+const MAGIC: &[u8; 8] = b"FOLUBK02";
+const CONTAINER_VERSION: u32 = 2;
 const SALT_LEN: usize = 16;
-const NONCE_LEN: usize = 16;
-const TAG_LEN: usize = 32;
-const KDF_ROUNDS: usize = 10_000;
+const NONCE_LEN: usize = 12;
+/// GCM 认证标签长度（16 字节）。
+const TAG_LEN: usize = 16;
+/// Argon2id 参数：64 MiB / 3 轮 / 1 线程。桌面单机在 0.2 s 量级。
+const ARGON_MEM_KIB: u32 = 64 * 1024;
+const ARGON_ITERS: u32 = 3;
+const ARGON_LANES: u32 = 1;
 
 #[derive(Debug)]
 pub enum BackupError {
     Io(std::io::Error),
     Db(DbError),
-    /// 魔术数或容器版本不认识：不是本项目的备份文件。
+    /// 魔术数或容器版本不认识：不是本项目的备份文件（或来自旧格式）。
     Incompatible(String),
-    /// 认证标签不匹配：文件被改过，或口令错误。
+    /// 认证失败：文件被改过，或口令错误。
     Tampered,
     /// 备份来自更高的 schema 版本，拒绝还原而不是静默丢字段。
     FromNewerSchema { backup: i32, current: i32 },
     PassphraseRequired,
     /// 未二次确认。
     ConfirmationRequired,
+    /// KDF 参数在旧备份里越界（防解压炸弹式的资源滥用）。
+    KdfParams(String),
 }
 
 impl std::fmt::Display for BackupError {
@@ -47,7 +56,7 @@ impl std::fmt::Display for BackupError {
             BackupError::Incompatible(why) => write!(f, "备份格式不兼容：{why}"),
             BackupError::Tampered => write!(
                 f,
-                "备份文件校验失败：文件被改动过，或口令不正确（两者无法区分，这是认证加密的固有性质）"
+                "备份校验失败：文件被改动过，或口令不正确（认证加密下两者无法区分，这是设计使然）"
             ),
             BackupError::FromNewerSchema { backup, current } => write!(
                 f,
@@ -55,6 +64,7 @@ impl std::fmt::Display for BackupError {
             ),
             BackupError::PassphraseRequired => write!(f, "备份口令不能为空"),
             BackupError::ConfirmationRequired => write!(f, "清空全部数据需要二次确认"),
+            BackupError::KdfParams(why) => write!(f, "备份里的 KDF 参数不可接受：{why}"),
         }
     }
 }
@@ -77,58 +87,34 @@ pub struct BackupMeta {
     pub schema_version: i32,
     pub app_version: String,
     pub created_at: String,
-    /// 明文字节的 sha256 十六进制 —— 解密后再校一次。
-    pub checksum: String,
 }
 
-/// 迭代哈希派生的密钥。**不是正式 KDF**（无内存硬度），只作离线临时方案。
-fn derive_key(passphrase: &str, salt: &[u8]) -> [u8; 32] {
-    let mut acc = sha256(&[passphrase.as_bytes(), salt].concat());
-    for _ in 1..KDF_ROUNDS {
-        acc = sha256(&[&acc[..], salt, passphrase.as_bytes()].concat());
-    }
-    acc
+/// 32 字节密钥 → `Key`。长度在类型上固定，`try_from` 不会失败 ——
+/// 用 expect 把这条前提写在一处，而不是在每个调用点 unwrap。
+fn key_from(bytes: &[u8; 32]) -> Key<Aes256Gcm> {
+    Key::<Aes256Gcm>::try_from(&bytes[..]).expect("AES-256 密钥长度固定为 32 字节")
 }
 
-fn keystream_xor(key: &[u8; 32], nonce: &[u8], data: &mut [u8]) {
-    let mut counter: u32 = 0;
-    let mut off = 0;
-    while off < data.len() {
-        let block = sha256(&[&key[..], nonce, &counter.to_be_bytes()].concat());
-        let n = block.len().min(data.len() - off);
-        for i in 0..n {
-            data[off + i] ^= block[i];
-        }
-        off += n;
-        counter = counter.wrapping_add(1);
-    }
+/// 用 Argon2id 从口令派生 32 字节密钥。
+///
+/// 参数来自常量而非备份文件：**旧备份也要用当前参数解**，
+/// 所以盐与参数都必须自己存，盐存文件里、参数固定在这里。
+fn derive_key(passphrase: &str, salt: &[u8]) -> Result<[u8; 32], BackupError> {
+    let params = Params::new(ARGON_MEM_KIB, ARGON_ITERS, ARGON_LANES, Some(32))
+        .map_err(|e| BackupError::KdfParams(e.to_string()))?;
+    let argon = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
+    let mut out = [0u8; 32];
+    argon
+        .hash_password_into(passphrase.as_bytes(), salt, &mut out)
+        .map_err(|e| BackupError::KdfParams(e.to_string()))?;
+    Ok(out)
 }
 
-fn hex(b: &[u8]) -> String {
-    b.iter().map(|x| format!("{:02x}", x)).collect()
-}
-
-fn unhex(s: &str) -> Option<Vec<u8>> {
-    if s.len() % 2 != 0 {
-        return None;
-    }
-    (0..s.len() / 2)
-        .map(|i| u8::from_str_radix(&s[i * 2..i * 2 + 2], 16).ok())
-        .collect()
-}
-
-fn put_u32(v: u32) -> [u8; 4] {
-    v.to_le_bytes()
-}
-fn get_u32(b: &[u8]) -> u32 {
-    u32::from_le_bytes([b[0], b[1], b[2], b[3]])
-}
-
-/// 把 meta 序列化成极简的行式文本（不引入 serde）。
+/// 极简键值序列化（不引入 serde；格式要能被人工读懂以便排障）。
 fn meta_to_bytes(m: &BackupMeta) -> Vec<u8> {
     format!(
-        "schema_version={}\napp_version={}\ncreated_at={}\nchecksum={}\n",
-        m.schema_version, m.app_version, m.created_at, m.checksum
+        "schema_version={}\napp_version={}\ncreated_at={}\n",
+        m.schema_version, m.app_version, m.created_at
     )
     .into_bytes()
 }
@@ -139,7 +125,6 @@ fn meta_from_bytes(b: &[u8]) -> Option<BackupMeta> {
         schema_version: 0,
         app_version: String::new(),
         created_at: String::new(),
-        checksum: String::new(),
     };
     for line in text.lines() {
         let (k, v) = line.split_once('=')?;
@@ -147,11 +132,17 @@ fn meta_from_bytes(b: &[u8]) -> Option<BackupMeta> {
             "schema_version" => m.schema_version = v.parse().ok()?,
             "app_version" => m.app_version = v.to_string(),
             "created_at" => m.created_at = v.to_string(),
-            "checksum" => m.checksum = v.to_string(),
             _ => {}
         }
     }
     Some(m)
+}
+
+fn put_u32(v: u32) -> [u8; 4] {
+    v.to_le_bytes()
+}
+fn get_u32(b: &[u8]) -> u32 {
+    u32::from_le_bytes([b[0], b[1], b[2], b[3]])
 }
 
 /// 生成备份。返回写入的元信息。
@@ -175,28 +166,34 @@ pub fn create_backup(
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs().to_string())
             .unwrap_or_else(|_| "0".into()),
-        checksum: hex(&sha256(&plain)),
     };
 
-    let salt = random_bytes(SALT_LEN);
-    let nonce = random_bytes(NONCE_LEN);
-    let key = derive_key(passphrase, &salt);
+    // 盐与 nonce 来自 OS 随机源。nonce 必须每次加密都不同 ——
+    // GCM 下 nonce 重用会直接泄露明文异或值，这是该模式唯一的致命误用。
+    let mut salt = [0u8; SALT_LEN];
+    getrandom::fill(&mut salt).map_err(|e| BackupError::Incompatible(format!("随机源不可用：{e}")))?;
+    let mut nonce_bytes = [0u8; NONCE_LEN];
+    getrandom::fill(&mut nonce_bytes)
+        .map_err(|e| BackupError::Incompatible(format!("随机源不可用：{e}")))?;
 
-    let mut ct = plain.clone();
-    keystream_xor(&key, &nonce, &mut ct);
+    let key_bytes = derive_key(passphrase, &salt)?;
+    let cipher = Aes256Gcm::new(&key_from(&key_bytes));
+    // NonceSize 由 Aes256Gcm 决定（U12）；长度在类型上固定，try_from 不会失败。
+    let nonce = Nonce::try_from(&nonce_bytes[..]).expect("GCM nonce 长度固定为 12 字节");
 
     let meta_bytes = meta_to_bytes(&meta);
+    let ct = cipher
+        .encrypt(&nonce, plain.as_slice())
+        .map_err(|_| BackupError::Incompatible("加密失败".into()))?;
+
     let mut body = Vec::new();
     body.extend_from_slice(MAGIC);
     body.extend_from_slice(&put_u32(CONTAINER_VERSION));
     body.extend_from_slice(&put_u32(meta_bytes.len() as u32));
     body.extend_from_slice(&salt);
-    body.extend_from_slice(&nonce);
+    body.extend_from_slice(&nonce_bytes);
     body.extend_from_slice(&meta_bytes);
-    body.extend_from_slice(&ct);
-
-    let tag = hmac_sha256(&key, &body);
-    body.extend_from_slice(&tag);
+    body.extend_from_slice(&ct); // ct 尾部的 16 字节就是 GCM 认证标签
 
     let tmp = out.with_extension("tmp");
     std::fs::write(&tmp, &body)?;
@@ -204,7 +201,7 @@ pub fn create_backup(
     Ok(meta)
 }
 
-/// 还原。任何一处被改动都会在认证标签上失败。
+/// 还原。任何一处被改动都会在 GCM 认证上失败。
 pub fn restore_backup(
     db_path: &Path,
     src: &Path,
@@ -214,11 +211,14 @@ pub fn restore_backup(
         return Err(BackupError::PassphraseRequired);
     }
     let blob = std::fs::read(src)?;
-    if blob.len() < MAGIC.len() + 4 + 4 + SALT_LEN + NONCE_LEN + TAG_LEN {
+    let head = MAGIC.len() + 4 + 4 + SALT_LEN + NONCE_LEN + TAG_LEN;
+    if blob.len() < head {
         return Err(BackupError::Incompatible("文件太短".into()));
     }
     if &blob[..MAGIC.len()] != MAGIC {
-        return Err(BackupError::Incompatible("魔术数不匹配，不是本程序的备份".into()));
+        return Err(BackupError::Incompatible(
+            "魔术数不匹配：不是本程序的备份，或来自旧的临时格式".into(),
+        ));
     }
     let mut p = MAGIC.len();
     let ver = get_u32(&blob[p..p + 4]);
@@ -230,21 +230,22 @@ pub fn restore_backup(
     p += 4;
     let salt = &blob[p..p + SALT_LEN];
     p += SALT_LEN;
-    let nonce = &blob[p..p + NONCE_LEN];
+    let nonce_bytes = &blob[p..p + NONCE_LEN];
     p += NONCE_LEN;
     if blob.len() < p + meta_len + TAG_LEN {
         return Err(BackupError::Incompatible("元信息长度越界".into()));
     }
     let meta_bytes = &blob[p..p + meta_len];
     p += meta_len;
-    let ct = &blob[p..blob.len() - TAG_LEN];
-    let tag = &blob[blob.len() - TAG_LEN..];
+    let ct = &blob[p..];
 
-    let key = derive_key(passphrase, salt);
-    let body = &blob[..blob.len() - TAG_LEN];
-    if hmac_sha256(&key, body) != tag {
-        return Err(BackupError::Tampered);
-    }
+    let key_bytes = derive_key(passphrase, salt)?;
+    let cipher = Aes256Gcm::new(&key_from(&key_bytes));
+    let nonce = Nonce::try_from(&nonce_bytes[..]).expect("GCM nonce 长度固定为 12 字节");
+
+    let plain = cipher
+        .decrypt(&nonce, ct)
+        .map_err(|_| BackupError::Tampered)?;
 
     let meta = meta_from_bytes(meta_bytes)
         .ok_or_else(|| BackupError::Incompatible("元信息无法解析".into()))?;
@@ -253,12 +254,6 @@ pub fn restore_backup(
             backup: meta.schema_version,
             current: SCHEMA_VERSION,
         });
-    }
-
-    let mut plain = ct.to_vec();
-    keystream_xor(&key, nonce, &mut plain);
-    if hex(&sha256(&plain)) != meta.checksum {
-        return Err(BackupError::Tampered);
     }
 
     let tmp = db_path.with_extension("restore.tmp");
@@ -274,7 +269,6 @@ pub fn clear_all_data(db: &Db, confirmed: bool) -> Result<(), BackupError> {
     }
     db.exec_batch("SAVEPOINT tx_clear;")?;
     let res = (|| -> Result<(), BackupError> {
-        // 反序删除，避免外键顺序问题；PRAGMA defer_foreign_keys 不能跨语句，直接按依赖倒序。
         for t in [
             "record",
             "task_reschedule",
@@ -295,7 +289,7 @@ pub fn clear_all_data(db: &Db, confirmed: bool) -> Result<(), BackupError> {
             Ok(())
         }
         Err(e) => {
-            let _ = db.exec_batch("ROLLBACK;");
+            let _ = db.exec_batch("ROLLBACK TO tx_clear;");
             Err(e)
         }
     }
@@ -329,34 +323,4 @@ pub fn table_counts(db: &Db) -> Result<Vec<(String, i64)>, BackupError> {
 /// 表名列表（`TABLES` 的只读副本，避免调用方 import schema）。
 pub fn tables() -> &'static [&'static str] {
     &TABLES
-}
-
-fn random_bytes(n: usize) -> Vec<u8> {
-    // 不是密码学随机：这里的盐/nonce 只需要唯一，不需要不可预测性（密钥来自口令）。
-    use std::sync::atomic::{AtomicU64, Ordering};
-    static C: AtomicU64 = AtomicU64::new(0);
-    let mut seed = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_nanos() as u64)
-        .unwrap_or(1)
-        ^ C.fetch_add(1, Ordering::Relaxed).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-    let mut out = Vec::with_capacity(n);
-    while out.len() < n {
-        seed ^= seed << 13;
-        seed ^= seed >> 7;
-        seed ^= seed << 17;
-        out.extend_from_slice(&seed.to_le_bytes());
-    }
-    out.truncate(n);
-    out
-}
-
-#[allow(dead_code)]
-fn _unused_hex(v: &str) -> Option<Vec<u8>> {
-    unhex(v)
-}
-
-#[allow(dead_code)]
-fn _unused_value() -> Value {
-    Value::Null
 }

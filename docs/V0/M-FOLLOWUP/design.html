@@ -47,9 +47,8 @@
 <section data-block-id="delta">
   <h2>本次改动</h2>
   <ul>
-    <li><code>[新增]</code> <code>src/views/TaskListView.vue</code>：今日待办与逾期待办的清单视图，两集合不相交。</li>
-    <li><code>[新增]</code> <code>src/views/RecordForm.vue</code>：回访登记表单，含接通状态、症状、依从性、是否需复诊、结论。</li>
-    <li><code>[新增]</code> <code>src/views/PatientTimeline.vue</code>：病人就诊与回访的按时间排列。</li>
+    <li><code>[新增]</code> <code>src/views/TaskListView.vue</code>：今日待办与逾期待办的清单视图，两集合不相交；登记表单内联在同一视图里（它的入参就是被选中的任务卡，单独成组件只会多一层透传）。</li>
+    <li><code>[新增]</code> <code>src/views/PatientTimeline.vue</code>：病人按就诊链分组的病史流（FR-012）。</li>
     <li><code>[新增]</code> <code>src-tauri/src/domain/followup.rs</code>：登记保存的单事务编排（写 record → 原任务完成 → 生成后继任务）。</li>
     <li><code>[新增]</code> <code>src-tauri/src/domain/reminder.rs</code>：启动与跨天时的角标重算，只读任务、只写提醒状态。</li>
     <li><code>[新增]</code> <code>src-tauri/src/commands/followup.rs</code>：清单查询、登记保存、稍后／静音的用例入口。</li>

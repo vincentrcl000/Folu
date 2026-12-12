@@ -308,7 +308,7 @@ fn inv_report_02_3_pending_export_is_separate_and_pending_only() {
     let dir = std::env::temp_dir().join(format!("folu_exp_{}", Uuid::new_v4()));
     std::fs::create_dir_all(&dir).unwrap();
     let out = dir.join("p.csv");
-    let n = export_pending(&db, &Filter::default(), d(2026, 2, 20), &out).unwrap();
+    let n = export_pending(&db, &Filter::default(), d(2026, 2, 20), &out, Format::Csv).unwrap();
     let rows = parse_csv(&std::fs::read_to_string(&out).unwrap());
     assert_eq!(rows[0], PENDING_COLUMNS.iter().map(|s| s.to_string()).collect::<Vec<_>>());
     assert_eq!(n + 2, 4, "待访清单只含剩余 pending");

@@ -1,0 +1,176 @@
+/**
+ * 与 Rust 侧的 IPC 契约。
+ *
+ * 类型逐一对应 `src-tauri/src/commands.rs` 的 DTO。改契约必须两边同时改 ——
+ * 这也是为什么这里不用 `any`：字段名写错时 `vue-tsc` 会拦下来。
+ */
+import { invoke } from "@tauri-apps/api/core";
+
+export interface TaskCard {
+  uuid: string;
+  patient_uuid: string;
+  patient_name: string;
+  phone: string | null;
+  visit_date: string;
+  due_date: string;
+  days_overdue: number;
+  template_name: string;
+  node_seq: number;
+  task_kind: "symptom" | "recheck" | "revisit";
+  status: string;
+}
+
+export interface TaskList {
+  today: TaskCard[];
+  overdue: TaskCard[];
+  upcoming: TaskCard[];
+  disjoint: boolean;
+}
+
+export interface RowError {
+  line: number;
+  column: string | null;
+  raw_value: string;
+  reason: string;
+}
+
+export interface ImportPreview {
+  total: number;
+  valid: number;
+  errors: number;
+  conflicts: number;
+  pending: number;
+  error_lines: RowError[];
+  conflict_lines: number[];
+}
+
+export interface ImportResult {
+  total: number;
+  written: number;
+  errors: number;
+  conflicts: number;
+  pending: number;
+  receipt_csv: string;
+}
+
+export interface MonthStats {
+  due: number;
+  visited: number;
+  not_visited: number;
+  lost: number;
+  connect_rate: number;
+  by_connect: [string, number][];
+  by_template: [string, number][];
+  caliber: string;
+}
+
+export interface Counts {
+  patient: number;
+  visit: number;
+  template: number;
+  template_node: number;
+  task: number;
+  record: number;
+  task_reschedule: number;
+  local_reminder_state: number;
+}
+
+export interface SaveResult {
+  record_uuid: string;
+  next_due: string | null;
+  branch: "next" | "redial" | "end";
+  explain: string;
+}
+
+export interface BackupInfo {
+  path: string;
+  schema_version: number;
+  created_at: string;
+}
+
+export interface TimelineEntry {
+  at: string;
+  kind: "visit" | "task" | "record";
+  visit_uuid: string;
+  chain_label: string;
+  summary: string;
+  task_uuid: string | null;
+  status: string | null;
+  voided: boolean;
+}
+
+export interface Timeline {
+  patient_uuid: string;
+  patient_name: string;
+  entries: TimelineEntry[];
+  chains: number;
+}
+
+export interface RegisterPayload {
+  taskUuid: string;
+  contactDate: string;
+  status: "connected" | "unreachable" | "wrong_number" | "refused";
+  channel: "phone" | "sms" | "wechat" | "visit";
+  symptom: string | null;
+  adherence: string | null;
+  needRevisit: boolean | null;
+  conclusion: string | null;
+  endAfterVisit: boolean;
+  baseMode: "plan" | "actual";
+}
+
+export const api = {
+  listTasks: (horizonDays = 7) =>
+    invoke<TaskList>("list_tasks", { horizonDays }),
+
+  counts: () => invoke<Counts>("get_counts"),
+
+  templates: () => invoke<[string, string][]>("get_templates"),
+
+  register: (payload: RegisterPayload) => invoke<SaveResult>("register", { payload }),
+
+  importPreview: (path: string) => invoke<ImportPreview>("import_preview", { path }),
+
+  importCommit: (path: string, policy: string) =>
+    invoke<ImportResult>("import_commit", { path, policy }),
+
+  monthSummary: (month: string) => invoke<MonthStats>("month_summary", { month }),
+
+  search: (q: { name?: string; phone?: string; diagnosis?: string; status?: string }) =>
+    invoke<[string, string, string | null][]>("search", q),
+
+  exportTo: (out: string, pending: boolean, format: "xlsx" | "csv") =>
+    invoke<number>("export_to", { out, pending, format }),
+
+  createBackup: (out: string, passphrase: string) =>
+    invoke<BackupInfo>("create_backup", { out, passphrase }),
+
+  restoreBackup: (from: string, passphrase: string) =>
+    invoke<number>("restore_backup", { from, passphrase }),
+
+  clearData: (confirmed: boolean) => invoke<void>("clear_data", { confirmed }),
+
+  dataLocation: () => invoke<string>("data_location"),
+
+  timeline: (patientUuid: string) =>
+    invoke<Timeline>("patient_timeline", { patientUuid }),
+};
+
+/** Tauri 的错误是 `[code] 说明` 形式；把它拆成可读的两段。 */
+export function parseError(e: unknown): { code: string; message: string } {
+  const raw = typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+  const m = raw.match(/^\[([^\]]+)\]\s*(.*)$/s);
+  return m ? { code: m[1], message: m[2] } : { code: "", message: raw };
+}
+
+/** 本地日期 YYYY-MM-DD（不用 toISOString：那会按 UTC 截断，跨零点会错一天）。 */
+export function todayIso(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export function monthIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-15`;
+}

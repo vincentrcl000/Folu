@@ -90,7 +90,8 @@ impl std::fmt::Display for MapError {
 
 impl std::error::Error for MapError {}
 
-fn normalise_header(h: &str) -> String {
+/// 表头归一化：去空格、下划线、全角，转小写。reader 识别表头行时也要用同一套。
+pub fn normalise_header(h: &str) -> String {
     norm_text(h).to_lowercase().replace([' ', '_'], "")
 }
 
