@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { save } from "@tauri-apps/plugin-dialog";
 import { api, parseError } from "../api";
 import PatientTimeline from "./PatientTimeline.vue";
+import Modal from "../components/Modal.vue";
 
 const form = ref({ name: "", phone: "", diagnosis: "", status: "" });
 const rows = ref<[string, string, string | null][]>([]);
@@ -10,7 +11,7 @@ const total = ref(0);
 /** 1 基页码。 */
 const page = ref(1);
 const pageSize = ref(20);
-/** 当前选中的病人：点一行即展开他的完整病史（FR-012）。 */
+/** 病史弹窗的病人 uuid；null = 关闭（FR-012：病史一律独立弹窗）。 */
 const selected = ref<string | null>(null);
 const busy = ref(false);
 const error = ref("");
@@ -212,15 +213,12 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
               v-for="[uuid, name, phone] in rows"
               :key="uuid"
               style="cursor: pointer"
-              :class="{ 'is-overdue': selected === uuid }"
-              @click="selected = selected === uuid ? null : uuid"
+              @click="selected = uuid"
             >
               <td class="cell-name">{{ name }}</td>
               <td class="num cell-muted">{{ phone ?? "—" }}</td>
               <td style="width: 88px">
-                <span class="btn btn--ghost">
-                  {{ selected === uuid ? "收起" : "病史 →" }}
-                </span>
+                <span class="btn btn--ghost">病史 →</span>
               </td>
             </tr>
           </tbody>
@@ -268,8 +266,9 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
       </div>
     </section>
 
-    <section v-if="selected" class="section reveal">
-      <PatientTimeline :patient-uuid="selected" />
-    </section>
+    <!-- 病史：独立弹窗（与待回访列表同一个弹窗组件） -->
+    <Modal :open="selected !== null" title="病史" wide @close="selected = null">
+      <PatientTimeline v-if="selected" :patient-uuid="selected" />
+    </Modal>
   </div>
 </template>
