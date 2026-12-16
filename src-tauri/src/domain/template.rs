@@ -12,6 +12,7 @@ pub const MAX_OFFSET_DAYS: i32 = 3650;
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 pub enum Interval {
     Days(i32),
+    Weeks(i32),
     Months(i32),
     Years(i32),
 }
@@ -36,10 +37,11 @@ impl std::fmt::Display for IntervalError {
 impl std::error::Error for IntervalError {}
 
 impl Interval {
-    /// 固定系数折算。月 = 30 天，年 = 365 天。
+    /// 固定系数折算。周 = 7 天，月 = 30 天，年 = 365 天。
     pub fn to_days(self) -> Result<i32, IntervalError> {
         let days = match self {
             Interval::Days(n) => n,
+            Interval::Weeks(w) => w.saturating_mul(7),
             Interval::Months(m) => m.saturating_mul(30),
             Interval::Years(y) => y.saturating_mul(365),
         };
@@ -58,6 +60,8 @@ impl Interval {
             format!("{days} 天（按 {} 年、每年 365 天折算）", days / 365)
         } else if days % 30 == 0 && days > 0 {
             format!("{days} 天（按 {} 个月、每月 30 天折算）", days / 30)
+        } else if days % 7 == 0 && days > 7 {
+            format!("{days} 天（按 {} 周、每周 7 天折算）", days / 7)
         } else {
             format!("{days} 天")
         }

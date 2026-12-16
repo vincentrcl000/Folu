@@ -52,6 +52,8 @@ pub struct TaskListDto {
     pub today: Vec<TaskCardDto>,
     pub overdue: Vec<TaskCardDto>,
     pub upcoming: Vec<TaskCardDto>,
+    /// 回访队列：全部 pending 按 due_date 升序（含 7 天以外的未来任务）。
+    pub queue: Vec<TaskCardDto>,
     /// 三桶是否两两不相交（INV-4 的运行时自检，界面可据此显示健康标记）。
     pub disjoint: bool,
 }
@@ -186,6 +188,7 @@ pub fn task_list(db: &Db, today: Date, horizon_days: u32) -> UcResult<TaskListDt
         today: l.today.iter().map(|t| to_card(t, today)).collect(),
         overdue: l.overdue.iter().map(|t| to_card(t, today)).collect(),
         upcoming: l.upcoming.iter().map(|t| to_card(t, today)).collect(),
+        queue: l.queue.iter().map(|t| to_card(t, today)).collect(),
         disjoint: l.is_disjoint(),
     })
 }
@@ -394,6 +397,8 @@ pub struct RegisterInput {
     pub adherence: Option<String>,
     pub need_revisit: Option<bool>,
     pub feedback: Option<String>,
+    /// 下次回访时间（YYYY-MM-DD）。两种填法（日历 / 数字+单位）在界面层归一到这个日期。
+    pub next_visit: Option<String>,
     pub end_after_visit: bool,
     pub base_mode: String,
 }
@@ -421,6 +426,16 @@ pub fn register_followup(db: &Db, input: &RegisterInput, today: Date) -> UcResul
         _ => BaseMode::Actual,
     };
 
+    let next_visit = match input
+        .next_visit
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        Some(s) => Some(parse_date(s, "下次回访时间")?),
+        None => None,
+    };
+
     let draft = RecordDraft {
         task_uuid: task,
         contact_date: contact,
@@ -430,6 +445,7 @@ pub fn register_followup(db: &Db, input: &RegisterInput, today: Date) -> UcResul
         adherence: input.adherence.clone(),
         need_revisit: input.need_revisit,
         feedback: input.feedback.clone(),
+        next_visit,
     };
     validate(&draft, today).map_err(|e| UseCaseError::new("invalid_draft", e.to_string()))?;
 
@@ -468,9 +484,10 @@ pub fn register_followup(db: &Db, input: &RegisterInput, today: Date) -> UcResul
         origin: None,
     };
 
-    let info = if next_already_exists {
+    // 下一节点已预生成的那条 pending 任务：(uuid, due_date, offset_days)
+    let existing_next: Option<(Uuid, Date, i32)> = if next_already_exists {
         db.query_one(
-            "SELECT due_date FROM task WHERE visit_uuid = ? AND template_uuid = ? \
+            "SELECT uuid, due_date, offset_days FROM task WHERE visit_uuid = ? AND template_uuid = ? \
              AND node_seq = ? AND status = 'pending' AND deleted_at IS NULL LIMIT 1",
             &[
                 Value::Text(view.visit_uuid.to_string()),
@@ -480,10 +497,33 @@ pub fn register_followup(db: &Db, input: &RegisterInput, today: Date) -> UcResul
         )
         .ok()
         .flatten()
-        .and_then(|r| r[0].as_text().map(|s| s.to_string()))
-        .map(|d| crate::domain::followup::NextInfo {
-            due_date: Date::parse(&d).unwrap_or(view.due_date),
-            explain: format!("下一节点任务已在生成时建好（{d}），本次只关掉当前任务"),
+        .and_then(|r| {
+            let uuid = r[0].as_text().and_then(Uuid::parse)?;
+            let due = r[1].as_text().and_then(|s| Date::parse(s).ok())?;
+            let off = r[2].as_int().unwrap_or(0) as i32;
+            Some((uuid, due, off))
+        })
+    } else {
+        None
+    };
+
+    // 医生显式填的「下次回访时间」只在「接通且不结束随访」时生效。
+    let manual_next = if status.is_connected() && !input.end_after_visit {
+        next_visit
+    } else {
+        None
+    };
+
+    let info = if let Some(due) = manual_next {
+        Some(crate::domain::followup::NextInfo {
+            due_date: due,
+            explain: format!("医生指定下次回访：{due}"),
+            branch: crate::domain::followup::Branch::Next,
+        })
+    } else if let Some((_, due, _)) = existing_next {
+        Some(crate::domain::followup::NextInfo {
+            due_date: due,
+            explain: format!("下一节点任务已在生成时建好（{due}），本次只关掉当前任务"),
             branch: crate::domain::followup::Branch::Next,
         })
     } else {
@@ -501,13 +541,20 @@ pub fn register_followup(db: &Db, input: &RegisterInput, today: Date) -> UcResul
         )
     };
 
-    let next_task: Option<NewTask> = if next_already_exists {
+    let next_task: Option<NewTask> = if existing_next.is_some() {
         None
     } else {
         info.as_ref().map(|i| {
-            let offset = match i.branch {
-                crate::domain::followup::Branch::Redial => 1,
-                _ => next_node.as_ref().map(|n| n.offset_days).unwrap_or(1),
+            // 显式下次回访时间：offset 重算为「该日期 − 本次回访日」，保住 base + offset = due。
+            let manual = manual_next.is_some()
+                && i.branch == crate::domain::followup::Branch::Next;
+            let offset = if manual {
+                i.due_date.days_since(contact) as i32
+            } else {
+                match i.branch {
+                    crate::domain::followup::Branch::Redial => 1,
+                    _ => next_node.as_ref().map(|n| n.offset_days).unwrap_or(1),
+                }
             };
             NewTask {
                 visit_uuid: view.visit_uuid,
@@ -516,18 +563,37 @@ pub fn register_followup(db: &Db, input: &RegisterInput, today: Date) -> UcResul
                 node_seq: next_node.as_ref().map(|n| n.seq).unwrap_or(view.node_seq + 1),
                 offset_days: offset,
                 base_date: i.due_date.add_days(-(offset as i64)),
-                base_mode,
+                base_mode: if manual { BaseMode::Actual } else { base_mode },
                 due_date: i.due_date,
                 task_kind: next_node
                     .as_ref()
                     .map(|n| n.task_kind.clone())
                     .unwrap_or(TaskKind::Symptom),
-                origin: Some(match i.branch {
-                    crate::domain::followup::Branch::Redial => "redial".into(),
-                    _ => "next".into(),
+                origin: Some(if manual {
+                    "manual-next".into()
+                } else {
+                    match i.branch {
+                        crate::domain::followup::Branch::Redial => "redial".into(),
+                        _ => "next".into(),
+                    }
                 }),
             }
         })
+    };
+
+    // 下一任务的动作：已预生成 + 显式下次回访 → 改期它；已预生成无显式 → 只关当前；
+    // 否则按 next_task 新建。
+    let action = match (&existing_next, manual_next) {
+        (Some((uuid, _, _)), Some(due)) => crate::store::record::NextAction::Reschedule {
+            task_uuid: *uuid,
+            new_due: due,
+            reason: "医生指定下次回访",
+        },
+        (Some(_), None) => crate::store::record::NextAction::None,
+        (None, _) => match &next_task {
+            Some(t) => crate::store::record::NextAction::Create(t),
+            None => crate::store::record::NextAction::None,
+        },
     };
 
     let req = RegisterRequest {
@@ -541,8 +607,13 @@ pub fn register_followup(db: &Db, input: &RegisterInput, today: Date) -> UcResul
         feedback: if status.is_connected() { input.feedback.clone() } else { None },
     };
 
-    let out = crate::store::record::register_followup(db, &req, next_task.as_ref())
-        .map_err(|e| UseCaseError::new("register", e.to_string()))?;
+    let out = crate::store::record::register_followup_action(
+        db,
+        &req,
+        action,
+        crate::store::record::FAULT_NONE,
+    )
+    .map_err(|e| UseCaseError::new("register", e.to_string()))?;
 
     Ok(SaveResultDto {
         record_uuid: out.record_uuid.to_string(),

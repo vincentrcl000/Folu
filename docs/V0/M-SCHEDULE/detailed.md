@@ -50,6 +50,7 @@ pub struct TemplateNode {
 /// 医生在界面上填的东西：可以是「3 个月」，也可以是「90 天」。
 pub enum Interval {
     Days(i32),
+    Weeks(i32),
     Months(i32),
     Years(i32),
 }
@@ -75,13 +76,14 @@ pub fn nodes_of(template: &Template) -> Vec<TemplateNode>;   // 按 seq 升序
 | 输入 | offset_days | 回显 |
 |:--|:--|:--|
 | `Days(n)` | `n` | `n 天` |
+| `Weeks(w)` | `w * 7` | `w 周（= w×7 天）` |
 | `Months(m)` | `m * 30` | `m 个月（按 90 天/3 个月折算，实为 m×30 天）` |
 | `Years(y)` | `y * 365` | `y 年（按 y×365 天折算）` |
 
 **算法步 — `to_days`**
 
 1. `Days(n)`：`n < 0` → `ScheduleError::NegativeInterval`；否则返回 `n`。
-2. `Months(m)` / `Years(y)`：先校验 `m >= 0` / `y >= 0`，再乘固定系数。
+2. `Weeks(w)` / `Months(m)` / `Years(y)`：先校验 `>= 0`，再乘固定系数（7 / 30 / 365）。
 3. 结果超过 `MAX_OFFSET_DAYS = 3650`（10 年）→ `ScheduleError::IntervalTooLarge`。
 
 **为什么固定系数而不按日历月**：月长不等，`1 月 31 日 + 1 个月` 有二义。固定折算把二义
@@ -90,6 +92,8 @@ pub fn nodes_of(template: &Template) -> Vec<TemplateNode>;   // 按 seq 升序
 
 #### Quality-Attribute Handling
 
+- **INV-SLICE-SCHED-01-3**：`Weeks(3).to_days() == 21`，且与 `Days(21)` 相等（两种填法同一日期）。
+- **NEG-SLICE-SCHED-01-3**：把 `Weeks` 折算成 `w * 30` 后，3 周 ≠ 21 天，断言报红。
 - **INV-SLICE-SCHED-01-1**：任何 `Interval` 折算出的 `offset_days >= 0` 且 `<= MAX_OFFSET_DAYS`。
 - **NEG-SLICE-SCHED-01-1**：传入 `Months(-1)` 或 `Days(4000)`，`to_days` 必须返回错误而不是回绕/截断。
 - **INV-SLICE-SCHED-01-2**：`describe_days(90)` 的输出**同时**含「90 天」，不能只说「3 个月」。

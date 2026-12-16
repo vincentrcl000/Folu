@@ -86,6 +86,16 @@ pub struct RegisterOutcome {
     pub next_task_uuid: Option<Uuid>,
 }
 
+/// 登记时对「下一任务」要做什么。
+pub enum NextAction<'a> {
+    /// 不生成后继（结束随访）
+    None,
+    /// 新建一条任务
+    Create(&'a NewTask),
+    /// 下一节点已预生成：改期它（重设 base_date 以保住等式），并追加 task_reschedule 留痕
+    Reschedule { task_uuid: Uuid, new_due: Date, reason: &'a str },
+}
+
 #[derive(Debug)]
 pub enum RecordError {
     Db(DbError),
@@ -141,6 +151,20 @@ pub fn register_followup_with_fault(
     db: &Db,
     req: &RegisterRequest,
     next_task: Option<&NewTask>,
+    fail_at: Option<u8>,
+) -> Result<RegisterOutcome, RecordError> {
+    let action = match next_task {
+        Some(t) => NextAction::Create(t),
+        None => NextAction::None,
+    };
+    register_followup_action(db, req, action, fail_at)
+}
+
+/// 同 `register_followup`，但下一任务的动作可以是「新建」或「改期已预生成的节点」。
+pub fn register_followup_action(
+    db: &Db,
+    req: &RegisterRequest,
+    action: NextAction<'_>,
     fail_at: Option<u8>,
 ) -> Result<RegisterOutcome, RecordError> {
     if !req.connect_status.is_connected()
@@ -206,10 +230,52 @@ pub fn register_followup_with_fault(
             }));
         }
 
-        // 4) 生成后继任务（None = 结束随访，后继为 0）
-        let next_uuid = match next_task {
-            None => None,
-            Some(t) => {
+        // 4) 后继：不生成（结束随访）/ 新建 / 改期已预生成的下一节点
+        let next_uuid = match &action {
+            NextAction::None => None,
+            NextAction::Reschedule { task_uuid, new_due, reason } => {
+                let row = db.query_one(
+                    "SELECT offset_days, due_date, status FROM task WHERE uuid = ? AND deleted_at IS NULL",
+                    &[Value::Text(task_uuid.to_string())],
+                )?;
+                let row = row.ok_or(RecordError::TaskNotPending)?;
+                let offset = row[0].as_int().unwrap_or(0);
+                let old_due = row[1].as_text().unwrap_or("").to_string();
+                let status = row[2].as_text().unwrap_or("").to_string();
+                if status != "pending" {
+                    return Err(RecordError::TaskNotPending);
+                }
+                let new_base = new_due.add_days(-offset);
+                let now = now_iso();
+                db.execute(
+                    "UPDATE task SET base_date = ?, due_date = ?, updated_at = ? WHERE uuid = ?",
+                    &[
+                        Value::Text(new_base.to_string()),
+                        Value::Text(new_due.to_string()),
+                        Value::Text(now.clone()),
+                        Value::Text(task_uuid.to_string()),
+                    ],
+                )?;
+                db.execute(
+                    "INSERT INTO task_reschedule(uuid, task_uuid, original_date, new_date, \
+                     changed_at, reason, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    &[
+                        Value::Text(Uuid::new_v4().to_string()),
+                        Value::Text(task_uuid.to_string()),
+                        Value::Text(old_due),
+                        Value::Text(new_due.to_string()),
+                        Value::Text(now.clone()),
+                        Value::Text(reason.to_string()),
+                        Value::Text(now),
+                    ],
+                )?;
+                db.execute(
+                    "UPDATE record SET next_task_uuid = ? WHERE uuid = ?",
+                    &[Value::Text(task_uuid.to_string()), Value::Text(record_uuid.to_string())],
+                )?;
+                Some(*task_uuid)
+            }
+            NextAction::Create(t) => {
                 let uuid = Uuid::new_v4();
                 db.execute(
                     "INSERT INTO task(uuid, visit_uuid, template_uuid, template_name, node_seq, \

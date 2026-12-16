@@ -29,6 +29,8 @@ export interface TaskList {
   today: TaskCard[];
   overdue: TaskCard[];
   upcoming: TaskCard[];
+  /** 回访队列：全部 pending 按 due_date 升序（含 7 天以外的未来任务）。 */
+  queue: TaskCard[];
   disjoint: boolean;
 }
 
@@ -127,6 +129,8 @@ export interface RegisterPayload {
   needRevisit: boolean | null;
   /** 回访反馈（主字段，自由文本）—— 接通时必填 */
   feedback: string | null;
+  /** 下次回访时间（YYYY-MM-DD）：日历选的，或 数字+单位 算出的，归一到这个日期 */
+  nextVisit: string | null;
   endAfterVisit: boolean;
   baseMode: "plan" | "actual";
 }

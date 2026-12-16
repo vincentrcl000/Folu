@@ -73,6 +73,8 @@ pub struct RegisterPayload {
     pub adherence: Option<String>,
     pub need_revisit: Option<bool>,
     pub feedback: Option<String>,
+    /// 下次回访时间（YYYY-MM-DD）。界面两种填法（日历 / 数字+单位）都归一到这个日期。
+    pub next_visit: Option<String>,
     pub end_after_visit: bool,
     pub base_mode: String,
 }
@@ -89,6 +91,7 @@ fn register(payload: RegisterPayload, state: tauri::State<'_, AppState>) -> Resu
         adherence: payload.adherence,
         need_revisit: payload.need_revisit,
         feedback: payload.feedback,
+        next_visit: payload.next_visit,
         end_after_visit: payload.end_after_visit,
         base_mode: payload.base_mode,
     };

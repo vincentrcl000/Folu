@@ -51,7 +51,9 @@ pub struct TaskCard {
 }
 
 pub struct TaskList { pub today: Vec<TaskCard>, pub overdue: Vec<TaskCard>,
-                      pub upcoming: Vec<TaskCard> }
+                      pub upcoming: Vec<TaskCard>,
+                      /// 回访队列：全部 pending 按 due_date 升序（含 7 天以外的未来任务）。
+                      pub queue: Vec<TaskCard> }
 
 pub fn list(today: NaiveDate, horizon_days: u32, db: &dyn TaskQuery) -> TaskList;
 ```
@@ -64,6 +66,7 @@ pub fn list(today: NaiveDate, horizon_days: u32, db: &dyn TaskQuery) -> TaskList
 4. `upcoming` 桶：`today < due_date <= today + horizon_days`，按 `due_date` 升序；`horizon_days` 默认 7（配置项）。
 5. 三个桶各自按 `due_date, template_name, node_seq` 稳定排序。
 6. **三个桶互不相交**：`=` / `<` / `>` 三段划分覆盖全部 pending 任务，交集必然为空。
+7. `queue`（回访队列）= 全部 `status='pending'` 按 `due_date` 升序 —— 登记时填的「下次回访时间」落在这里（可能远于 `horizon_days`）。队列与三桶同源（同一 pending 集合），只是不限窗口。
 
 **为什么不让界面自己过滤**：清单是「我到底漏了谁」的唯一答案。若界面用三个独立查询去拼，
 边界上的任务（`due_date = today` 但已过当天时刻）就可能同时出现在两侧或被漏掉。
@@ -75,6 +78,8 @@ pub fn list(today: NaiveDate, horizon_days: u32, db: &dyn TaskQuery) -> TaskList
 - **NEG-SLICE-FOLLOW-01-1**：把 `overdue` 的条件从 `<` 改成 `<=` 后，`due_date = today` 的任务必须同时出现在 `today` 与 `overdue`，交集断言报红。
 - **INV-SLICE-FOLLOW-01-2**：`days_overdue` 在 `today` 桶恒为 0，在 `overdue` 桶恒为正，在 `upcoming` 桶恒为负。
 - **NEG-SLICE-FOLLOW-01-2**：把 `days_overdue` 实现成 `today - base_date` 后，逾期 10 天的任务将报成「10 天前就诊」而不是「逾期 10 天」，断言报红。
+- **INV-SLICE-FOLLOW-01-3**：`queue` 的长度等于该库全部 pending 任务数，且按 `due_date` 升序；`today ∪ overdue ∪ upcoming` 是 `queue` 的子集。
+- **NEG-SLICE-FOLLOW-01-3**：把 `queue` 实现成只取 `horizon_days` 内后，30 天后到期的任务不在队列里，断言报红。
 - **RED**：`cargo test --test follow_list` 的 `buckets_are_disjoint_and_total` 先红。
 - **边界**：库里没有 pending 任务（三桶全空，界面显示「今日无待访」而不是报错）；`horizon_days = 0`（`upcoming` 为空）；跨年边界。
 
@@ -163,6 +168,10 @@ pub struct RecordDraft {
     pub adherence: Option<Adherence>,
     pub need_revisit: Option<bool>,
     pub script: Option<String>,
+    /// 下次回访时间（医生显式填）。两种填法最终都归一到这个日期：
+    /// 日历选日期，或 数字+单位（天/周/月）按「回访时间 + N」算出。
+    /// `None` = 按 FR-010 规则推算。
+    pub next_visit: Option<NaiveDate>,
 }
 ```
 
@@ -185,6 +194,9 @@ pub fn validate(draft: &RecordDraft) -> Result<(), RecordError>;
    是**可选标签**，不填不影响保存。
 4. `contact_date` 不得晚于今天（不能登记未来的回访）；早于 `task.due_date` 允许（提前回访）。
 5. 接通状态是**枚举不是文本**：失访率、重拨、拒访三类统计都从它派生。自由文本会让统计退化成关键词匹配。
+6. `next_visit`（下次回访时间）：填了就优先于 FR-010 推算，成为下一任务的 `due_date`；
+   `next_visit < contact_date` 拒绝（不能把下次回访排到本次回访之前）。
+   两种填法（日历 / 数字+单位）在界面层归一到同一个日期，后端只认日期。
 
 **为什么 `script`（话术）跟着记录存**：同一病人下次回访时医生要看得见上次说了什么；
 话术内容属实施期可补项（spec#open-questions 第 3 条），V0 允许为空。
@@ -195,6 +207,8 @@ pub fn validate(draft: &RecordDraft) -> Result<(), RecordError>;
 - **NEG-SLICE-FOLLOW-03-1**：把 `editable_fields` 改成对任何状态都返回全集后，未接通草稿带症状必须通过校验，断言报红。
 - **INV-SLICE-FOLLOW-03-2**：`Connected` 且 `feedback` 为空时 `validate` 返回 `ConclusionRequired`。
 - **NEG-SLICE-FOLLOW-03-2**：把 `feedback` 改成可空后，空反馈草稿必须通过，断言报红。
+- **INV-SLICE-FOLLOW-03-5**：`next_visit` 早于 `contact_date` 时 `validate` 返回 `NextVisitBeforeContact`。
+- **NEG-SLICE-FOLLOW-03-5**：允许 `next_visit < contact_date` 后，一个「明天回访、下次回访昨天」的草稿会入库，断言报红。
 - **INV-SLICE-FOLLOW-03-4**：只填 `contact_date` + `feedback`（其余标签留空）的草稿必须保存成功（FR-009 判据）。
 - **NEG-SLICE-FOLLOW-03-4**：把任一可选标签改成必填后，两格草稿被拒，断言报红 —— 否则真表那两格填不满就存不了。
 - **INV-SLICE-FOLLOW-03-3**：`contact_date > today` 一律拒绝。
@@ -225,6 +239,10 @@ pub struct SaveOutcome { pub record_uuid: Uuid, pub next: Option<NextTaskInfo> }
 2. 读原 task 的 `TaskFacts`（`base_date / offset_days / base_mode / due_date`）。
 3. **按 `connect_status` 分派**（这是 §9.5 的调用约定，此处落地）：
    - `Connected` 且用户选择「结束随访」→ `schedule.closeout()` → `next = None`
+   - `Connected` 且填了 `next_visit` → **用该日期**：`due_date = next_visit`，
+     `offset_days = next_visit − 基准日`（保住 `base_date + offset_days = due_date`）；
+     若下一节点任务已存在（FR-004 预生成）→ **改期**它（追加 `task_reschedule`，原因「医生指定下次回访」），
+     不新建；否则新建一条 `origin = "manual-next"` 的任务
    - `Connected` → `schedule.next_task(NextRequest{ base_mode, ... })` → `Some`
    - 其余三种 → `schedule.redial(contact_date)` → `Some`
 4. 调 `store.register_followup(req, next_task)` —— **整个写库是一次调用、一个事务**。
@@ -236,6 +254,10 @@ pub struct SaveOutcome { pub record_uuid: Uuid, pub next: Option<NextTaskInfo> }
 
 #### Quality-Attribute Handling
 
+- **INV-SLICE-FOLLOW-04-4**：填了 `next_visit = D` 保存后，下一任务的 `due_date == D`，且 `base_date + offset_days == D`；该任务出现在回访队列里。
+- **NEG-SLICE-FOLLOW-04-4**：忽略 `next_visit` 改用模板间隔后，`due_date` 不等于 D，断言报红。
+- **INV-SLICE-FOLLOW-04-5**：下一节点任务已存在时，填 `next_visit = D` 只改期它（任务数不变、`task_reschedule` +1），不新建第二条。
+- **NEG-SLICE-FOLLOW-04-5**：把「改期」实现成「再建一条」后，同一 `(visit, template, node_seq)` 撞唯一索引，断言报红。
 - **INV-SLICE-FOLLOW-04-1**：一次成功保存后，`record` +1、原 task 为 `done`、`next_task_uuid` 指向新任务、新任务 `due_date` 等于 `SaveOutcome.next` 里的值。
 - **NEG-SLICE-FOLLOW-04-1**：把 `next_task` 的 `due_date` 与 `SaveOutcome.next` 分别计算一次（不共用同一对象）后，两者可能不一致 —— assert 相等必须报红。
 - **INV-SLICE-FOLLOW-04-2**：`register_followup` 失败时，`SaveOutcome` 不返回，库中无任何变化。

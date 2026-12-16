@@ -215,6 +215,12 @@ impl<'a> TaskRepo<'a> {
         )
     }
 
+    /// 回访队列：全部 pending 按 `due_date` 升序（含 7 天以外的未来任务）。
+    /// 登记时填的「下次回访时间」就排在这里。
+    pub fn queue(&self) -> Result<Vec<TaskView>, TaskError> {
+        self.view("t.status = 'pending' AND t.deleted_at IS NULL", &[])
+    }
+
     /// 未来 N 天：`today < due_date <= today + n`。
     pub fn upcoming(&self, today: Date, horizon_days: u32) -> Result<Vec<TaskView>, TaskError> {
         let until = today.add_days(horizon_days as i64);

@@ -290,6 +290,7 @@ fn draft(task: Uuid, status: ConnectStatus) -> RecordDraft {
         adherence: None,
         need_revisit: None,
         feedback: if status.is_connected() { Some("继续观察".into()) } else { None },
+        next_visit: None,
     }
 }
 
@@ -875,4 +876,161 @@ fn inv_follow_06_7_timeline_reports_connect_status_and_conclusion() {
     let rec = tl.entries.iter().find(|e| e.kind == "record").unwrap();
     assert!(rec.summary.contains("拒访"), "摘要要点明拒访：{}", rec.summary);
     assert_eq!(rec.status.as_deref(), Some("refused"));
+}
+
+// ---- v3：回访队列 + 下次回访时间 ----
+
+fn reg_input(task: Uuid, contact: &str, next_visit: Option<&str>) -> folu_core::commands::RegisterInput {
+    folu_core::commands::RegisterInput {
+        task_uuid: task.to_string(),
+        contact_date: contact.into(),
+        status: "connected".into(),
+        channel: "phone".into(),
+        symptom: None,
+        adherence: None,
+        need_revisit: None,
+        feedback: Some("好转".into()),
+        next_visit: next_visit.map(|s| s.to_string()),
+        end_after_visit: false,
+        base_mode: "actual".into(),
+    }
+}
+
+#[test]
+fn inv_follow_01_3_queue_contains_all_pending_sorted() {
+    let db = db();
+    let base = d(2026, 1, 5);
+    seed_with_tasks(&db, 3, base); // 到期 base+30 / +60 / +90
+    let today = d(2026, 1, 10);
+    let l = list(&TaskRepo::new(&db), today, 7).unwrap();
+    assert!(l.upcoming.is_empty(), "7 天窗口内没有任务");
+    assert_eq!(l.queue.len(), 3, "回访队列含全部 pending（含 7 天以外）");
+    let dates: Vec<String> = l.queue.iter().map(|t| t.due_date.to_string()).collect();
+    let mut sorted = dates.clone();
+    sorted.sort();
+    assert_eq!(dates, sorted, "队列按 due_date 升序");
+}
+
+#[test]
+fn neg_follow_01_3_queue_limited_to_horizon_drops_tasks() {
+    let db = db();
+    seed_with_tasks(&db, 3, d(2026, 1, 5));
+    let l = list(&TaskRepo::new(&db), d(2026, 1, 10), 7).unwrap();
+    assert_eq!(l.upcoming.len(), 0);
+    assert!(l.queue.len() > l.upcoming.len(), "队列必须比 7 天窗口宽");
+}
+
+#[test]
+fn inv_follow_03_5_next_visit_before_contact_rejected() {
+    let mut dr = draft(Uuid::new_v4(), ConnectStatus::Connected);
+    dr.next_visit = Some(d(2026, 4, 1));
+    assert!(matches!(
+        validate(&dr, d(2026, 4, 5)),
+        Err(DraftError::NextVisitBeforeContact { .. })
+    ));
+    dr.next_visit = Some(d(2026, 4, 5));
+    assert!(validate(&dr, d(2026, 4, 5)).is_ok(), "同一天允许");
+}
+
+#[test]
+fn neg_follow_03_5_allowing_next_visit_before_contact_would_pass() {
+    // 反证：若不做该检查，next_visit 早于 contact 的草稿会被当作合法
+    let mut dr = draft(Uuid::new_v4(), ConnectStatus::Connected);
+    dr.next_visit = Some(d(2026, 4, 1));
+    assert!(validate(&dr, d(2026, 4, 5)).is_err());
+}
+
+#[test]
+fn inv_follow_04_4_next_visit_becomes_due_date_and_equation_holds() {
+    let db = db();
+    let (_, _, _, tasks) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    let out = folu_core::commands::register_followup(
+        &db,
+        &reg_input(tasks[0], "2026-02-04", Some("2026-06-01")),
+        d(2026, 2, 5),
+    )
+    .unwrap();
+    assert_eq!(out.next_due.as_deref(), Some("2026-06-01"), "下一任务 due = 医生填的日期");
+
+    let row = db
+        .query_one(
+            "SELECT base_date, offset_days, due_date FROM task WHERE status = 'pending'",
+            &[],
+        )
+        .unwrap()
+        .unwrap();
+    let base = Date::parse(row[0].as_text().unwrap()).unwrap();
+    let off = row[1].as_int().unwrap();
+    let due = Date::parse(row[2].as_text().unwrap()).unwrap();
+    assert_eq!(due, d(2026, 6, 1));
+    assert_eq!(base.add_days(off), due, "base_date + offset_days = due_date 仍成立");
+
+    // 该任务进入回访队列
+    let l = list(&TaskRepo::new(&db), d(2026, 2, 5), 7).unwrap();
+    assert!(l.queue.iter().any(|t| t.due_date == d(2026, 6, 1)), "下次回访进入回访队列");
+}
+
+#[test]
+fn neg_follow_04_4_ignoring_next_visit_uses_template_interval() {
+    let db = db();
+    let (_, _, _, tasks) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    let out = folu_core::commands::register_followup(
+        &db,
+        &reg_input(tasks[0], "2026-02-04", None),
+        d(2026, 2, 5),
+    )
+    .unwrap();
+    assert_ne!(
+        out.next_due.as_deref(),
+        Some("2026-06-01"),
+        "不填下次回访时间时按模板间隔（30 天）推算，不等于显式日期"
+    );
+}
+
+#[test]
+fn inv_follow_04_5_existing_next_node_is_rescheduled_not_duplicated() {
+    let db = db();
+    let (_, _, _, tasks) = seed_with_tasks(&db, 2, d(2026, 1, 5));
+    let count_before = db.count("SELECT COUNT(*) FROM task", &[]).unwrap();
+    folu_core::commands::register_followup(
+        &db,
+        &reg_input(tasks[0], "2026-02-04", Some("2026-06-01")),
+        d(2026, 2, 5),
+    )
+    .unwrap();
+
+    assert_eq!(
+        db.count("SELECT COUNT(*) FROM task", &[]).unwrap(),
+        count_before,
+        "已预生成的下一节点应改期，不新建"
+    );
+    let next = TaskRepo::new(&db).get(tasks[1]).unwrap().unwrap();
+    assert_eq!(next.due_date, d(2026, 6, 1), "下一节点被改期到显式日期");
+    assert_eq!(
+        next.base_date.add_days(next.offset_days as i64),
+        next.due_date,
+        "改期后等式仍成立"
+    );
+    assert_eq!(TaskRepo::new(&db).reschedule_count(tasks[1]).unwrap(), 1, "改期留痕");
+}
+
+#[test]
+fn neg_follow_04_5_creating_another_task_would_hit_unique_index() {
+    let db = db();
+    let (_, visit, tpl, tasks) = seed_with_tasks(&db, 2, d(2026, 1, 5));
+    // 再建一条同 (visit, template, node_seq=2) 的任务 → 撞唯一索引
+    let dup = NewTask {
+        visit_uuid: visit,
+        template_uuid: tpl,
+        template_name: "胃病随访".into(),
+        node_seq: 2,
+        offset_days: 30,
+        base_date: d(2026, 2, 4),
+        base_mode: BaseMode::Actual,
+        due_date: d(2026, 6, 1),
+        task_kind: TaskKind::Symptom,
+        origin: None,
+    };
+    assert!(TaskRepo::new(&db).insert_many(&[dup]).is_err(), "重复建同节点任务必须失败");
+    let _ = tasks;
 }

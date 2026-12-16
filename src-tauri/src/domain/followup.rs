@@ -14,6 +14,8 @@ pub struct TaskList {
     pub today: Vec<TaskView>,
     pub overdue: Vec<TaskView>,
     pub upcoming: Vec<TaskView>,
+    /// 回访队列：全部 pending 按 due_date 升序（含 7 天以外的未来任务）。
+    pub queue: Vec<TaskView>,
 }
 
 impl TaskList {
@@ -37,6 +39,7 @@ pub fn list(
         today: repo.due_on(today)?,
         overdue: repo.overdue(today)?,
         upcoming: repo.upcoming(today, horizon_days)?,
+        queue: repo.queue()?,
     })
 }
 
@@ -88,6 +91,9 @@ pub struct RecordDraft {
     pub adherence: Option<String>,
     pub need_revisit: Option<bool>,
     pub feedback: Option<String>,
+    /// 下次回访时间（医生显式填）。两种填法（日历 / 数字+单位）在界面层归一到这个日期。
+    /// `None` = 按 FR-010 规则推算。
+    pub next_visit: Option<Date>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -95,6 +101,8 @@ pub enum DraftError {
     ClinicalFieldsNotApplicable,
     FeedbackRequired,
     FutureDate { raw: String },
+    /// 下次回访时间早于本次回访日期。
+    NextVisitBeforeContact { next: String, contact: String },
 }
 
 impl std::fmt::Display for DraftError {
@@ -105,6 +113,10 @@ impl std::fmt::Display for DraftError {
             }
             DraftError::FeedbackRequired => write!(f, "已接通时必须填写回访结论"),
             DraftError::FutureDate { raw } => write!(f, "回访日期 {raw} 不能晚于今天"),
+            DraftError::NextVisitBeforeContact { next, contact } => write!(
+                f,
+                "下次回访时间 {next} 不能早于本次回访日期 {contact}"
+            ),
         }
     }
 }
@@ -114,6 +126,14 @@ impl std::error::Error for DraftError {}
 pub fn validate(d: &RecordDraft, today: Date) -> Result<(), DraftError> {
     if d.contact_date > today {
         return Err(DraftError::FutureDate { raw: d.contact_date.to_string() });
+    }
+    if let Some(nv) = d.next_visit {
+        if nv < d.contact_date {
+            return Err(DraftError::NextVisitBeforeContact {
+                next: nv.to_string(),
+                contact: d.contact_date.to_string(),
+            });
+        }
     }
     if !d.connect_status.is_connected() {
         let has_clinical = d.symptom.is_some()
@@ -171,6 +191,14 @@ pub fn plan_next(
             Some(NextInfo { due_date: nd.due_date, explain: nd.explain, branch: Branch::Redial })
         }
         Branch::Next => {
+            // 医生显式填的「下次回访时间」优先于推算（FR-010）。
+            if let Some(nv) = draft.next_visit {
+                return Some(NextInfo {
+                    due_date: nv,
+                    explain: format!("医生指定下次回访：{nv}"),
+                    branch: Branch::Next,
+                });
+            }
             let base = match base_mode {
                 crate::store::task::BaseMode::Plan => prev_due,
                 crate::store::task::BaseMode::Actual => draft.contact_date,

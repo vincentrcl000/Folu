@@ -123,6 +123,9 @@
      → 返回新任务日期与推导说明
   </pre>
   <p>「未接通 / 号码错误 / 拒访」走同一事务，下一任务固定为次日（重拨），临床字段不参与。</p>
+  <p><strong>下次回访时间</strong>（日历选日期，或 数字+单位 天/周/月 自动算）优先于推算：
+     <code>due_date</code> 取该日期，<code>offset_days</code> 重算以保住等式；下一节点已预生成则改为改期它并留痕。
+     下一任务进入<strong>回访队列</strong>（全部 pending 按 <code>due_date</code> 升序）。</p>
   <h3>提醒（FR-008）</h3>
   <pre>
 启动 → 查 count(今日) + count(逾期) → 汇总弹窗 + 托盘角标

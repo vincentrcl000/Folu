@@ -5,7 +5,7 @@
 
 use folu_core::date::Date;
 use folu_core::domain::export::{export_pending_as, export_records, ExportRequest, Format};
-use folu_core::domain::followup::{list, plan_next, validate, Branch, RecordDraft};
+use folu_core::domain::followup::list;
 use folu_core::domain::import::commit::{
     commit, resolve, to_csv, Confirmations, ConflictDecision, NoTasks,
 };
@@ -17,9 +17,8 @@ use folu_core::domain::stats::{distribution, month_stats};
 use folu_core::store::backup::{clear_all_data, create_backup, data_dir, restore_backup};
 use folu_core::store::migrate::{all_counts, migrate};
 use folu_core::store::patient::{Gender, MergePolicy, NewPatient, PatientRepo};
-use folu_core::store::record::{Channel, ConnectStatus, RegisterRequest};
 use folu_core::store::sqlite::{Db, Value};
-use folu_core::store::task::{BaseMode, NewTask, TaskRepo, TaskStatus};
+use folu_core::store::task::{NewTask, TaskRepo, TaskStatus};
 use folu_core::store::template::{TaskKind, TemplateRepo};
 use folu_core::store::visit::{NewVisit, VisitRepo};
 use folu_core::uuid::Uuid;
@@ -384,10 +383,12 @@ fn list_cmd(args: &[String]) -> Result<(), String> {
             .join(",")
     };
     println!(
-        "{{\"today\":[{}],\"overdue\":[{}],\"upcoming\":[{}],\"disjoint\":{}}}",
+        "{{\"today\":[{}],\"overdue\":[{}],\"upcoming\":[{}],\"queue\":[{}],\"queue_len\":{},\"disjoint\":{}}}",
         names(&l.today),
         names(&l.overdue),
         names(&l.upcoming),
+        names(&l.queue),
+        l.queue.len(),
         l.is_disjoint()
     );
     Ok(())
@@ -453,151 +454,57 @@ fn verify_cmd(args: &[String]) -> Result<(), String> {
 }
 
 fn register_cmd(args: &[String]) -> Result<(), String> {
+    // 走**共用的用例层**（`folu_core::commands::register_followup`）：
+    // CLI 与桌面外壳必须是同一套编排，否则「CLI 验过了、界面走另一条路」。
     let db = open(args)?;
-    let task = Uuid::parse(opt(args, "--task").ok_or("缺少 --task")?).ok_or("task 不是合法 UUID")?;
-    let status = match opt(args, "--status").unwrap_or("connected") {
-        "connected" => ConnectStatus::Connected,
-        "unreachable" => ConnectStatus::Unreachable,
-        "wrong-number" | "wrong_number" => ConnectStatus::WrongNumber,
-        "refused" => ConnectStatus::Refused,
-        other => return Err(format!("未知接通状态 `{other}`")),
-    };
-    let contact = Date::parse(opt(args, "--contact").ok_or("缺少 --contact")?)
-        .map_err(|e| e.to_string())?;
-    let end = args.iter().any(|a| a == "--end");
+    let task = opt(args, "--task").ok_or("缺少 --task")?.to_string();
+    let contact = opt(args, "--contact").ok_or("缺少 --contact")?.to_string();
+    let status = opt(args, "--status").unwrap_or("connected").to_string();
     let feedback = opt(args, "--feedback").map(|s| s.to_string());
     let symptom = opt(args, "--symptom").map(|s| s.to_string());
-    let base_mode = match opt(args, "--base-mode").unwrap_or("actual") {
-        "plan" => BaseMode::Plan,
-        _ => BaseMode::Actual,
-    };
+    let end_after_visit = args.iter().any(|a| a == "--end");
+    let base_mode = opt(args, "--base-mode").unwrap_or("actual").to_string();
 
-    let draft = RecordDraft {
-        task_uuid: task,
-        contact_date: contact,
-        channel: Channel::Phone,
-        connect_status: status,
-        symptom: symptom.clone(),
-        adherence: None,
-        need_revisit: None,
-        feedback: feedback.clone(),
-    };
-    validate(&draft, Date::today_local()).map_err(|e| e.to_string())?;
-
-    let facts = facts_of(&db, task)?;
-    let t = TaskRepo::new(&db).get(task).map_err(|e| format!("{e:?}"))?.unwrap();
-    // 下一节点：当前 node_seq + 1
-    let nodes = TemplateRepo::new(&db).nodes(t.template_uuid).map_err(|e| format!("{e:?}"))?;
-    let next_node = nodes.iter().find(|n| n.seq > t.node_seq).cloned();
-
-    // 关键分岔：模板若在导入时已预生成全部节点（FR-004），本节点的「下一任务」
-    // 已经存在于库中 —— 此时登记只负责关掉当前任务，**不再新建**，
-    // 否则会撞 `ux_task_business`（同一 visit+template+node_seq）。
-    // 只有当链条要超出模板已有节点时（开放式随访）才真正新建。
-    let next_already_exists = match &next_node {
-        Some(n) => db
-            .count(
-                "SELECT COUNT(*) FROM task WHERE visit_uuid = ? AND template_uuid = ? \
-                 AND node_seq = ? AND status = 'pending' AND deleted_at IS NULL",
-                &[
-                    Value::Text(t.visit_uuid.to_string()),
-                    Value::Text(t.template_uuid.to_string()),
-                    Value::Int(n.seq as i64),
-                ],
-            )
-            .unwrap_or(0)
-            > 0,
-        None => false,
-    };
-
-    let info = if next_already_exists {
-        // 已存在：只回显它，不生成
-        let existing_due: Option<String> = db
-            .query_one(
-                "SELECT due_date FROM task WHERE visit_uuid = ? AND template_uuid = ? \
-                 AND node_seq = ? AND status = 'pending' AND deleted_at IS NULL LIMIT 1",
-                &[
-                    Value::Text(t.visit_uuid.to_string()),
-                    Value::Text(t.template_uuid.to_string()),
-                    Value::Int(next_node.as_ref().map(|n| n.seq).unwrap_or(0) as i64),
-                ],
-            )
-            .ok()
-            .flatten()
-            .and_then(|r| r[0].as_text().map(|s| s.to_string()));
-        existing_due.map(|d| folu_core::domain::followup::NextInfo {
-            due_date: Date::parse(&d).unwrap_or(t.due_date),
-            explain: format!("下一节点任务已在生成时建好（{d}），本次只关掉当前任务"),
-            branch: Branch::Next,
-        })
+    // 下次回访时间：--next-visit <日期>，或 --next-n <n> --next-unit day|week|month
+    let next_visit = if let Some(v) = opt(args, "--next-visit") {
+        Some(v.to_string())
+    } else if let Some(n) = opt(args, "--next-n") {
+        let n: i32 = n.parse().map_err(|_| format!("--next-n 不是整数：{n}"))?;
+        let unit_days: i32 = match opt(args, "--next-unit").unwrap_or("day") {
+            "day" => 1,
+            "week" => 7,
+            "month" => 30,
+            other => return Err(format!("未知单位 `{other}`（day|week|month）")),
+        };
+        let base = Date::parse(&contact).map_err(|e| e.to_string())?;
+        Some(base.add_days((n * unit_days) as i64).to_string())
     } else {
-        plan_next(
-            &draft,
-            facts.due_date,
-            next_node.as_ref().map(|n| n.seq).unwrap_or(t.node_seq + 1),
-            next_node.as_ref().map(|n| n.task_kind.clone()).unwrap_or(TaskKind::Symptom),
-            next_node.as_ref().map(|n| n.offset_days).unwrap_or(1),
-            base_mode,
-            end,
-        )
-    };
-
-    let next_task: Option<NewTask> = if next_already_exists {
         None
-    } else {
-        match &info {
-        None => None,
-        Some(i) => Some(NewTask {
-            visit_uuid: t.visit_uuid,
-            template_uuid: t.template_uuid,
-            template_name: t.template_name.clone(),
-            node_seq: next_node.as_ref().map(|n| n.seq).unwrap_or(t.node_seq + 1),
-            offset_days: match i.branch {
-                Branch::Redial => 1,
-                _ => next_node.as_ref().map(|n| n.offset_days).unwrap_or(1),
-            },
-            base_date: i.due_date.add_days(-(match i.branch {
-                Branch::Redial => 1,
-                _ => next_node.as_ref().map(|n| n.offset_days).unwrap_or(1),
-            } as i64)),
-            base_mode,
-            due_date: i.due_date,
-            task_kind: next_node.as_ref().map(|n| n.task_kind.clone()).unwrap_or(TaskKind::Symptom),
-            origin: Some(match i.branch {
-                Branch::Redial => "redial".into(),
-                _ => "next".into(),
-            }),
-            }),
-        }
     };
 
-    let req = RegisterRequest {
+    let input = folu_core::commands::RegisterInput {
         task_uuid: task,
         contact_date: contact,
-        channel: Channel::Phone,
-        connect_status: status,
-        symptom: if status.is_connected() { symptom } else { None },
+        status,
+        channel: "phone".into(),
+        symptom,
         adherence: None,
         need_revisit: None,
-        feedback: if status.is_connected() { feedback } else { None },
+        feedback,
+        next_visit,
+        end_after_visit,
+        base_mode,
     };
-    match folu_core::store::record::register_followup(&db, &req, next_task.as_ref()) {
-        Ok(out) => {
-            println!(
-                "{{\"record\":\"{}\",\"next_due\":\"{}\",\"branch\":\"{}\"}}",
-                out.record_uuid,
-                info.as_ref().map(|i| i.due_date.to_string()).unwrap_or_else(|| "none".into()),
-                match info.as_ref().map(|i| i.branch) {
-                    None => "end",
-                    Some(Branch::Next) => "next",
-                    Some(Branch::Redial) => "redial",
-                    Some(Branch::End) => "end",
-                }
-            );
-            Ok(())
-        }
-        Err(e) => Err(e.to_string()),
-    }
+    let out = folu_core::commands::register_followup(&db, &input, Date::today_local())
+        .map_err(|e| format!("{e:?}"))?;
+    println!(
+        "{{\"record\":\"{}\",\"next_due\":\"{}\",\"branch\":\"{}\",\"explain\":\"{}\"}}",
+        out.record_uuid,
+        out.next_due.clone().unwrap_or_else(|| "none".into()),
+        out.branch,
+        out.explain.replace('"', "'")
+    );
+    Ok(())
 }
 
 // ---- 计数 / 备份 / 统计 / 导出 ----

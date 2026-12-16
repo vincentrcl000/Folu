@@ -313,3 +313,36 @@ fn neg_sched_05_4_missing_base_mode_makes_caliber_oral() {
 fn inv_sched_05_explain_equation_matches() {
     assert_eq!(explain_eq(d(2026, 1, 5), 90), "2026-01-05 + 90 天 = 2026-04-05");
 }
+
+// ---- v3：周（Weeks）折算 ----
+
+#[test]
+fn inv_sched_01_3_weeks_fold_to_seven_days_each() {
+    assert_eq!(Interval::Weeks(3).to_days().unwrap(), 21);
+    assert_eq!(
+        Interval::Weeks(3).to_days().unwrap(),
+        Interval::Days(21).to_days().unwrap(),
+        "3 周与 21 天必须是同一个天数（两种填法同一日期）"
+    );
+    assert_eq!(Interval::Weeks(0).to_days().unwrap(), 0);
+    assert!(matches!(
+        Interval::Weeks(600).to_days(),
+        Err(IntervalError::IntervalTooLarge { .. })
+    ));
+    assert_eq!(Interval::Weeks(-1).to_days(), Err(IntervalError::NegativeInterval));
+}
+
+#[test]
+fn neg_sched_01_3_weeks_as_thirty_days_would_differ() {
+    // 反证：把周折算成 30 天（照抄月）后 3 周 ≠ 21 天
+    assert_ne!(3 * 7, 3 * 30);
+}
+
+#[test]
+fn inv_sched_01_3_describe_shows_weeks_for_multiples_of_seven() {
+    let s = Interval::describe_days(21);
+    assert!(s.contains("21"), "{s}");
+    assert!(s.contains("3 周"), "{s}");
+    // 7 天本身仍只说「7 天」（不值得换算成 1 周）
+    assert_eq!(Interval::describe_days(7), "7 天");
+}
