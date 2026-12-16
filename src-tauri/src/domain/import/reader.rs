@@ -102,7 +102,7 @@ pub fn read_sheet(path: &Path) -> Result<Sheet, ReadError> {
         .collect();
 
     // 合并单元格向下填充：真表里 姓名 / 病人号 / 电话号码 纵向合并（只有首行有值）。
-    // 不填的话，同一病人的第二份报告会被判成「姓名为空」。
+    // 不填的话，同一患者的第二份报告会被判成「姓名为空」。
     for dim in merged_regions(&mut workbook, &first) {
         let (r0, c0) = match (dim.start.0.checked_sub(sr), dim.start.1.checked_sub(sc)) {
             (Some(r), Some(c)) => (r as usize, c as usize),

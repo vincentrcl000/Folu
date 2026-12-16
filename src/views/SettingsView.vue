@@ -14,7 +14,7 @@ const busy = ref(false);
 const confirmText = ref("");
 
 const TABLE_LABEL: Record<string, string> = {
-  patient: "病人",
+  patient: "患者",
   visit: "就诊",
   template: "模板",
   template_node: "模板节点",
@@ -118,7 +118,7 @@ onMounted(load);
       <div>
         <h1 class="page-title">数据与设置</h1>
         <p class="page-note">
-          数据只在本机。备份是加密的单文件，不知道口令读不出病人姓名；文件被改动任意一个字节都无法还原。
+          数据只在本机。备份是加密的单文件，不知道口令读不出患者姓名；文件被改动任意一个字节都无法还原。
         </p>
       </div>
     </header>
@@ -181,7 +181,7 @@ onMounted(load);
       </div>
       <div class="sheet" style="padding: 16px 18px">
         <div class="notice notice--alarm">
-          这会删掉所有病人、就诊、任务与回访记录，且<strong>不可撤销</strong>。请先备份。
+          这会删掉所有患者、就诊、任务与回访记录，且<strong>不可撤销</strong>。请先备份。
         </div>
         <div class="form-grid" style="align-items: end">
           <label class="field">

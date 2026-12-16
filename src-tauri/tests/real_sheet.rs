@@ -2,7 +2,7 @@
 //! 回访时间 / 回访反馈写回、门诊号 / 报告时间 / 报告结论落库。
 //!
 //! 真表（用户 2026-12-16 提供）的列：
-//! `病人姓名 | 报告时间 | 病人号 | 门诊号 | 电话号码 | 回访时间 | 回访反馈 | 报告结论`
+//! `患者姓名 | 报告时间 | 病人号 | 门诊号 | 电话号码 | 回访时间 | 回访反馈 | 报告结论`
 
 use folu_core::commands::DbLookup;
 use folu_core::date::Date;
@@ -40,7 +40,7 @@ fn write_real_sheet(dir: &Path) -> PathBuf {
 
     // 第 2 行：表头（真表的 8 列）
     let headers = [
-        "病人姓名", "报告时间", "病人号", "门诊号", "电话号码", "回访时间", "回访反馈", "报告结论",
+        "患者姓名", "报告时间", "病人号", "门诊号", "电话号码", "回访时间", "回访反馈", "报告结论",
     ];
     for (i, h) in headers.iter().enumerate() {
         ws.write_string(1, i as u16, *h).unwrap();
@@ -54,12 +54,12 @@ fn write_real_sheet(dir: &Path) -> PathBuf {
     ws.write_string(2, 4, &phone(1)).unwrap();
     ws.write_string(2, 7, "慢性萎缩性胃炎O1 胃窦溃疡（H1期）").unwrap();
 
-    // 第 4 行：同一病人的第二份报告（姓名 / 病人号 / 电话合并自第 3 行）
+    // 第 4 行：同一患者的第二份报告（姓名 / 病人号 / 电话合并自第 3 行）
     ws.write_string(3, 1, "2025/2/13").unwrap();
     ws.write_string(3, 3, "D3046412").unwrap();
     ws.write_string(3, 7, "慢性萎缩性胃炎（O1） 胃窦溃疡 慢性浅表性胃炎伴胆汁反流").unwrap();
 
-    // 第 5 行：另一位病人
+    // 第 5 行：另一位患者
     ws.write_string(4, 0, "张秀清").unwrap();
     ws.write_string(4, 1, "2025/2/28").unwrap();
     ws.write_string(4, 2, "5000895907").unwrap();
@@ -148,7 +148,7 @@ fn real_1_title_row_is_skipped_and_merged_cells_are_filled_down() {
 
     assert_eq!(
         sheet.headers,
-        vec!["病人姓名", "报告时间", "病人号", "门诊号", "电话号码", "回访时间", "回访反馈", "报告结论"]
+        vec!["患者姓名", "报告时间", "病人号", "门诊号", "电话号码", "回访时间", "回访反馈", "报告结论"]
     );
     assert_eq!(sheet.rows.len(), 3, "标题行不是数据行；3 行报告");
 
@@ -228,7 +228,7 @@ fn real_3_commit_stores_patient_no_outpatient_no_report_date_and_conclusion() {
     let out = commit(&db, &resolved, sheet.rows.len(), &planner).unwrap();
     assert_eq!(out.receipt.written, 3);
 
-    // 病人：2 个（张兴荣 的两份报告按病人号归为同一人）
+    // 患者：2 个（张兴荣 的两份报告按病人号归为同一人）
     assert_eq!(db.count("SELECT COUNT(*) FROM patient", &[]).unwrap(), 2);
     let p = PatientRepo::new(&db).find_by_patient_no("5000588065").unwrap().unwrap();
     assert_eq!(p.name, "张兴荣");
@@ -286,7 +286,7 @@ fn real_5_followup_columns_write_record_and_close_task() {
     let mut wb = Workbook::new();
     let ws = wb.add_worksheet();
     let headers = [
-        "病人姓名", "报告时间", "病人号", "门诊号", "电话号码", "回访时间", "回访反馈", "报告结论",
+        "患者姓名", "报告时间", "病人号", "门诊号", "电话号码", "回访时间", "回访反馈", "报告结论",
     ];
     for (i, h) in headers.iter().enumerate() {
         ws.write_string(0, i as u16, *h).unwrap();
@@ -334,7 +334,7 @@ fn neg_real_5_followup_time_without_feedback_is_rejected() {
     let mut wb = Workbook::new();
     let ws = wb.add_worksheet();
     let headers = [
-        "病人姓名", "报告时间", "病人号", "门诊号", "电话号码", "回访时间", "回访反馈", "报告结论",
+        "患者姓名", "报告时间", "病人号", "门诊号", "电话号码", "回访时间", "回访反馈", "报告结论",
     ];
     for (i, h) in headers.iter().enumerate() {
         ws.write_string(0, i as u16, *h).unwrap();
@@ -373,7 +373,7 @@ fn real_6_patient_upsert_prefers_patient_no_over_phone() {
     };
     let a = repo.upsert(&mk(Some(&phone(1))), MergePolicy::Skip).unwrap();
     let b = repo.upsert(&mk(Some(&phone(9))), MergePolicy::Skip).unwrap();
-    assert_eq!(a.uuid(), b.uuid(), "同一病人号 → 同一病人（即使手机号不同）");
+    assert_eq!(a.uuid(), b.uuid(), "同一病人号 → 同一患者（即使手机号不同）");
     assert_eq!(db.count("SELECT COUNT(*) FROM patient", &[]).unwrap(), 1);
 }
 
@@ -407,7 +407,7 @@ fn real_7_commit_refuses_when_followup_has_no_task() {
     let mut wb = Workbook::new();
     let ws = wb.add_worksheet();
     let headers = [
-        "病人姓名", "报告时间", "病人号", "门诊号", "电话号码", "回访时间", "回访反馈", "报告结论",
+        "患者姓名", "报告时间", "病人号", "门诊号", "电话号码", "回访时间", "回访反馈", "报告结论",
     ];
     for (i, h) in headers.iter().enumerate() {
         ws.write_string(0, i as u16, *h).unwrap();

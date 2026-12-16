@@ -78,7 +78,7 @@
   <p>八张表：六张业务表 + 一张改期留痕表 + 一张本地提醒状态表。业务表全部带
      <code>uuid TEXT PK</code>、<code>updated_at</code>、<code>deleted_at</code>（NFR-003），删除一律软删。</p>
   <p class="note"><strong>来自真实登记表（2026-12-16 用户提供）</strong>：医生实际在用的表是
-     <code>病人姓名 | 报告时间 | 病人号 | 门诊号 | 电话号码 | 回访时间 | 回访反馈 | 报告结论</code>。
+     <code>患者姓名 | 报告时间 | 病人号 | 门诊号 | 电话号码 | 回访时间 | 回访反馈 | 报告结论</code>。
      那张表只覆盖「登记回访」这一件事，不覆盖模板、任务与到期日。所以 V2 只**加**四列
      对齐它，不推翻已建的排期模型：<code>patient.patient_no</code>、
      <code>visit.outpatient_no</code>、<code>visit.report_date</code>、
@@ -86,8 +86,8 @@
      <code>feedback</code>），成为记录的主字段，结构化字段降为可选标签。</p>
   <table>
     <tr><th>表</th><th>关键字段</th><th>约束</th></tr>
-    <tr><td><code>patient</code></td><td><strong>patient_no</strong>（病人号，HIS 主索引，如 5000588065）, name, gender, birth_date, phone, medical_no, note</td><td><strong>身份键优先级：病人号 → 手机号 → 姓名+出生日期</strong>。三个都是部分唯一索引（排除空值）。同一病人的多份报告共用一个 <code>patient_no</code>，所以它必须是第一键 —— 真表里手机号不一定填，靠它兜</td></tr>
-    <tr><td><code>visit</code></td><td>patient_uuid, visit_date, visit_type, <strong>seq_no</strong>, <strong>outpatient_no</strong>（门诊号，如 D1712842）, <strong>report_date</strong>（报告时间）, <strong>report_conclusion</strong>（报告结论，自由文本）, chief_complaint, diagnosis, endoscopy, pathology, hp_status, treatment, memo</td><td><code>(patient_uuid, visit_date, visit_type, seq_no)</code> 唯一；<code>outpatient_no</code> 部分唯一（有值时）。<strong>导入幂等键</strong> <code>(病人唯一键, 就诊日期, 就诊类型)</code> —— 前者是数据库能表达「同类型同日真的来了两次」，后者是判断「这一行是不是重复」。<strong>报告时间是独立的一列，不是就诊日期的别名</strong>：就诊当天出报告、或几天后才出；缺就诊日期时导入回落到它</td></tr>
+    <tr><td><code>patient</code></td><td><strong>patient_no</strong>（病人号，HIS 主索引，如 5000588065）, name, gender, birth_date, phone, medical_no, note</td><td><strong>身份键优先级：病人号 → 手机号 → 姓名+出生日期</strong>。三个都是部分唯一索引（排除空值）。同一患者的多份报告共用一个 <code>patient_no</code>，所以它必须是第一键 —— 真表里手机号不一定填，靠它兜</td></tr>
+    <tr><td><code>visit</code></td><td>patient_uuid, visit_date, visit_type, <strong>seq_no</strong>, <strong>outpatient_no</strong>（门诊号，如 D1712842）, <strong>report_date</strong>（报告时间）, <strong>report_conclusion</strong>（报告结论，自由文本）, chief_complaint, diagnosis, endoscopy, pathology, hp_status, treatment, memo</td><td><code>(patient_uuid, visit_date, visit_type, seq_no)</code> 唯一；<code>outpatient_no</code> 部分唯一（有值时）。<strong>导入幂等键</strong> <code>(患者唯一键, 就诊日期, 就诊类型)</code> —— 前者是数据库能表达「同类型同日真的来了两次」，后者是判断「这一行是不是重复」。<strong>报告时间是独立的一列，不是就诊日期的别名</strong>：就诊当天出报告、或几天后才出；缺就诊日期时导入回落到它</td></tr>
     <tr><td><code>template</code></td><td>name, basis, is_active</td><td>name 唯一</td></tr>
     <tr><td><code>template_node</code></td><td>template_uuid, seq, offset_days, task_kind, script</td><td>node 按 (template_uuid, seq) 唯一</td></tr>
     <tr><td><code>task</code></td><td>visit_uuid, template_uuid, template_name, node_seq, offset_days, due_date, task_kind, status, base_date, base_mode, origin</td><td>唯一 (visit_uuid, template_uuid, node_seq)；索引 (status, due_date)</td></tr>
@@ -97,7 +97,7 @@
   </table>
   <h3>三条建模决定</h3>
   <ul>
-    <li><strong>visit 必须独立成表</strong>：Excel 一行 = 一次就诊。同一病人两次就诊产生两条互不影响的链，改第二条不动第一条（FR-002 判据）。</li>
+    <li><strong>visit 必须独立成表</strong>：Excel 一行 = 一次就诊。同一患者两次就诊产生两条互不影响的链，改第二条不动第一条（FR-002 判据）。</li>
     <li><strong>task 存「推导四要素」而非只存日期</strong>：<code>base_date</code> + <code>offset_days</code> + <code>base_mode</code> + <code>origin</code>。到期日 = base_date + offset，随时可重算自证（NFR-007）。<code>offset_days</code> 在生成时从 <code>template_node</code> 复制进 task，模板日后被改不影响既有任务。改期重设 <code>base_date</code> 并追加 <code>task_reschedule</code>（original/new/at/reason）——等式始终成立，历史另存。</li>
     <li><strong>interval 存天数，不存「N 个月」</strong>：月长不等，存月份会在 1 月 31 日 + 1 个月这类边界上产生歧义。<code>offset_days</code> 是唯一真值源，模板界面上的「3 个月」按 90 天写入并在 UI 明示折算结果。</li>
   </ul>
@@ -132,7 +132,7 @@
 运行中 → 跨天检测(本地日期变化) → 重算角标
 稍后/静音 → 只写 local_reminder_state，不动 task
   </pre>
-  <p>提醒状态与任务状态分离：静音绝不改任务，否则「静音一次 = 漏一个病人」。</p>
+  <p>提醒状态与任务状态分离：静音绝不改任务，否则「静音一次 = 漏一个患者」。</p>
 </section>
 
 <section data-block-id="decisions">

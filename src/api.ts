@@ -106,9 +106,20 @@ export interface TimelineEntry {
   voided: boolean;
 }
 
+/** 患者信息模块（FR-012）：真表那一行的五列。 */
+export interface PatientInfo {
+  patient_no: string | null;
+  outpatient_no: string | null;
+  phone: string | null;
+  report_date: string | null;
+  report_conclusion: string | null;
+}
+
 export interface Timeline {
   patient_uuid: string;
   patient_name: string;
+  /** 患者信息（最近一次就诊的那份报告）。 */
+  patient_info: PatientInfo;
   entries: TimelineEntry[];
   chains: number;
 }

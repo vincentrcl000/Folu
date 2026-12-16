@@ -46,7 +46,7 @@ pub const MIGRATIONS: &[(i32, &str)] = &[
 ```
 
 `migrations/0002_real_sheet.sql` 对齐医生真实在用的**回访登记表**
-（`病人姓名|报告时间|病人号|门诊号|电话号码|回访时间|回访反馈|报告结论`）。
+（`患者姓名|报告时间|病人号|门诊号|电话号码|回访时间|回访反馈|报告结论`）。
 **只加列、不动旧列**：就诊日期、模板、任务、到期日全部保留 —— 那张表只覆盖「登记回访」这一件事。
 
 ```sql
@@ -217,7 +217,7 @@ pub struct NewPatient { pub patient_no: Option<String>,   // v2：病人号，�
                         pub birth_date: Option<NaiveDate>, pub phone: Option<String>,
                         pub medical_no: Option<String>, pub note: Option<String> }
 
-/// 命中既有病人时怎么办。**没有第三档「自动判断」**：静默覆盖一次，
+/// 命中既有患者时怎么办。**没有第三档「自动判断」**：静默覆盖一次，
 /// 医生就再也分不清「库里的是我改的还是导入改的」（FR-005）。
 pub enum MergePolicy {
     Skip,        // 默认：保留库中值，只返回既有 uuid
@@ -250,7 +250,7 @@ impl<'a> VisitRepo<'a> {
     /// `seq_no` 由调用方决定：默认 1；人工选「另建一条就诊」时传 2、3 …
     /// 本层不自行推导，否则同类型同日的第二次真实就诊会被悄悄合并。
     pub fn insert(&self, v: &NewVisit, seq_no: i32) -> Result<Uuid, StoreError>;
-    /// 该病人在该日期该类型下已用的最大 seq_no（0 表示还没有）。
+    /// 该患者在该日期该类型下已用的最大 seq_no（0 表示还没有）。
     pub fn max_seq_no(&self, patient: Uuid, date: NaiveDate, kind: &str)
         -> Result<i32, StoreError>;
     /// 作废：软删 visit，并在**同一事务**内把其名下 pending task 置 cancelled。
@@ -261,7 +261,7 @@ impl<'a> VisitRepo<'a> {
 **算法步 — `PatientRepo::upsert`**
 
 1. **前置校验**：`patient_no`、`phone`、`birth_date` 三者皆空 → 返回 `StoreError::PatientKeyMissing`（FR-001）。
-2. 若 `patient_no` 有值：`find_by_patient_no`；命中则进入第 4 步（**第一身份键** —— 同一病人的多份报告共用一个病人号）。
+2. 若 `patient_no` 有值：`find_by_patient_no`；命中则进入第 4 步（**第一身份键** —— 同一患者的多份报告共用一个病人号）。
 3. 否则若 `phone` 有值：`find_by_phone`；再否则 `find_by_name_birth`；命中则进入第 4 步。
 4. **命中既有行时按 `policy` 分派**：
    - `MergePolicy::Skip` → **不动库**，返回 `Existing(uuid)`。字段差异由 M-IMPORT 的冲突行机制呈现给医生，本层不判断、不合并。
@@ -287,14 +287,14 @@ impl<'a> VisitRepo<'a> {
 - **NEG-SLICE-STORE-02-1**：直接 `INSERT` 一行 `phone=NULL, birth_date=NULL` 必须被 `upsert` 拒绝并返回 `PatientKeyMissing`；绕过 `upsert` 用裸 SQL 插入时，`ux_patient_name_birth` 的 `WHERE` 子句不成立，需由 `upsert` 的前置校验兜住 —— 用例断言错误信息含字段名。
 - **INV-SLICE-STORE-02-2**：作废 visit 后，不存在指向该 visit 且 `status='pending'` 的 task。
 - **NEG-SLICE-STORE-02-2**：构造一条「绕过 `void`、直接软删 visit」的写入，随后查询「该 visit 名下 pending task」必须查得出来 —— 证明级联不是自动的，只能靠 `void` 这个唯一入口。
-- **INV-SLICE-STORE-02-3**：`MergePolicy::Skip` 下，命中既有病人时库中该行**逐字节不变**（除 `updated_at` 外）。
+- **INV-SLICE-STORE-02-3**：`MergePolicy::Skip` 下，命中既有患者时库中该行**逐字节不变**（除 `updated_at` 外）。
 - **NEG-SLICE-STORE-02-3**：把 `Skip` 分支实现成「照旧 UPDATE」后，同一手机号第二次 `upsert` 必须改掉库里的 `note`，用例报红 —— 这就是 FR-005 禁止的静默覆盖。
 - **INV-SLICE-STORE-02-5**：同一 `(patient_uuid, visit_date, visit_type)` 下，`seq_no` 从 1 起连续无重复。
 - **NEG-SLICE-STORE-02-5**：`insert(.., 1)` 两次必须撞 `ux_visit_business`；第二次改用 `max_seq_no + 1 = 2` 必须成功。
 - **INV-SLICE-STORE-02-4**：软删后的 patient 不出现在任何 `find_*` 结果里。
 - **NEG-SLICE-STORE-02-4**：把 `LIVE` 常量改成空串后，`find_by_phone` 必须返回已软删的行。
 - **RED**：`cargo test --test store_patient_visit` 的 `void_cascades_pending_tasks` 先红（`void` 未实现）。
-- **边界**：手机号带前导空格（归一在 M-IMPORT，本层只存已归一值）；同一病人两次就诊产生两条互不影响的链（FR-002）；并发两次 `upsert` 同一手机号，后者拿到 `PatientConflict` 而不是产生两行。
+- **边界**：手机号带前导空格（归一在 M-IMPORT，本层只存已归一值）；同一患者两次就诊产生两条互不影响的链（FR-002）；并发两次 `upsert` 同一手机号，后者拿到 `PatientConflict` 而不是产生两行。
 
 ### 9.3 SLICE-STORE-03 — template / template_node / task repository {#slice-store-03}
 
@@ -421,8 +421,8 @@ pub fn data_dir() -> Result<PathBuf, StoreError>;
 
 #### Quality-Attribute Handling
 
-- **INV-SLICE-STORE-05-1**：备份文件在不知道 `passphrase` 的情况下，无法从中还原出任何明文病人姓名。
-- **NEG-SLICE-STORE-05-1**：去掉加密（直接写明文库字节）后，用 `grep` 在备份文件里必须能命中一个已知病人姓名 —— 用例断言「命中即失败」。
+- **INV-SLICE-STORE-05-1**：备份文件在不知道 `passphrase` 的情况下，无法从中还原出任何明文患者姓名。
+- **NEG-SLICE-STORE-05-1**：去掉加密（直接写明文库字节）后，用 `grep` 在备份文件里必须能命中一个已知患者姓名 —— 用例断言「命中即失败」。
 - **INV-SLICE-STORE-05-2**：备份文件被改动任意 1 个字节后，`restore_backup` 必须返回 `BackupTampered` 且不修改 `db_path`。
 - **NEG-SLICE-STORE-05-2**：把 GCM 认证关掉（改用无认证模式）后，同一篡改必须被静默接受，用例报红。
 - **INV-SLICE-STORE-05-3**：`clear_all_data(confirmed=false)` 不执行任何 SQL，八表计数不变；`confirmed=true` 后八表计数全为 0。

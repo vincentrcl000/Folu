@@ -47,7 +47,7 @@ depends_on: V0-DETAIL-FOLLOWUP-001#slices
 | 文件 | 承担什么 |
 |:--|:--|
 | `src/views/TaskListView.vue` | 今日 / 逾期 / 未来三桶 + 内联登记表单 |
-| `src/views/PatientTimeline.vue` | 按就诊链分组的病史流（FR-012） |
+| `src/views/PatientTimeline.vue` | 按就诊链分组的病历流（FR-012） |
 | `src/App.vue` | 侧栏导航、角标、跨天检测（全模块共用） |
 | `src/api.ts` | IPC 契约（类型与 Rust DTO 一一对应）（全模块共用） |
 | `src/styles.css` | 设计系统：纸感底色、衬线标题、等宽数字、逾期暗红（全模块共用） |

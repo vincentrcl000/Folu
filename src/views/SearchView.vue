@@ -11,7 +11,7 @@ const total = ref(0);
 /** 1 基页码。 */
 const page = ref(1);
 const pageSize = ref(20);
-/** 病史弹窗的病人 uuid；null = 关闭（FR-012：病史一律独立弹窗）。 */
+/** 病历弹窗的患者 uuid；null = 关闭（FR-012：患者信息 + 病历，独立弹窗）。 */
 const selected = ref<string | null>(null);
 const busy = ref(false);
 const error = ref("");
@@ -141,9 +141,9 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
   <div>
     <header class="page-head">
       <div>
-        <h1 class="page-title">检索病人</h1>
+        <h1 class="page-title">检索患者</h1>
         <p class="page-note">
-          打开即列出全部病人；所有筛选条件都是「并且」：加一个条件，结果只会变少不会变多 ——
+          打开即列出全部患者；所有筛选条件都是「并且」：加一个条件，结果只会变少不会变多 ——
           这样你才敢用筛选。每页条数随窗口高度自适应。
         </p>
       </div>
@@ -187,14 +187,14 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
         </button>
         <button class="btn" @click="reset">清空条件</button>
         <span class="page-note" style="margin: 0 0 0 8px">
-          不输条件直接点「检索」也是全部病人。
+          不输条件直接点「检索」也是全部患者。
         </span>
       </div>
     </div>
 
     <section class="section reveal">
       <div class="section-head">
-        <h2 class="section-title">病人名单</h2>
+        <h2 class="section-title">患者名单</h2>
         <span class="section-count">{{ total }} 人</span>
         <div class="section-rule" />
       </div>
@@ -218,7 +218,7 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
               <td class="cell-name">{{ name }}</td>
               <td class="num cell-muted">{{ phone ?? "—" }}</td>
               <td style="width: 88px">
-                <span class="btn btn--ghost">病史 →</span>
+                <span class="btn btn--ghost">病历 →</span>
               </td>
             </tr>
           </tbody>
@@ -226,7 +226,7 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
       </div>
       <div v-else class="sheet">
         <div class="empty">
-          <span class="empty-mark">{{ total === 0 && !form.name && !form.phone && !form.diagnosis && !form.status ? "还没有病人" : "没有匹配的病人" }}</span>
+          <span class="empty-mark">{{ total === 0 && !form.name && !form.phone && !form.diagnosis && !form.status ? "还没有患者" : "没有匹配的患者" }}</span>
           {{ total === 0 && !form.name && !form.phone && !form.diagnosis && !form.status
             ? "先到「导入名单」把 Excel 导进来。"
             : "试试放宽条件，或者检查手机号是不是只输了后几位。" }}
@@ -266,9 +266,9 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
       </div>
     </section>
 
-    <!-- 病史：独立弹窗（与待回访列表同一个弹窗组件） -->
-    <Modal :open="selected !== null" title="病史" wide @close="selected = null">
-      <PatientTimeline v-if="selected" :patient-uuid="selected" />
+    <!-- 病历：独立弹窗（患者信息 + 病历；与待回访列表同一个弹窗组件） -->
+    <Modal :open="selected !== null" title="病历" wide @close="selected = null">
+      <PatientTimeline v-if="selected" :patient-uuid="selected" heading="病历" />
     </Modal>
   </div>
 </template>

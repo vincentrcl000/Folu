@@ -4,6 +4,7 @@ import {
   api,
   parseError,
   todayIso,
+  type PatientInfo,
   type SaveResult,
   type TaskCard,
   type TaskList,
@@ -198,6 +199,19 @@ async function save() {
   }
 }
 
+/** 患者信息：该行对应的那份报告（病人号 / 门诊号 / 电话号码 / 报告时间 / 报告结论）。 */
+const activeInfo = computed<PatientInfo | null>(() => {
+  const c = active.value;
+  if (!c) return null;
+  return {
+    patient_no: c.patient_no,
+    outpatient_no: c.outpatient_no,
+    phone: c.phone,
+    report_date: c.report_date,
+    report_conclusion: c.report_conclusion,
+  };
+});
+
 const BRANCH_LABEL: Record<string, string> = {
   next: "已生成下一次随访",
   redial: "未接通，已排入次日重拨",
@@ -219,9 +233,9 @@ onMounted(() => load());
         <h1 class="page-title">待回访列表</h1>
         <p
           class="page-note"
-          title="全部待办按到期日排成一条时间线：逾期在上、今日居中、未来在下。默认定位在今日；向上滚动看逾期病人，向下滚动看未来队列。右侧按钮可一键回到今日。点一行打开登记弹窗，点「病史」打开病史弹窗。"
+          title="全部待办按到期日排成一条时间线：逾期在上、今日居中、未来在下。默认定位在今日；向上滚动看逾期患者，向下滚动看未来队列。右侧按钮可一键回到今日。点一行打开合并弹窗：左栏患者信息与病历，右栏回访登记。"
         >
-          全部待办按到期日排成一条时间线：逾期在上、今日居中、未来在下。默认定位在今日；向上滚动看逾期病人，向下滚动看未来队列。
+          全部待办按到期日排成一条时间线：逾期在上、今日居中、未来在下。默认定位在今日；向上滚动看逾期患者，向下滚动看未来队列。
         </p>
       </div>
       <button class="btn" :disabled="loading" @click="load(true)">
@@ -285,7 +299,7 @@ onMounted(() => load());
             </div>
 
             <div class="btn-row wheel-actions">
-              <span class="btn btn--ghost">病史 · 登记 →</span>
+              <span class="btn btn--ghost">病历 · 登记 →</span>
             </div>
           </div>
         </template>
@@ -298,7 +312,7 @@ onMounted(() => load());
       </button>
     </div>
 
-    <!-- 合并弹窗：标题 = 该行；左病史、右回访登记，竖线隔开 -->
+    <!-- 合并弹窗：标题 = 该行；左栏 患者信息 + 病历，右栏 回访登记，竖线隔开 -->
     <Modal
       :open="active !== null"
       :title="`${active?.patient_name ?? ''}${active?.patient_no ? ' · ' + active.patient_no : ''}`"
@@ -307,9 +321,9 @@ onMounted(() => load());
     >
       <template v-if="active">
         <div class="modal-split">
-          <!-- 左栏：病史（FR-012） -->
+          <!-- 左栏：患者信息 + 病历（FR-012） -->
           <div class="modal-split-left">
-            <PatientTimeline :patient-uuid="active.patient_uuid" heading="病史" />
+            <PatientTimeline :patient-uuid="active.patient_uuid" heading="病历" :info="activeInfo" />
           </div>
 
           <!-- 右栏：回访登记 -->

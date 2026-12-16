@@ -1,6 +1,6 @@
 //! patient repository。唯一键、软删过滤、`MergePolicy` 分支都在这里。
 //!
-//! 对应 `SLICE-STORE-02`。关键退化点：命中既有病人时**默认不写库**（`Skip`）——
+//! 对应 `SLICE-STORE-02`。关键退化点：命中既有患者时**默认不写库**（`Skip`）——
 //! 静默覆盖一次，医生就再也分不清「库里的值是我改的还是导入改的」（FR-005）。
 
 use crate::date::Date;
@@ -35,7 +35,7 @@ impl Gender {
 
 #[derive(Clone, Debug)]
 pub struct NewPatient {
-    /// 病人号（来自 HIS，如 5000588065）。**第一身份键**：同一病人的多份报告共用一个号。
+    /// 病人号（来自 HIS，如 5000588065）。**第一身份键**：同一患者的多份报告共用一个号。
     pub patient_no: Option<String>,
     pub name: String,
     pub gender: Gender,
@@ -58,7 +58,7 @@ pub struct Patient {
     pub deleted: bool,
 }
 
-/// 命中既有病人时怎么办。**没有第三档「自动判断」**。
+/// 命中既有患者时怎么办。**没有第三档「自动判断」**。
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 pub enum MergePolicy {
     /// 默认：保留库中值，只返回既有 uuid，不写库。
@@ -95,9 +95,9 @@ impl std::fmt::Display for PatientError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             PatientError::KeyMissing => {
-                write!(f, "手机号与出生日期至少填一个：两者皆空的病人无法与同名同姓者区分")
+                write!(f, "手机号与出生日期至少填一个：两者皆空的患者无法与同名同姓者区分")
             }
-            PatientError::Conflict { field } => write!(f, "病人唯一键冲突（{field}）"),
+            PatientError::Conflict { field } => write!(f, "患者唯一键冲突（{field}）"),
             PatientError::Db(e) => write!(f, "{e}"),
         }
     }
@@ -174,7 +174,7 @@ impl<'a> PatientRepo<'a> {
         }
 
         // 身份键优先级：**病人号** → 手机号 → 姓名+生日。
-        // 真表里同一病人跨多份报告共用一个病人号；手机号可能没填。
+        // 真表里同一患者跨多份报告共用一个病人号；手机号可能没填。
         let existing = if has_patient_no {
             self.find_by_patient_no(p.patient_no.as_deref().unwrap().trim())?
         } else {

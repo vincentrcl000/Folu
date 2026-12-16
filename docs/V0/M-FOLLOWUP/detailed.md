@@ -16,7 +16,7 @@ depends_on: V0-DESIGN-FOLLOWUP-001#slices
 > 本文件的切片清单必须与 `V0-DESIGN-FOLLOWUP-001#slices` **完全一致**。
 >
 > 本模块是医生**每天真正动手**的地方：看清单、被提醒、打电话、登记。它的失败模式不是
-> 「算错」而是「悄悄少了一个病人」——所以每片都要能证明「没漏」。
+> 「算错」而是「悄悄少了一个患者」——所以每片都要能证明「没漏」。
 
 ## 切片清单 {#slices}
 
@@ -27,7 +27,7 @@ depends_on: V0-DESIGN-FOLLOWUP-001#slices
 | <code>SLICE-FOLLOW-03</code> | §9.3 | 回访登记表单与一等的接通状态 |
 | <code>SLICE-FOLLOW-04</code> | §9.4 | 登记保存的单事务编排 |
 | <code>SLICE-FOLLOW-05</code> | §9.5 | 反例路径：未接通重拨 / 拒访 / 结束随访 |
-| <code>SLICE-FOLLOW-06</code> | §9.6 | 病人时间线 |
+| <code>SLICE-FOLLOW-06</code> | §9.6 | 患者时间线 |
 
 ### 9.1 SLICE-FOLLOW-01 — 待回访清单 {#slice-follow-01}
 
@@ -78,8 +78,8 @@ pub fn list(today: NaiveDate, horizon_days: u32, db: &dyn TaskQuery) -> TaskList
 - 滚动容器 `scroll-snap-type: y mandatory`，每条 `scroll-snap-align: center`（老虎机式吸附，一次停一条）。
 - 打开页面 / 数据刷新后，把第一条今日任务（无今日任务时取「今天」分隔线）`scrollIntoView({block: 'center'})`。
 - 右侧悬浮按钮「回到今日」：点击后平滑滚回同一位置。
-- 点一行打开**一个合并弹窗**（`Modal.vue` 遮罩 + 对话框）：标题 = 该行（病人姓名 · 病人号）；
-  左栏 = 病史（`PatientTimeline`，FR-012），右栏 = 回访登记表单，两栏之间一条竖线（`.modal-split`）。
+- 点一行打开**一个合并弹窗**（`Modal.vue` 遮罩 + 对话框）：标题 = 该行（患者姓名 · 病人号）；
+  左栏 = 病历（`PatientTimeline`，FR-012），右栏 = 回访登记表单，两栏之间一条竖线（`.modal-split`）。
   **弹窗加宽且两栏不对称**：宽 `min(1180px, 100%)`，右栏（登记）比左栏宽（`1fr : 1.5fr`），右栏的「回访反馈」多行框加高到 `min-height: 132px`（约 5 行）。
   关闭弹窗不重置列表滚动位置。
 
@@ -154,7 +154,7 @@ pub fn badge(today: NaiveDate, q: &dyn TaskQuery) -> Badge;
 - **INV-SLICE-FOLLOW-02-2**：`Snooze(1h)` 后 `now + 59min` 时 `should_popup == false`，`now + 61min` 时 `== true`。
 - **NEG-SLICE-FOLLOW-02-2**：把 `snoozed_until` 比较写成 `>= now` 之外的方向（例如 `<=`）后，窗口内的断言必须报红。
 - **INV-SLICE-FOLLOW-02-3**：`apply` 的任何分支都不改变 `task` 表 —— 静音前后对 `task` 全表做字节快照比对，必须完全相同。
-- **NEG-SLICE-FOLLOW-02-3**：把 `DismissToday` 实现成顺带 `UPDATE task SET status='skipped'` 后，快照比对必须报红（「静音一次 = 漏一个病人」）。
+- **NEG-SLICE-FOLLOW-02-3**：把 `DismissToday` 实现成顺带 `UPDATE task SET status='skipped'` 后，快照比对必须报红（「静音一次 = 漏一个患者」）。
 - **INV-SLICE-FOLLOW-02-4**：断网且系统通知权限关闭时，`should_popup` 与 `badge` 仍能工作（二者只依赖本地库）。
 - **NEG-SLICE-FOLLOW-02-4**：把 `badge` 改成依赖系统通知的回执数后，断网场景必须得到 `Badge{0,0}`，断言报红。
 - **RED**：`cargo test --test follow_reminder` 的 `dismiss_survives_restart` 先红。
@@ -211,11 +211,11 @@ pub fn validate(draft: &RecordDraft) -> Result<(), RecordError>;
    `next_visit < contact_date` 拒绝（不能把下次回访排到本次回访之前）。
    两种填法（日历 / 数字+单位）在界面层归一到同一个日期，后端只认日期。
 
-**呈现**：在待回访列表里，登记表单是**合并弹窗的右栏**（左栏是病史，竖线隔开，标题=该行）；
+**呈现**：在待回访列表里，登记表单是**合并弹窗的右栏**（左栏是病历，竖线隔开，标题=该行）；
 弹窗内字段与上面一致，保存成功后关闭弹窗、列表滚动位置不变。右栏比左栏宽（`1fr : 1.5fr`），
 「回访反馈」多行框 `min-height: 132px` —— 它是主字段，医生要写一整句话。
 
-**为什么 `script`（话术）跟着记录存**：同一病人下次回访时医生要看得见上次说了什么；
+**为什么 `script`（话术）跟着记录存**：同一患者下次回访时医生要看得见上次说了什么；
 话术内容属实施期可补项（spec#open-questions 第 3 条），V0 允许为空。
 
 #### Quality-Attribute Handling
@@ -231,7 +231,7 @@ pub fn validate(draft: &RecordDraft) -> Result<(), RecordError>;
 - **INV-SLICE-FOLLOW-03-3**：`contact_date > today` 一律拒绝。
 - **NEG-SLICE-FOLLOW-03-3**：允许未来日期后，一条 3 天后的登记必须入库并让「本月已访」统计提前膨胀，断言报红。
 - **RED**：`cargo test --test follow_form` 的 `non_connected_disables_clinical_fields` 先红。
-- **边界**：`contact_date` 早于 `due_date` 很多（提前回访）；`channel` 为 `Visit`（病人直接来诊）；同一天二次登记同一任务（第二次应被 `record.task_uuid` 唯一约束拒绝）。
+- **边界**：`contact_date` 早于 `due_date` 很多（提前回访）；`channel` 为 `Visit`（患者直接来诊）；同一天二次登记同一任务（第二次应被 `record.task_uuid` 唯一约束拒绝）。
 
 ### 9.4 SLICE-FOLLOW-04 — 登记保存的单事务编排 {#slice-follow-04}
 
@@ -314,11 +314,11 @@ pub struct SaveOutcome { pub record_uuid: Uuid, pub next: Option<NextTaskInfo> }
 - **INV-SLICE-FOLLOW-05-3**：`route` 是全项目唯一的接通状态分派点（静态断言：`match connect_status` 只出现在 `route` 与 `editable_fields` 两处）。
 - **NEG-SLICE-FOLLOW-05-3**：在 UI 层再写一个 `if status == Unreachable` 后，静态检查必须报红 —— 分散判断会让三条路径逐渐不一致。
 - **INV-SLICE-FOLLOW-05-4**：`Refused` 仍产生次日任务（不静默终止随访）。
-- **NEG-SLICE-FOLLOW-05-4**：把 `Refused` 并入 `End` 后，拒访一次即从清单消失，断言报红 —— 那等于悄悄丢掉一个病人。
+- **NEG-SLICE-FOLLOW-05-4**：把 `Refused` 并入 `End` 后，拒访一次即从清单消失，断言报红 —— 那等于悄悄丢掉一个患者。
 - **RED**：`cargo test --test follow_branches` 的 `refused_still_redials` 先红。
-- **边界**：连续三次未接通（三次 redial，第三次仍是次日）；`WrongNumber` 后医生改号再访（正常 `Connected`）；`End` 后同一病人新就诊（新 visit → 新链，可继续随访）。
+- **边界**：连续三次未接通（三次 redial，第三次仍是次日）；`WrongNumber` 后医生改号再访（正常 `Connected`）；`End` 后同一患者新就诊（新 visit → 新链，可继续随访）。
 
-### 9.6 SLICE-FOLLOW-06 — 病人时间线 {#slice-follow-06}
+### 9.6 SLICE-FOLLOW-06 — 患者时间线 {#slice-follow-06}
 
 #### Implementation Spec
 
@@ -339,31 +339,46 @@ pub fn timeline(patient: Uuid, q: &dyn TimelineQuery) -> Vec<TimelineEntry>;
 
 **算法步**
 
-1. 取该病人全部 `visit`（含作废的，标灰），按 `visit_date` 升序编号，生成 `chain_label`。
+1. 取该患者全部 `visit`（含作废的，标灰），按 `visit_date` 升序编号，生成 `chain_label`。
 2. 对每条 visit 取其下 task 与 record。
 3. 合并为一条按 `at` 降序的流（最近的在最上）。
 4. **按链分组呈现**：同一 `visit_uuid` 的条目在视觉上归到同一 `chain_label` 下，但时间顺序仍是全局的 —— 医生既要看「这次就诊后发生了什么」，也要看「最近的总体情况」。
 5. 作废 visit 的条目保留但标记「已作废」，其 task 若被取消也一并显示原因。
 
-**呈现**：病史以弹窗打开（`Modal.vue`）—— 在待回访列表里是**合并弹窗的左栏**（右栏是登记表单，竖线隔开，标题=该行）；在检索病人里是独立的病史弹窗；都不内联在页面里。**左栏小标题只写「病史」，不再重复病人姓名**（弹窗标题已含），检索弹窗里仍写「{姓名} 的病史」。
+**呈现**：病历以弹窗打开（`Modal.vue`）—— 在待回访列表里是**合并弹窗的左栏**（右栏是登记表单，竖线隔开，标题=该行）；在检索患者里是独立的病历弹窗；都不内联在页面里。**左栏小标题只写「病历」，不再重复患者姓名**（弹窗标题已含），检索弹窗里仍写「{姓名} 的病历」。
 
-**为什么不能把 visit 与 task 合成一条查询**：一个病人两次就诊是两条**互不影响**的链
-（FR-002）。用 `JOIN` 拍平后，第二次就诊的记录会挂到第一次的链上，医生看到的病史顺序是错的。
+**患者信息模块**（病历上方，FR-012）：五列 —— `patient_no` 病人号、`outpatient_no` 门诊号、
+`phone` 电话号码、`report_date` 报告时间、`report_conclusion` 报告结论。数据来自 `TimelineDto.patient_info`
+（最近一次就诊的那份报告）；在待回访列表的合并弹窗里用该行任务卡上的同一组字段（那一行对应的那份报告）。
+
+```rust
+pub struct PatientInfoDto {
+    pub patient_no: Option<String>,
+    pub outpatient_no: Option<String>,
+    pub phone: Option<String>,
+    pub report_date: Option<String>,
+    pub report_conclusion: Option<String>,
+}
+// TimelineDto 增 patient_info: PatientInfoDto
+```
+
+**为什么不能把 visit 与 task 合成一条查询**：一个患者两次就诊是两条**互不影响**的链
+（FR-002）。用 `JOIN` 拍平后，第二次就诊的记录会挂到第一次的链上，医生看到的病历顺序是错的。
 
 #### Quality-Attribute Handling
 
-- **INV-SLICE-FOLLOW-06-1**：一个病人两次就诊两条链时，时间线出现两个不同的 `chain_label`，且每条记录的 `visit_uuid` 归属正确。
+- **INV-SLICE-FOLLOW-06-1**：一个患者两次就诊两条链时，时间线出现两个不同的 `chain_label`，且每条记录的 `visit_uuid` 归属正确。
 - **NEG-SLICE-FOLLOW-06-1**：把查询拍平成「patient → record」两表 JOIN 后，第二次就诊的记录必须错挂到第一条链，断言报红。
 - **INV-SLICE-FOLLOW-06-2**：时间线按 `at` 降序，且同一 `at` 的条目顺序稳定（按 `visit_uuid` 再按 `kind`）。
 - **NEG-SLICE-FOLLOW-06-2**：去掉稳定排序键后，同一日期的多条记录顺序在两次调用间可能不同，断言报红。
 - **INV-SLICE-FOLLOW-06-3**：作废 visit 的条目仍在时间线里可见（不得消失）。
-- **NEG-SLICE-FOLLOW-06-3**：把软删过滤套到 visit 上后，作废就诊的记录会整体消失，断言报红 —— 病史不能因为「作废」而断档。
+- **NEG-SLICE-FOLLOW-06-3**：把软删过滤套到 visit 上后，作废就诊的记录会整体消失，断言报红 —— 病历不能因为「作废」而断档。
 - **RED**：`cargo test --test follow_timeline` 的 `two_chains_stay_separate` 先红。
-- **边界**：只有一次就诊（单链）；只有 visit 没有 task（刚导入未生成）；作废 visit 但其 task 仍 pending（应显示「已取消」原因）；同一病人 10 次就诊。
+- **边界**：只有一次就诊（单链）；只有 visit 没有 task（刚导入未生成）；作废 visit 但其 task 仍 pending（应显示「已取消」原因）；同一患者 10 次就诊。
 
 ## 偏差登记 {#deviation}
 
 | # | 偏差 | 裁决 | 去向 |
 |:--|:--|:--|:--|
-| d-2 | 设计把登记表单列为独立组件 `RecordForm.vue`，实现把表单放在 `TaskListView.vue` 内 | design-fix → 已闭合 | 表单只在这个上下文里出现（它的入参就是被选中的那一条任务卡）；拆成子组件要额外透传「选中的卡片 + 刷新回调」，换不来任何复用。设计 delta 已改为两组件：`TaskListView.vue`（清单 + 内联登记）与 `PatientTimeline.vue`（病史流） |
+| d-2 | 设计把登记表单列为独立组件 `RecordForm.vue`，实现把表单放在 `TaskListView.vue` 内 | design-fix → 已闭合 | 表单只在这个上下文里出现（它的入参就是被选中的那一条任务卡）；拆成子组件要额外透传「选中的卡片 + 刷新回调」，换不来任何复用。设计 delta 已改为两组件：`TaskListView.vue`（清单 + 内联登记）与 `PatientTimeline.vue`（病历流） |
 | d-1 | §9.4 的「登记后生成下一周期」与 FR-004 的「一次就诊预生成全部节点任务」在模板有多节点时冲突：登记节点 1 时节点 2 的任务**已经存在**，再生成会撞 `ux_task_business`（同一 visit+template+node_seq） | design-fix → 已闭合 | 补一条判定规则：**下一节点任务已存在时，登记只关当前任务、不新建**（`next_task = None`），并把已存在任务的到期日回显给界面；只有链条要超出模板已有节点时（开放式随访）才真正新建。落点在 `bin/folu.rs::register_cmd` 的 `next_already_exists` 分岔 |

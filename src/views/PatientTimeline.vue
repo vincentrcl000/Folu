@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { api, parseError, type Timeline } from "../api";
+import { api, parseError, type PatientInfo, type Timeline } from "../api";
 
 const props = defineProps<{
   patientUuid: string | null;
-  /** 小标题：默认「{姓名} 的病史」；合并弹窗里传「病史」（弹窗标题已含姓名，不再重复）。 */
+  /** 小标题：默认「{姓名} 的病历」；合并弹窗里传「病历」（弹窗标题已含姓名，不再重复）。 */
   heading?: string;
+  /** 患者信息：不传则用时间线接口返回的（最近一次就诊）；待回访列表传该行任务卡上的五列。 */
+  info?: PatientInfo | null;
 }>();
 
 const timeline = ref<Timeline | null>(null);
@@ -28,6 +30,8 @@ const groups = computed(() => {
   }
   return order.map((k) => byChain.get(k)!);
 });
+
+const showInfo = computed<PatientInfo | null>(() => props.info ?? timeline.value?.patient_info ?? null);
 
 const KIND_MARK: Record<string, string> = {
   visit: "诊",
@@ -59,11 +63,35 @@ watch(() => props.patientUuid, load, { immediate: true });
   <div>
     <div v-if="error" class="notice notice--alarm">{{ error }}</div>
 
-    <div v-if="loading" class="empty">读取病史…</div>
+    <div v-if="loading" class="empty">读取病历…</div>
 
     <template v-else-if="timeline">
+      <!-- 患者信息：真表那一行的五列（病人号 / 门诊号 / 电话号码 / 报告时间 / 报告结论） -->
+      <div v-if="showInfo" class="patient-info">
+        <div class="patient-info-cell">
+          <span class="field-label">病人号</span>
+          <span class="num">{{ showInfo.patient_no ?? "—" }}</span>
+        </div>
+        <div class="patient-info-cell">
+          <span class="field-label">门诊号</span>
+          <span class="num">{{ showInfo.outpatient_no ?? "—" }}</span>
+        </div>
+        <div class="patient-info-cell">
+          <span class="field-label">电话号码</span>
+          <span class="num">{{ showInfo.phone ?? "—" }}</span>
+        </div>
+        <div class="patient-info-cell">
+          <span class="field-label">报告时间</span>
+          <span class="num">{{ showInfo.report_date ?? "—" }}</span>
+        </div>
+        <div class="patient-info-cell patient-info-cell--wide">
+          <span class="field-label">报告结论</span>
+          <span>{{ showInfo.report_conclusion ?? "—" }}</span>
+        </div>
+      </div>
+
       <div class="section-head" style="margin-bottom: 12px">
-        <h2 class="section-title">{{ heading ?? `${timeline.patient_name} 的病史` }}</h2>
+        <h2 class="section-title">{{ heading ?? `${timeline.patient_name} 的病历` }}</h2>
         <span class="section-count">
           {{ timeline.chains }} 条就诊链 · {{ timeline.entries.length }} 条记录
         </span>
@@ -103,14 +131,14 @@ watch(() => props.patientUuid, load, { immediate: true });
       </div>
 
       <div v-if="!timeline.entries.length" class="empty">
-        <span class="empty-mark">还没有病史</span>
-        这位病人导进来之后还没有就诊与回访记录。
+        <span class="empty-mark">还没有病历</span>
+        这位患者导进来之后还没有就诊与回访记录。
       </div>
     </template>
 
     <div v-else class="empty">
-      <span class="empty-mark">选择一位病人</span>
-      在左侧检索并点一行，这里显示他的完整病史。
+      <span class="empty-mark">选择一位患者</span>
+      在左侧检索并点一行，这里显示他的完整病历。
     </div>
   </div>
 </template>

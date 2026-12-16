@@ -694,7 +694,7 @@ h3 {
   user-select: none;
 }
 
-/* ---------- 弹窗（登记回访单 / 病史） ---------- */
+/* ---------- 弹窗（登记回访单 / 病历） ---------- */
 
 .modal-backdrop {
   position: fixed;
@@ -897,11 +897,11 @@ h3 {
   writing-mode: vertical-rl;
 }
 
-/* ---------- 合并弹窗：左病史 / 右回访登记，竖线隔开 ---------- */
+/* ---------- 合并弹窗：左病历 / 右回访登记，竖线隔开 ---------- */
 
 .modal-split {
   display: grid;
-  /* 不对称：右栏（回访登记）比左栏（病史）宽 —— 登记是主操作 */
+  /* 不对称：右栏（回访登记）比左栏（病历）宽 —— 登记是主操作 */
   grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1.5fr);
   gap: 0 18px;
   align-items: start;
@@ -935,4 +935,33 @@ h3 {
 
 .modal-split-left {
   grid-column: 1;
+}
+
+/* ---------- 患者信息模块（病历上方，FR-012） ---------- */
+
+.patient-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px 16px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  background: var(--paper-sunk);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.patient-info-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.patient-info-cell--wide {
+  grid-column: 1 / -1;
+}
+
+.patient-info-cell .field-label {
+  font-size: 10.5px;
 }

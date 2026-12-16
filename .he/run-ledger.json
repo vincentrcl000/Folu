@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "revision": 647,
+  "revision": 799,
   "created_at": "2026-12-10T15:36:15Z",
-  "written_at": "2026-12-16T16:29:52Z",
+  "written_at": "2026-12-16T23:51:15Z",
   "line": "a",
   "iterations": [
     {
@@ -14512,6 +14512,3428 @@
       "evidence": {
         "findings_closed": 6,
         "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:29Z",
+      "kind": "audit",
+      "node": "n-0001",
+      "stage": "position",
+      "ok": true,
+      "digest": "1e46e482ccf9b83a",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:29Z",
+      "kind": "gate",
+      "node": "n-0001",
+      "stage": "position",
+      "ok": false,
+      "reason": "evidence"
+    },
+    {
+      "at": "2026-12-16T23:49:30Z",
+      "kind": "audit",
+      "node": "n-0002",
+      "stage": "requirement",
+      "ok": true,
+      "digest": "ed4311a3d7e5d407",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:30Z",
+      "node": "n-0002",
+      "stage": "requirement",
+      "ok": true,
+      "gate": "requirement.* + audit.receipt 全过",
+      "advance": {
+        "converged": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "requirement.traceable",
+          "ok": true
+        },
+        {
+          "id": "requirement.criteria",
+          "ok": true
+        },
+        {
+          "id": "requirement.review",
+          "ok": true
+        }
+      ],
+      "digest": "ed4311a3d7e5d407",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:30Z",
+      "kind": "audit",
+      "node": "n-0003",
+      "stage": "architecture",
+      "ok": true,
+      "digest": "72bd7604ed7e54a0",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:30Z",
+      "node": "n-0003",
+      "stage": "architecture",
+      "ok": true,
+      "gate": "artifacts.present/shape/registered + architecture.modules + audit.receipt 全过",
+      "advance": {
+        "converged": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "architecture.modules",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "72bd7604ed7e54a0",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:30Z",
+      "kind": "audit",
+      "node": "n-0004",
+      "stage": "design",
+      "ok": true,
+      "digest": "9fd02dbf2e34430f",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:30Z",
+      "node": "n-0004",
+      "stage": "design",
+      "ok": true,
+      "gate": "artifacts.present/shape/registered + design.slices + audit.receipt 全过",
+      "advance": {
+        "converged": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "design.anchoring",
+          "ok": true
+        },
+        {
+          "id": "design.slices",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "9fd02dbf2e34430f",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:30Z",
+      "kind": "audit",
+      "node": "n-0009",
+      "stage": "detail",
+      "ok": true,
+      "digest": "3e9f2d7a1c7a00dc",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:30Z",
+      "node": "n-0009",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "3e9f2d7a1c7a00dc",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:31Z",
+      "node": "n-0009",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "3e9f2d7a1c7a00dc",
+      "evidence": {
+        "command": "cargo test --test store store_01",
+        "exit_code": 0,
+        "digest": "862ce214f2eb6ba4"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:31Z",
+      "node": "n-0009",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "3e9f2d7a1c7a00dc",
+      "evidence": {
+        "cases": [
+          "unit:store_01"
+        ],
+        "verdict": "SLICE-STORE-01 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:31Z",
+      "node": "n-0009",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "3e9f2d7a1c7a00dc",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:31Z",
+      "kind": "audit",
+      "node": "n-0014",
+      "stage": "detail",
+      "ok": true,
+      "digest": "eed2595989239535",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:31Z",
+      "node": "n-0014",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "eed2595989239535",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:32Z",
+      "node": "n-0014",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "eed2595989239535",
+      "evidence": {
+        "command": "cargo test --test store store_02",
+        "exit_code": 0,
+        "digest": "f297df18d4eefa7e"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:32Z",
+      "node": "n-0014",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "eed2595989239535",
+      "evidence": {
+        "cases": [
+          "unit:store_02"
+        ],
+        "verdict": "SLICE-STORE-02 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:32Z",
+      "node": "n-0014",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "eed2595989239535",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:32Z",
+      "kind": "audit",
+      "node": "n-0015",
+      "stage": "detail",
+      "ok": true,
+      "digest": "ce82c557717eeba1",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:32Z",
+      "node": "n-0015",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "ce82c557717eeba1",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:32Z",
+      "node": "n-0015",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "ce82c557717eeba1",
+      "evidence": {
+        "command": "cargo test --test store store_03",
+        "exit_code": 0,
+        "digest": "cffbf17f4e6576b9"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:32Z",
+      "node": "n-0015",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "ce82c557717eeba1",
+      "evidence": {
+        "cases": [
+          "unit:store_03"
+        ],
+        "verdict": "SLICE-STORE-03 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:32Z",
+      "node": "n-0015",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "ce82c557717eeba1",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:32Z",
+      "kind": "audit",
+      "node": "n-0016",
+      "stage": "detail",
+      "ok": true,
+      "digest": "11999ceda78f8bd7",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:32Z",
+      "node": "n-0016",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "11999ceda78f8bd7",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:33Z",
+      "node": "n-0016",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "11999ceda78f8bd7",
+      "evidence": {
+        "command": "cargo test --test store store_04",
+        "exit_code": 0,
+        "digest": "0c38c686d6c0edef"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:33Z",
+      "node": "n-0016",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "11999ceda78f8bd7",
+      "evidence": {
+        "cases": [
+          "unit:store_04"
+        ],
+        "verdict": "SLICE-STORE-04 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:33Z",
+      "node": "n-0016",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "11999ceda78f8bd7",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:33Z",
+      "kind": "audit",
+      "node": "n-0017",
+      "stage": "detail",
+      "ok": true,
+      "digest": "b09708e97bc675e1",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:33Z",
+      "node": "n-0017",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "b09708e97bc675e1",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:34Z",
+      "node": "n-0017",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "b09708e97bc675e1",
+      "evidence": {
+        "command": "cargo test --test store store_05",
+        "exit_code": 0,
+        "digest": "29aff2e9d1a036fd"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:34Z",
+      "node": "n-0017",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "b09708e97bc675e1",
+      "evidence": {
+        "cases": [
+          "unit:store_05"
+        ],
+        "verdict": "SLICE-STORE-05 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:34Z",
+      "node": "n-0017",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "b09708e97bc675e1",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:34Z",
+      "kind": "audit",
+      "node": "n-0005",
+      "stage": "design",
+      "ok": true,
+      "digest": "615c6ca114cba1af",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:34Z",
+      "node": "n-0005",
+      "stage": "design",
+      "ok": true,
+      "gate": "artifacts.present/shape/registered + design.slices + audit.receipt 全过",
+      "advance": {
+        "converged": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "design.anchoring",
+          "ok": true
+        },
+        {
+          "id": "design.slices",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "615c6ca114cba1af",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:34Z",
+      "kind": "audit",
+      "node": "n-0010",
+      "stage": "detail",
+      "ok": true,
+      "digest": "0779c85f3dc8151d",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:34Z",
+      "node": "n-0010",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "0779c85f3dc8151d",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:34Z",
+      "node": "n-0010",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "0779c85f3dc8151d",
+      "evidence": {
+        "command": "cargo test --test schedule sched_01",
+        "exit_code": 0,
+        "digest": "42d4e74943350114"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:34Z",
+      "node": "n-0010",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "0779c85f3dc8151d",
+      "evidence": {
+        "cases": [
+          "unit:sched_01"
+        ],
+        "verdict": "SLICE-SCHED-01 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:35Z",
+      "node": "n-0010",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "0779c85f3dc8151d",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:35Z",
+      "kind": "audit",
+      "node": "n-0018",
+      "stage": "detail",
+      "ok": true,
+      "digest": "9e8f7a80bb78041e",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:35Z",
+      "node": "n-0018",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "9e8f7a80bb78041e",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:35Z",
+      "node": "n-0018",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "9e8f7a80bb78041e",
+      "evidence": {
+        "command": "cargo test --test schedule sched_02",
+        "exit_code": 0,
+        "digest": "9301ae2f4ad181e5"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:35Z",
+      "node": "n-0018",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "9e8f7a80bb78041e",
+      "evidence": {
+        "cases": [
+          "unit:sched_02"
+        ],
+        "verdict": "SLICE-SCHED-02 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:35Z",
+      "node": "n-0018",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "9e8f7a80bb78041e",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:35Z",
+      "kind": "audit",
+      "node": "n-0019",
+      "stage": "detail",
+      "ok": true,
+      "digest": "ad9118fe6e19978e",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:35Z",
+      "node": "n-0019",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "ad9118fe6e19978e",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:35Z",
+      "node": "n-0019",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "ad9118fe6e19978e",
+      "evidence": {
+        "command": "cargo test --test schedule sched_03",
+        "exit_code": 0,
+        "digest": "5c05d0ad71bdd3f6"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:35Z",
+      "node": "n-0019",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "ad9118fe6e19978e",
+      "evidence": {
+        "cases": [
+          "unit:sched_03"
+        ],
+        "verdict": "SLICE-SCHED-03 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:36Z",
+      "node": "n-0019",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "ad9118fe6e19978e",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:36Z",
+      "kind": "audit",
+      "node": "n-0020",
+      "stage": "detail",
+      "ok": true,
+      "digest": "8b4da1269109d8af",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:36Z",
+      "node": "n-0020",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "8b4da1269109d8af",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:36Z",
+      "node": "n-0020",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "8b4da1269109d8af",
+      "evidence": {
+        "command": "cargo test --test schedule sched_04",
+        "exit_code": 0,
+        "digest": "45e7c02b198fc9c3"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:36Z",
+      "node": "n-0020",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "8b4da1269109d8af",
+      "evidence": {
+        "cases": [
+          "unit:sched_04"
+        ],
+        "verdict": "SLICE-SCHED-04 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:36Z",
+      "node": "n-0020",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "8b4da1269109d8af",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:36Z",
+      "kind": "audit",
+      "node": "n-0021",
+      "stage": "detail",
+      "ok": true,
+      "digest": "13553d73c20b9c1a",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:36Z",
+      "node": "n-0021",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "13553d73c20b9c1a",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:37Z",
+      "node": "n-0021",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "13553d73c20b9c1a",
+      "evidence": {
+        "command": "cargo test --test schedule sched_05",
+        "exit_code": 0,
+        "digest": "0be3b68b6f6c6b98"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:37Z",
+      "node": "n-0021",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "13553d73c20b9c1a",
+      "evidence": {
+        "cases": [
+          "unit:sched_05"
+        ],
+        "verdict": "SLICE-SCHED-05 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:37Z",
+      "node": "n-0021",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "13553d73c20b9c1a",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:37Z",
+      "kind": "audit",
+      "node": "n-0006",
+      "stage": "design",
+      "ok": true,
+      "digest": "c542255bccac7397",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:37Z",
+      "node": "n-0006",
+      "stage": "design",
+      "ok": true,
+      "gate": "artifacts.present/shape/registered + design.slices + audit.receipt 全过",
+      "advance": {
+        "converged": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "design.anchoring",
+          "ok": true
+        },
+        {
+          "id": "design.slices",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "c542255bccac7397",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:37Z",
+      "kind": "audit",
+      "node": "n-0011",
+      "stage": "detail",
+      "ok": true,
+      "digest": "59705626a024985d",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:37Z",
+      "node": "n-0011",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "59705626a024985d",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:37Z",
+      "node": "n-0011",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "59705626a024985d",
+      "evidence": {
+        "command": "cargo test --test import import_01",
+        "exit_code": 0,
+        "digest": "369e2eb7fd1cf55a"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:37Z",
+      "node": "n-0011",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "59705626a024985d",
+      "evidence": {
+        "cases": [
+          "unit:import_01"
+        ],
+        "verdict": "SLICE-IMPORT-01 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:38Z",
+      "node": "n-0011",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "59705626a024985d",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:38Z",
+      "kind": "audit",
+      "node": "n-0022",
+      "stage": "detail",
+      "ok": true,
+      "digest": "0d65ce20d30fa8d0",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:38Z",
+      "node": "n-0022",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "0d65ce20d30fa8d0",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:38Z",
+      "node": "n-0022",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "0d65ce20d30fa8d0",
+      "evidence": {
+        "command": "cargo test --test import import_02",
+        "exit_code": 0,
+        "digest": "d2280f09ae2ebef8"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:38Z",
+      "node": "n-0022",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "0d65ce20d30fa8d0",
+      "evidence": {
+        "cases": [
+          "unit:import_02"
+        ],
+        "verdict": "SLICE-IMPORT-02 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:38Z",
+      "node": "n-0022",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "0d65ce20d30fa8d0",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:38Z",
+      "kind": "audit",
+      "node": "n-0023",
+      "stage": "detail",
+      "ok": true,
+      "digest": "df2942908c8b39dd",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:38Z",
+      "node": "n-0023",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "df2942908c8b39dd",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:39Z",
+      "node": "n-0023",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "df2942908c8b39dd",
+      "evidence": {
+        "command": "cargo test --test import import_03",
+        "exit_code": 0,
+        "digest": "5db36cd3561035db"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:39Z",
+      "node": "n-0023",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "df2942908c8b39dd",
+      "evidence": {
+        "cases": [
+          "unit:import_03"
+        ],
+        "verdict": "SLICE-IMPORT-03 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:39Z",
+      "node": "n-0023",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "df2942908c8b39dd",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:39Z",
+      "kind": "audit",
+      "node": "n-0024",
+      "stage": "detail",
+      "ok": true,
+      "digest": "9ae0bce037db6793",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:39Z",
+      "node": "n-0024",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "9ae0bce037db6793",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:39Z",
+      "node": "n-0024",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "9ae0bce037db6793",
+      "evidence": {
+        "command": "cargo test --test import import_04",
+        "exit_code": 0,
+        "digest": "c1af5f30f533ba71"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:39Z",
+      "node": "n-0024",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "9ae0bce037db6793",
+      "evidence": {
+        "cases": [
+          "unit:import_04"
+        ],
+        "verdict": "SLICE-IMPORT-04 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:39Z",
+      "node": "n-0024",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "9ae0bce037db6793",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:39Z",
+      "kind": "audit",
+      "node": "n-0025",
+      "stage": "detail",
+      "ok": true,
+      "digest": "a1b2da47cce17f61",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:39Z",
+      "node": "n-0025",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "a1b2da47cce17f61",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:40Z",
+      "node": "n-0025",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "a1b2da47cce17f61",
+      "evidence": {
+        "command": "cargo test --test import import_05",
+        "exit_code": 0,
+        "digest": "24b671bc97b264cd"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:40Z",
+      "node": "n-0025",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "a1b2da47cce17f61",
+      "evidence": {
+        "cases": [
+          "unit:import_05"
+        ],
+        "verdict": "SLICE-IMPORT-05 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:40Z",
+      "node": "n-0025",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "a1b2da47cce17f61",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:40Z",
+      "kind": "audit",
+      "node": "n-0026",
+      "stage": "detail",
+      "ok": true,
+      "digest": "17abe2342fb7f7ac",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:40Z",
+      "node": "n-0026",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "17abe2342fb7f7ac",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:40Z",
+      "node": "n-0026",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "17abe2342fb7f7ac",
+      "evidence": {
+        "command": "cargo test --test import import_06",
+        "exit_code": 0,
+        "digest": "35ebe4ab8fd8d6e6"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:40Z",
+      "node": "n-0026",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "17abe2342fb7f7ac",
+      "evidence": {
+        "cases": [
+          "unit:import_06"
+        ],
+        "verdict": "SLICE-IMPORT-06 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:40Z",
+      "node": "n-0026",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "17abe2342fb7f7ac",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:40Z",
+      "kind": "audit",
+      "node": "n-0007",
+      "stage": "design",
+      "ok": true,
+      "digest": "1e85644206ff01dc",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:40Z",
+      "node": "n-0007",
+      "stage": "design",
+      "ok": true,
+      "gate": "artifacts.present/shape/registered + design.slices + audit.receipt 全过",
+      "advance": {
+        "converged": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "design.anchoring",
+          "ok": true
+        },
+        {
+          "id": "design.slices",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "1e85644206ff01dc",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:41Z",
+      "kind": "audit",
+      "node": "n-0012",
+      "stage": "detail",
+      "ok": true,
+      "digest": "aee8f3bed21e3cc2",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:41Z",
+      "node": "n-0012",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "aee8f3bed21e3cc2",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:41Z",
+      "node": "n-0012",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "aee8f3bed21e3cc2",
+      "evidence": {
+        "command": "cargo test --test followup follow_01",
+        "exit_code": 0,
+        "digest": "647c0c57cb3e772f"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:41Z",
+      "node": "n-0012",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "aee8f3bed21e3cc2",
+      "evidence": {
+        "cases": [
+          "unit:follow_01"
+        ],
+        "verdict": "SLICE-FOLLOW-01 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:41Z",
+      "node": "n-0012",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "aee8f3bed21e3cc2",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:41Z",
+      "kind": "audit",
+      "node": "n-0027",
+      "stage": "detail",
+      "ok": true,
+      "digest": "6e14c8c515c784ca",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:41Z",
+      "node": "n-0027",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "6e14c8c515c784ca",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:41Z",
+      "node": "n-0027",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "6e14c8c515c784ca",
+      "evidence": {
+        "command": "cargo test --test followup follow_02",
+        "exit_code": 0,
+        "digest": "0f340f8cae440aac"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:42Z",
+      "node": "n-0027",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "6e14c8c515c784ca",
+      "evidence": {
+        "cases": [
+          "unit:follow_02"
+        ],
+        "verdict": "SLICE-FOLLOW-02 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:42Z",
+      "node": "n-0027",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "6e14c8c515c784ca",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:42Z",
+      "kind": "audit",
+      "node": "n-0028",
+      "stage": "detail",
+      "ok": true,
+      "digest": "b7f304c3492ca434",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:42Z",
+      "node": "n-0028",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "b7f304c3492ca434",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:42Z",
+      "node": "n-0028",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "b7f304c3492ca434",
+      "evidence": {
+        "command": "cargo test --test followup follow_03",
+        "exit_code": 0,
+        "digest": "e79e8100ead277a2"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:42Z",
+      "node": "n-0028",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "b7f304c3492ca434",
+      "evidence": {
+        "cases": [
+          "unit:follow_03"
+        ],
+        "verdict": "SLICE-FOLLOW-03 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:42Z",
+      "node": "n-0028",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "b7f304c3492ca434",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:42Z",
+      "kind": "audit",
+      "node": "n-0029",
+      "stage": "detail",
+      "ok": true,
+      "digest": "01b13ba7138339e2",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:42Z",
+      "node": "n-0029",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "01b13ba7138339e2",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:42Z",
+      "node": "n-0029",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "01b13ba7138339e2",
+      "evidence": {
+        "command": "cargo test --test followup follow_04",
+        "exit_code": 0,
+        "digest": "ed412884e7326bc4"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:43Z",
+      "node": "n-0029",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "01b13ba7138339e2",
+      "evidence": {
+        "cases": [
+          "unit:follow_04"
+        ],
+        "verdict": "SLICE-FOLLOW-04 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:43Z",
+      "node": "n-0029",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "01b13ba7138339e2",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:43Z",
+      "kind": "audit",
+      "node": "n-0030",
+      "stage": "detail",
+      "ok": true,
+      "digest": "cd9e14634a3c3c4c",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:43Z",
+      "node": "n-0030",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "cd9e14634a3c3c4c",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:43Z",
+      "node": "n-0030",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "cd9e14634a3c3c4c",
+      "evidence": {
+        "command": "cargo test --test followup follow_05",
+        "exit_code": 0,
+        "digest": "5ec48a20b1abb7c8"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:43Z",
+      "node": "n-0030",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "cd9e14634a3c3c4c",
+      "evidence": {
+        "cases": [
+          "unit:follow_05"
+        ],
+        "verdict": "SLICE-FOLLOW-05 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:43Z",
+      "node": "n-0030",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "cd9e14634a3c3c4c",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:43Z",
+      "kind": "audit",
+      "node": "n-0031",
+      "stage": "detail",
+      "ok": true,
+      "digest": "d4d5c6f5cd8dcaa0",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:43Z",
+      "node": "n-0031",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "d4d5c6f5cd8dcaa0",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:43Z",
+      "node": "n-0031",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "d4d5c6f5cd8dcaa0",
+      "evidence": {
+        "command": "cargo test --test followup follow_06",
+        "exit_code": 0,
+        "digest": "b840fce7e124d23a"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:43Z",
+      "node": "n-0031",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "d4d5c6f5cd8dcaa0",
+      "evidence": {
+        "cases": [
+          "unit:follow_06"
+        ],
+        "verdict": "SLICE-FOLLOW-06 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:44Z",
+      "node": "n-0031",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "d4d5c6f5cd8dcaa0",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:44Z",
+      "kind": "audit",
+      "node": "n-0008",
+      "stage": "design",
+      "ok": true,
+      "digest": "bc016ec8c49b966f",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:44Z",
+      "node": "n-0008",
+      "stage": "design",
+      "ok": true,
+      "gate": "artifacts.present/shape/registered + design.slices + audit.receipt 全过",
+      "advance": {
+        "converged": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "design.anchoring",
+          "ok": true
+        },
+        {
+          "id": "design.slices",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "bc016ec8c49b966f",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:44Z",
+      "kind": "audit",
+      "node": "n-0013",
+      "stage": "detail",
+      "ok": true,
+      "digest": "13bec79de64ca2c4",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:44Z",
+      "node": "n-0013",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "13bec79de64ca2c4",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:44Z",
+      "node": "n-0013",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "13bec79de64ca2c4",
+      "evidence": {
+        "command": "cargo test --test report report_01",
+        "exit_code": 0,
+        "digest": "92b6d4ad6a04f72c"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:44Z",
+      "node": "n-0013",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "13bec79de64ca2c4",
+      "evidence": {
+        "cases": [
+          "unit:report_01"
+        ],
+        "verdict": "SLICE-REPORT-01 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:44Z",
+      "node": "n-0013",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "13bec79de64ca2c4",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:44Z",
+      "kind": "audit",
+      "node": "n-0032",
+      "stage": "detail",
+      "ok": true,
+      "digest": "0836be31ac3c0b08",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:44Z",
+      "node": "n-0032",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "0836be31ac3c0b08",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:45Z",
+      "node": "n-0032",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "0836be31ac3c0b08",
+      "evidence": {
+        "command": "cargo test --test report report_02",
+        "exit_code": 0,
+        "digest": "8fb4437408546a31"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:45Z",
+      "node": "n-0032",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "0836be31ac3c0b08",
+      "evidence": {
+        "cases": [
+          "unit:report_02"
+        ],
+        "verdict": "SLICE-REPORT-02 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:45Z",
+      "node": "n-0032",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "0836be31ac3c0b08",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:45Z",
+      "kind": "audit",
+      "node": "n-0033",
+      "stage": "detail",
+      "ok": true,
+      "digest": "65dd66a812f8b064",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:45Z",
+      "node": "n-0033",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "65dd66a812f8b064",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:45Z",
+      "node": "n-0033",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "65dd66a812f8b064",
+      "evidence": {
+        "command": "cargo test --test report report_03",
+        "exit_code": 0,
+        "digest": "88a867404ee58d78"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:45Z",
+      "node": "n-0033",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "65dd66a812f8b064",
+      "evidence": {
+        "cases": [
+          "unit:report_03"
+        ],
+        "verdict": "SLICE-REPORT-03 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:45Z",
+      "node": "n-0033",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "65dd66a812f8b064",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:45Z",
+      "kind": "audit",
+      "node": "n-0034",
+      "stage": "detail",
+      "ok": true,
+      "digest": "e4a295feba351d91",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:45Z",
+      "node": "n-0034",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "e4a295feba351d91",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:46Z",
+      "node": "n-0034",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "e4a295feba351d91",
+      "evidence": {
+        "command": "cargo test --test report report_04",
+        "exit_code": 0,
+        "digest": "a346b91b01342aef"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:46Z",
+      "node": "n-0034",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "e4a295feba351d91",
+      "evidence": {
+        "cases": [
+          "unit:report_04"
+        ],
+        "verdict": "SLICE-REPORT-04 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:46Z",
+      "node": "n-0034",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "e4a295feba351d91",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:46Z",
+      "kind": "audit",
+      "node": "n-0035",
+      "stage": "detail",
+      "ok": true,
+      "digest": "125f63c060cce476",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "术语统一（病史→病历、病人→患者，字段名「病人号」保留）+ 患者信息模块（病人号/门诊号/电话号码/报告时间/报告结论）写入文档；本节点文档同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T23:49:46Z",
+      "node": "n-0035",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "125f63c060cce476",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T23:49:46Z",
+      "node": "n-0035",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "125f63c060cce476",
+      "evidence": {
+        "command": "cargo test --test report report_05",
+        "exit_code": 0,
+        "digest": "3210dcb6df39b27f"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:46Z",
+      "node": "n-0035",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "125f63c060cce476",
+      "evidence": {
+        "cases": [
+          "unit:report_05"
+        ],
+        "verdict": "SLICE-REPORT-05 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T23:49:46Z",
+      "node": "n-0035",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "125f63c060cce476",
+      "evidence": {
+        "findings_closed": 6,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T23:51:15Z",
+      "node": "n-0001",
+      "stage": "position",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "converged": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "1e46e482ccf9b83a",
+      "evidence": {
+        "confirmed_by": "用户（医生本人）D1 确认：定位与不做清单经其确认后进入 D2（2026-12-10 对话）"
       }
     }
   ]

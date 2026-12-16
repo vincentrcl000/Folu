@@ -1,7 +1,7 @@
 //! 到期提醒：汇总弹窗、托盘角标、跨天、稍后、静音。
 //!
 //! 对应 `SLICE-FOLLOW-02`。核心约束：**静音必须落盘**（FR-008 第三条判据），
-//! 且 `apply` 永不触碰 `task` 表（「静音一次 = 漏一个病人」）。
+//! 且 `apply` 永不触碰 `task` 表（「静音一次 = 漏一个患者」）。
 
 use crate::date::Date;
 use crate::store::sqlite::{Db, DbError, Value};

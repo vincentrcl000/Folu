@@ -728,7 +728,7 @@ pub fn create_template(db: &Db, name: &str, offsets: &[i32]) -> UcResult<String>
     Ok(uuid.to_string())
 }
 
-/// 病人与就诊的检索（报表页用）。
+/// 患者与就诊的检索（报表页用）。
 pub fn search_patients(db: &Db, filter: &Filter, offset: usize, limit: usize) -> UcResult<Vec<(String, String, Option<String>)>> {
     Ok(search_page(db, filter, offset, limit)?.rows)
 }
@@ -741,7 +741,7 @@ pub struct SearchPageDto {
 }
 
 /// 服务端分页（FR-013）：`LIMIT/OFFSET` + `COUNT`。打开检索页时以空 `Filter` 调它，
-/// 直接得到全部病人名单的第一页。
+/// 直接得到全部患者名单的第一页。
 pub fn search_page(
     db: &Db,
     filter: &Filter,
@@ -765,7 +765,7 @@ pub fn today() -> Date {
     Date::today_local()
 }
 
-// ---------- 病人时间线（FR-012） ----------
+// ---------- 患者时间线（FR-012） ----------
 
 #[derive(Serialize, Clone)]
 pub struct TimelineEntryDto {
@@ -779,44 +779,62 @@ pub struct TimelineEntryDto {
     pub summary: String,
     pub task_uuid: Option<String>,
     pub status: Option<String>,
-    /// 该就诊已作废：仍要显示（病史不断档），但界面标灰。
+    /// 该就诊已作废：仍要显示（病历不断档），但界面标灰。
     pub voided: bool,
+}
+
+/// 患者信息模块（FR-012）：真表那一行的五列 —— 病人号 / 门诊号 / 电话号码 / 报告时间 / 报告结论。
+///
+/// 数据来自 `patient.patient_no` / `patient.phone` 与该患者**最近一次就诊**的
+/// `visit.outpatient_no` / `visit.report_date` / `visit.report_conclusion`。
+#[derive(Serialize, Clone)]
+pub struct PatientInfoDto {
+    pub patient_no: Option<String>,
+    pub outpatient_no: Option<String>,
+    pub phone: Option<String>,
+    pub report_date: Option<String>,
+    pub report_conclusion: Option<String>,
 }
 
 #[derive(Serialize, Clone)]
 pub struct TimelineDto {
     pub patient_uuid: String,
     pub patient_name: String,
+    /// 患者信息模块（病历上方）。
+    pub patient_info: PatientInfoDto,
     pub entries: Vec<TimelineEntryDto>,
     /// 链数。两次就诊 = 两条互不影响的链（FR-002）。
     pub chains: usize,
 }
 
-/// 病人时间线：把该病人的**每条就诊链**上的就诊、任务与回访记录合并成一条时间流。
+/// 患者时间线：把该患者的**每条就诊链**上的就诊、任务与回访记录合并成一条时间流。
 ///
-/// 关键点：**按 visit 分组而不是拍平**。一个病人两次就诊是两条互不影响的链，
+/// 关键点：**按 visit 分组而不是拍平**。一个患者两次就诊是两条互不影响的链，
 /// 用 patient→record 的两表 JOIN 会把第二次的记录挂到第一次的链上，
-/// 医生看到的病史顺序就是错的。
+/// 医生看到的病历顺序就是错的。
 ///
-/// 作废的就诊**保留**（带 `voided` 标记）：病史不因为「作废」而断档。
+/// 作废的就诊**保留**（带 `voided` 标记）：病历不因为「作废」而断档。
 pub fn patient_timeline(db: &Db, patient_uuid: &str) -> UcResult<TimelineDto> {
     let uuid = Uuid::parse(patient_uuid)
         .ok_or_else(|| UseCaseError::new("bad_uuid", format!("不是合法 UUID：{patient_uuid}")))?;
 
     let patient = db
         .query_one(
-            "SELECT name FROM patient WHERE uuid = ?",
+            "SELECT name, patient_no, phone FROM patient WHERE uuid = ?",
             &[Value::Text(uuid.to_string())],
         )
         .map_err(|e| UseCaseError::new("timeline", e.to_string()))?
-        .ok_or_else(|| UseCaseError::new("not_found", "病人不存在"))?;
+        .ok_or_else(|| UseCaseError::new("not_found", "患者不存在"))?;
     let patient_name = patient[0].as_text().unwrap_or("").to_string();
+    let patient_no = patient[1].as_text().map(|s| s.to_string());
+    let phone = patient[2].as_text().map(|s| s.to_string());
 
-    // 含已作废的：病史不能断档。
+    // 含已作废的：病历不能断档。
     let visits = db
         .query_all(
             "SELECT uuid, visit_date, visit_type, seq_no, diagnosis, \
-             CASE WHEN deleted_at IS NULL THEN 0 ELSE 1 END \
+             CASE WHEN deleted_at IS NULL THEN 0 ELSE 1 END, \
+             outpatient_no, report_date, report_conclusion \
              FROM visit WHERE patient_uuid = ? ORDER BY visit_date, seq_no",
             &[Value::Text(uuid.to_string())],
         )
@@ -960,9 +978,20 @@ pub fn patient_timeline(db: &Db, patient_uuid: &str) -> UcResult<TimelineDto> {
             .then_with(|| a.chain_label.cmp(&b.chain_label))
     });
 
+    // 患者信息取**最近一次就诊**的那份报告（visits 按 visit_date, seq_no 升序，取最后一条）。
+    let latest = visits.last();
+    let patient_info = PatientInfoDto {
+        patient_no,
+        outpatient_no: latest.and_then(|v| v[6].as_text().map(|s| s.to_string())),
+        phone,
+        report_date: latest.and_then(|v| v[7].as_text().map(|s| s.to_string())),
+        report_conclusion: latest.and_then(|v| v[8].as_text().map(|s| s.to_string())),
+    };
+
     Ok(TimelineDto {
         patient_uuid: uuid.to_string(),
         patient_name,
+        patient_info,
         entries,
         chains,
     })

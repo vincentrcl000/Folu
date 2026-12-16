@@ -85,7 +85,7 @@ impl<'a> VisitRepo<'a> {
         VisitRepo { db }
     }
 
-    /// 该病人该日期该类型下已用的最大 seq_no（0 表示还没有）。
+    /// 该患者该日期该类型下已用的最大 seq_no（0 表示还没有）。
     pub fn max_seq_no(
         &self,
         patient: Uuid,

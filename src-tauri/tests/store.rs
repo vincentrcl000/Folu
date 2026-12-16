@@ -34,7 +34,7 @@ fn patient(name: &str, phone: &str) -> NewPatient {
     }
 }
 
-/// 建一个病人 + 一次就诊 + 一个模板节点 + 一个任务，返回 (patient, visit, template, task)。
+/// 建一个患者 + 一次就诊 + 一个模板节点 + 一个任务，返回 (patient, visit, template, task)。
 fn seed(db: &Db) -> (Uuid, Uuid, Uuid, Uuid) {
     let p = PatientRepo::new(db).upsert(&patient("张三", "13800138000"), MergePolicy::Skip).unwrap();
     let patient_uuid = p.uuid();
@@ -428,7 +428,7 @@ fn inv_store_04_3_reschedule_keeps_equation_and_records_history() {
     let (_, _, _, task_uuid) = seed(&db);
     let tasks = TaskRepo::new(&db);
     let new_due = Date::from_ymd(2026, 5, 1).unwrap();
-    tasks.reschedule(task_uuid, new_due, Some("病人要求")).unwrap();
+    tasks.reschedule(task_uuid, new_due, Some("患者要求")).unwrap();
 
     let t = tasks.get(task_uuid).unwrap().unwrap();
     assert_eq!(t.due_date, new_due);
@@ -495,7 +495,7 @@ fn neg_store_05_1_plaintext_backup_would_leak_patient_name() {
     let plain = std::fs::read(&db_path).unwrap();
     assert!(
         plain.windows(6).any(|w| w == "张三".as_bytes()),
-        "未加密的库文件里能直接搜到病人姓名 —— 备份必须加密"
+        "未加密的库文件里能直接搜到患者姓名 —— 备份必须加密"
     );
 
     // 加密后的备份里搜不到

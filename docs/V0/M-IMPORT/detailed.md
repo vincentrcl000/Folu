@@ -61,7 +61,7 @@ pub type ColumnMap = HashMap<Field, usize>;
 
 | Field | 接受的表头写法 |
 |:--|:--|
-| `Name` | 姓名、病人姓名、患者姓名、name |
+| `Name` | 姓名、患者姓名、患者姓名、name |
 | `Phone` | 手机号、手机、联系电话、电话、手机号码、电话号码 |
 | `PatientNo` | 病人号、患者号、病人编号、患者编号 |
 | `OutpatientNo` | 门诊号、门诊编号 |
@@ -90,8 +90,8 @@ pub fn map_headers(sheet: &Sheet) -> Result<ColumnMap, ImportError>;
 2. 在前 10 行里找表头行：命中已知字段名 ≥ 3 个的那一行即表头。**表头上方的跨列标题行**
    （如「2024年1月1日—2026年10月22日萎缩性胃炎C-3、C级名单（2026年无复诊记录）」）必须跳过，
    不能当数据行 —— 真表首行就是这种合并标题。
-3. **合并单元格向下填充**：真表里同一病人的 姓名 / 病人号 / 电话号码 是纵向合并的
-   （只有首行有值，其余行为空）。读表时按合并区域把值填到覆盖的每一行；否则同一病人的
+3. **合并单元格向下填充**：真表里同一患者的 姓名 / 病人号 / 电话号码 是纵向合并的
+   （只有首行有值，其余行为空）。读表时按合并区域把值填到覆盖的每一行；否则同一患者的
    第二份报告会被判成「姓名为空」。横向合并的回访时间 / 回访反馈同理（按行填充）。
 4. 表头之上与之后的行筛掉全空行；保留每行的 **Excel 原始行号**（1 基），后续回执全靠它。
 5. 单元格统一按「显示字符串」取值，不做任何格式转换（转换属于 §9.2）。
@@ -207,7 +207,7 @@ pub fn triage(rows: &[RawRow], map: &ColumnMap, db: &dyn Lookup)
    —— 真表的 8 列里没有模板列，导入界面提供「默认回访模板」下拉，选中后用于所有未写模板的行。
    `triage_with_template(rows, map, db, default_template)` 是这个入口；`triage` 等价于传 `None`。
    两个都为空 → 只建就诊、不生成任务（只要「回访时间 / 回访反馈」两列也是空的）。
-3. **行间规则**：本文件内 `(病人键, 就诊日期, 就诊类型)` 重复 → 后出现的记 `RowError::DuplicateInFile { first_line }`。
+3. **行间规则**：本文件内 `(患者键, 就诊日期, 就诊类型)` 重复 → 后出现的记 `RowError::DuplicateInFile { first_line }`。
 4. 通过前三步的行成为 `ValidRow`。
 5. **冲突探测**（对每个 `ValidRow`）：`db.find_visit(patient, date, type)` 命中即冲突；
    `kind = SameTypeSameDay`；若同时其余字段与库中不一致 → `kind = FieldMismatch`。
@@ -270,11 +270,11 @@ pub struct Resolved { pub to_write: Vec<ValidRow>, pub skipped: Vec<usize>,
 
 #### Quality-Attribute Handling
 
-- **INV-SLICE-IMPORT-04-1**：同一文件连续导入两次，第二次病人数增量 / 就诊数增量 / 任务数增量均为 0，且回执全部标记「已存在」。
+- **INV-SLICE-IMPORT-04-1**：同一文件连续导入两次，第二次患者数增量 / 就诊数增量 / 任务数增量均为 0，且回执全部标记「已存在」。
 - **NEG-SLICE-IMPORT-04-1**：把 `SameTypeSameDay` 的冲突处理改成默认 `CreateNew` 后，第二次导入必须新增行，三个增量断言报红。
 - **INV-SLICE-IMPORT-04-2**：`pending` 非空时提交被拒，库不变。
 - **NEG-SLICE-IMPORT-04-2**：把 `pending` 默认当成 `Skip` 后会静默通过提交；断言「必须拒绝」报红 —— 这正是 sr-001 修掉的「静默跳过」。
-- **INV-SLICE-IMPORT-04-3**：同一病人同一日期同类型两条**真实**就诊（`CreateNew`）都入库，两条 visit 的 `seq_no` 分别为 1 与 2。
+- **INV-SLICE-IMPORT-04-3**：同一患者同一日期同类型两条**真实**就诊（`CreateNew`）都入库，两条 visit 的 `seq_no` 分别为 1 与 2。
 - **NEG-SLICE-IMPORT-04-3**：把 `seq_no` 固定为 1 后，第二条必须撞唯一索引失败，断言报红。
 - **INV-SLICE-IMPORT-04-4**：`global_overwrite` 默认 `false` 时，`FieldMismatch` 不会被自动覆盖。
 - **NEG-SLICE-IMPORT-04-4**：把默认值改成 `true` 后，字段不一致的行必须被静默覆盖，断言报红。

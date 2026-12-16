@@ -32,7 +32,7 @@ fn db() -> Db {
     db
 }
 
-/// 造 n 个病人，每人一次就诊 + 一个任务（到期日按 index 分散到不同月份）。
+/// 造 n 个患者，每人一次就诊 + 一个任务（到期日按 index 分散到不同月份）。
 fn seed(db: &Db, n: u32) -> Vec<(Uuid, Uuid, Uuid)> {
     let tpl = TemplateRepo::new(db).create("胃病随访", None).unwrap();
     TemplateRepo::new(db)
@@ -43,7 +43,7 @@ fn seed(db: &Db, n: u32) -> Vec<(Uuid, Uuid, Uuid)> {
         let p = PatientRepo::new(db)
             .upsert(
                 &NewPatient { patient_no: None,
-                    name: format!("病人{i:04}"),
+                    name: format!("患者{i:04}"),
                     gender: if i % 2 == 0 { Gender::Male } else { Gender::Female },
                     birth_date: Some(d(1980, 1, 1)),
                     phone: Some(phone(i)),
@@ -122,11 +122,11 @@ fn inv_report_01_1_conditions_are_intersective() {
     let a = count(&db, &by_diag).unwrap();
 
     let mut by_name = Filter::default();
-    by_name.name_like = Some("病人000".into());
+    by_name.name_like = Some("患者000".into());
     let b = count(&db, &by_name).unwrap();
 
     let mut both = by_diag.clone();
-    both.name_like = Some("病人000".into());
+    both.name_like = Some("患者000".into());
     let c = count(&db, &both).unwrap();
 
     assert!(a > 0 && b > 0);
@@ -141,14 +141,14 @@ fn neg_report_01_1_using_or_makes_result_grow() {
     let or_count = db
         .count(
             "SELECT COUNT(DISTINCT p.uuid) FROM patient p JOIN visit v ON v.patient_uuid=p.uuid \
-             WHERE p.deleted_at IS NULL AND (v.diagnosis LIKE '%慢性胃炎%' OR p.name LIKE '%病人000%')",
+             WHERE p.deleted_at IS NULL AND (v.diagnosis LIKE '%慢性胃炎%' OR p.name LIKE '%患者000%')",
             &[],
         )
         .unwrap();
     let and_subset = db
         .count(
             "SELECT COUNT(DISTINCT p.uuid) FROM patient p JOIN visit v ON v.patient_uuid=p.uuid \
-             WHERE p.deleted_at IS NULL AND v.diagnosis LIKE '%慢性胃炎%' AND p.name LIKE '%病人000%'",
+             WHERE p.deleted_at IS NULL AND v.diagnosis LIKE '%慢性胃炎%' AND p.name LIKE '%患者000%'",
             &[],
         )
         .unwrap();
@@ -159,7 +159,7 @@ fn neg_report_01_1_using_or_makes_result_grow() {
 fn inv_report_01_2_count_matches_search() {
     let db = db();
     seed(&db, 20);
-    for (name, diag) in [(None, None), (Some("病人000"), None), (None, Some("慢性胃炎"))] {
+    for (name, diag) in [(None, None), (Some("患者000"), None), (None, Some("慢性胃炎"))] {
         let f = Filter {
             name_like: name.map(|s| s.to_string()),
             diagnosis_like: diag.map(|s| s.to_string()),
@@ -717,7 +717,7 @@ fn neg_report_05_1_a_write_keyword_is_detected() {
 #[test]
 fn inv_report_05_2_search_and_stats_within_budget() {
     let db = db();
-    seed(&db, 400); // 400 病人 / 400 任务（本机可接受的样本量）
+    seed(&db, 400); // 400 患者 / 400 任务（本机可接受的样本量）
 
     let mut f = Filter::default();
     f.diagnosis_like = Some("慢性胃炎".into());
@@ -742,7 +742,7 @@ fn inv_report_05_2_search_and_stats_within_budget() {
     let median_stats = ssamples[2];
 
     println!(
-        "实测（400 病人 / 400 任务）：检索中位数 {median_search:.2} ms，月统计中位数 {median_stats:.2} ms"
+        "实测（400 患者 / 400 任务）：检索中位数 {median_search:.2} ms，月统计中位数 {median_stats:.2} ms"
     );
     assert!(median_search <= 300.0, "检索中位数 {median_search:.2} ms 超出 300 ms");
     assert!(median_stats <= 500.0, "月统计中位数 {median_stats:.2} ms 超出 500 ms");
@@ -808,7 +808,7 @@ fn inv_report_04_6_empty_filter_page_lists_all_patients() {
     seed(&db, 23);
     // 打开检索页：空 Filter、第一页
     let first = folu_core::commands::search_page(&db, &Filter::default(), 0, 10).unwrap();
-    assert_eq!(first.total, 23, "空筛选的总人数 = 未软删病人数");
+    assert_eq!(first.total, 23, "空筛选的总人数 = 未软删患者数");
     assert_eq!(first.rows.len(), 10, "第一页 10 行");
 
     // 末页不足一页

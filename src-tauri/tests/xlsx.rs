@@ -229,7 +229,7 @@ fn seeded_db() -> Db {
         let p = PatientRepo::new(&db)
             .upsert(
                 &NewPatient { patient_no: Some(format!("5000{:07}", i)),
-                    name: format!("病人{i}"),
+                    name: format!("患者{i}"),
                     gender: if i % 2 == 0 { Gender::Male } else { Gender::Female },
                     birth_date: Some(d(1980, 1, 1)),
                     phone: Some(phone(i)),

@@ -13,7 +13,7 @@ const views = [
   { key: "tasks", label: "待回访列表" },
   { key: "import", label: "导入名单" },
   { key: "stats", label: "月度统计" },
-  { key: "search", label: "检索病人" },
+  { key: "search", label: "检索患者" },
   { key: "settings", label: "数据与设置" },
 ] as const;
 
@@ -104,7 +104,7 @@ const viewComponents = {
         <div v-if="overdueTotal > 0" class="tag tag--alarm">逾期 {{ overdueTotal }}</div>
         <div v-else-if="pendingTotal === 0" class="tag tag--ok">今日已清</div>
         <div v-if="counts" style="margin-top: 10px">
-          <div class="num">{{ counts.patient }} 名病人</div>
+          <div class="num">{{ counts.patient }} 名患者</div>
           <div class="num">{{ counts.task }} 条任务</div>
         </div>
       </div>

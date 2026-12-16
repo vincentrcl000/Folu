@@ -203,7 +203,7 @@ fn inv_import_03_1_valid_plus_errors_equals_total() {
     let map = map_headers(&headers()).unwrap();
     let mut rows = Vec::new();
     for i in 0..480 {
-        rows.push(row(i + 2, &format!("病人{i}"), &format!("1380013{:04}", i), "2026-01-05"));
+        rows.push(row(i + 2, &format!("患者{i}"), &format!("1380013{:04}", i), "2026-01-05"));
     }
     // 20 行分别违反必填 / 手机号 / 日期 / 文件内重复
     for i in 0..5 {
@@ -217,7 +217,7 @@ fn inv_import_03_1_valid_plus_errors_equals_total() {
     }
     for i in 0..5 {
         // 各自重复前 5 条有效行之一
-        rows.push(row(530 + i, &format!("病人{i}"), &format!("1380013{i:04}"), "2026-01-05"));
+        rows.push(row(530 + i, &format!("患者{i}"), &format!("1380013{i:04}"), "2026-01-05"));
     }
     let t = triage(&rows, &map, &NoLookup);
     assert_eq!(t.valid.len() + t.errors.len(), 500, "每行都必须有去处");
@@ -268,14 +268,14 @@ fn inv_import_03_3_patient_key_missing_goes_to_errors() {
 
 #[test]
 fn neg_import_03_3_defaulting_the_key_would_silently_merge_patients() {
-    // 反证：若给空键填默认手机号，不同病人会被合并成一人。
+    // 反证：若给空键填默认手机号，不同患者会被合并成一人。
     let map = map_headers(&headers()).unwrap();
     let mut a = row(2, "甲", "", "2026-01-05");
     a.cells[2] = "".into();
     let mut b = row(3, "乙", "", "2026-01-05");
     b.cells[2] = "".into();
     let t = triage(&vec![a, b], &map, &NoLookup);
-    assert_eq!(t.valid.len(), 0, "两个无键病人都不该进 valid");
+    assert_eq!(t.valid.len(), 0, "两个无键患者都不该进 valid");
 }
 
 #[test]

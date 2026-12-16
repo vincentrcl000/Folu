@@ -327,7 +327,7 @@ pub fn explain(task: &TaskFacts, reschedules: &[RescheduleRow]) -> Explanation;
 - **INV-SLICE-SCHED-05-4**：`rendered` 含 `template_name`、`node_seq`、`base_date`、`offset_days`、`due_date`、`base_mode` 六个要素。
 - **NEG-SLICE-SCHED-05-4**：从 `rendered` 里删掉 `base_mode` 后，要素齐全断言必须报红 —— 否则「按计划/按实际」的差异又变成口述。
 - **RED**：`cargo test --test sched_closeout` 的 `explain_lists_every_reschedule` 先红。
-- **边界**：从未改期的任务（`reschedules` 为空，`rendered` 只有初始一行）；未接通连续 3 次（三次 redial，第三次仍为次日）；结束随访后再导入同一病人新就诊（新 visit → 新链，不受旧链结束影响）。
+- **边界**：从未改期的任务（`reschedules` 为空，`rendered` 只有初始一行）；未接通连续 3 次（三次 redial，第三次仍为次日）；结束随访后再导入同一患者新就诊（新 visit → 新链，不受旧链结束影响）。
 
 ## 偏差登记 {#deviation}
 

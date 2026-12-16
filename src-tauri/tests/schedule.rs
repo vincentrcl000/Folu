@@ -277,7 +277,7 @@ fn neg_sched_05_1_using_template_interval_would_miss_next_day() {
 fn inv_sched_05_3_explain_lists_every_reschedule() {
     let f = facts(d(2026, 1, 5), 90, d(2026, 4, 5));
     let rows = vec![
-        RescheduleRow { original_date: d(2026, 4, 5), new_date: d(2026, 4, 10), reason: Some("病人出差".into()) },
+        RescheduleRow { original_date: d(2026, 4, 5), new_date: d(2026, 4, 10), reason: Some("患者出差".into()) },
         RescheduleRow { original_date: d(2026, 4, 10), new_date: d(2026, 4, 20), reason: None },
         RescheduleRow { original_date: d(2026, 4, 20), new_date: d(2026, 4, 25), reason: Some("复诊".into()) },
     ];

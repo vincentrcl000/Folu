@@ -45,7 +45,7 @@ pub enum Field {
 /// 表头别名表。归一化（去空格/全角/小写）后比较。
 pub fn aliases(field: Field) -> &'static [&'static str] {
     match field {
-        Field::Name => &["姓名", "病人姓名", "患者姓名", "name"],
+        Field::Name => &["姓名", "患者姓名", "患者姓名", "name"],
         Field::Gender => &["性别", "gender"],
         Field::BirthDate => &["出生日期", "生日", "出生年月", "birth_date"],
         Field::Phone => &["手机号", "手机", "联系电话", "电话", "手机号码", "电话号码", "phone"],

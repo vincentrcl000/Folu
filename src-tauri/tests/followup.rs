@@ -30,7 +30,7 @@ fn db() -> Db {
     db
 }
 
-/// 建一个病人 + 就诊 + 模板 + 若干任务。返回 (patient, visit, template, tasks)
+/// 建一个患者 + 就诊 + 模板 + 若干任务。返回 (patient, visit, template, tasks)
 fn seed_with_tasks(db: &Db, n_tasks: usize, base: Date) -> (Uuid, Uuid, Uuid, Vec<Uuid>) {
     let p = PatientRepo::new(db)
         .upsert(
@@ -255,7 +255,7 @@ fn neg_follow_02_3_dismiss_as_skipped_would_lose_patients() {
     let n = db
         .count("SELECT COUNT(*) FROM task WHERE status='pending'", &[])
         .unwrap();
-    assert_eq!(n, 0, "把静音实现成跳过任务会让病人从清单消失 —— 正是要防的");
+    assert_eq!(n, 0, "把静音实现成跳过任务会让患者从清单消失 —— 正是要防的");
 }
 
 #[test]
@@ -493,10 +493,10 @@ fn inv_follow_05_4_refused_still_redials() {
 
 #[test]
 fn neg_follow_05_4_merging_refused_into_end_loses_patient() {
-    // 反证：若 Refused 走 End，该病人从此从清单消失。
+    // 反证：若 Refused 走 End，该患者从此从清单消失。
     let total = 1;
     let after_merge = 0;
-    assert_ne!(total, after_merge, "拒访一次就消失等于悄悄丢掉一个病人");
+    assert_ne!(total, after_merge, "拒访一次就消失等于悄悄丢掉一个患者");
 }
 
 #[test]
@@ -629,7 +629,7 @@ fn inv_follow_06_3_voided_visit_entries_remain_visible() {
     let db = db();
     let (_, visit, _, _) = seed_with_tasks(&db, 1, d(2026, 1, 5));
     VisitRepo::new(&db).void(visit, "录错").unwrap();
-    // 就诊本身软删了，但记录必须仍能被查出来（病史不能断档）
+    // 就诊本身软删了，但记录必须仍能被查出来（病历不能断档）
     let still_there = db
         .count("SELECT COUNT(*) FROM visit WHERE uuid = ?", &[Value::Text(visit.to_string())])
         .unwrap();
@@ -842,14 +842,14 @@ fn neg_follow_06_6_dropping_voided_breaks_history() {
     let (patient, visit, _, _) = seed_with_tasks(&db, 1, d(2026, 1, 5));
     VisitRepo::new(&db).void(visit, "录错").unwrap();
 
-    // 反证：若时间线套上 deleted_at IS NULL，作废链整体消失，病史断档。
+    // 反证：若时间线套上 deleted_at IS NULL，作废链整体消失，病历断档。
     let remaining = db
         .count(
             "SELECT COUNT(*) FROM visit WHERE patient_uuid = ? AND deleted_at IS NULL",
             &[Value::Text(patient.to_string())],
         )
         .unwrap();
-    assert_eq!(remaining, 0, "套上软删过滤后整条链消失 —— 病史不能这么做");
+    assert_eq!(remaining, 0, "套上软删过滤后整条链消失 —— 病历不能这么做");
 }
 
 #[test]
@@ -1033,4 +1033,89 @@ fn neg_follow_04_5_creating_another_task_would_hit_unique_index() {
     };
     assert!(TaskRepo::new(&db).insert_many(&[dup]).is_err(), "重复建同节点任务必须失败");
     let _ = tasks;
+}
+
+// ---- 患者信息模块（FR-012）：病历上方的五列 ----
+
+#[test]
+fn inv_follow_06_8_patient_info_carries_the_five_real_sheet_fields() {
+    let db = db();
+    let (patient, visit, _, _) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    db.execute(
+        "UPDATE patient SET patient_no = ?, phone = ? WHERE uuid = ?",
+        &[
+            Value::Text("5000588065".into()),
+            Value::Text(phone(9)),
+            Value::Text(patient.to_string()),
+        ],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE visit SET outpatient_no = ?, report_date = ?, report_conclusion = ? WHERE uuid = ?",
+        &[
+            Value::Text("D1712842".into()),
+            Value::Text("2026-01-05".into()),
+            Value::Text("慢性萎缩性胃炎O1 胃窦溃疡（H1期）".into()),
+            Value::Text(visit.to_string()),
+        ],
+    )
+    .unwrap();
+
+    let tl = timeline(&db, patient);
+    let info = &tl.patient_info;
+    assert_eq!(info.patient_no.as_deref(), Some("5000588065"), "病人号");
+    assert_eq!(info.outpatient_no.as_deref(), Some("D1712842"), "门诊号");
+    assert_eq!(info.phone.as_deref(), Some(phone(9).as_str()), "电话号码");
+    assert_eq!(info.report_date.as_deref(), Some("2026-01-05"), "报告时间");
+    assert!(
+        info.report_conclusion.as_deref().unwrap_or("").contains("慢性萎缩性胃炎"),
+        "报告结论"
+    );
+}
+
+#[test]
+fn inv_follow_06_9_patient_info_uses_the_latest_visit_report() {
+    let db = db();
+    let (patient, v1, tpl, _) = seed_with_tasks(&db, 1, d(2026, 1, 5));
+    // 第二次就诊（更晚）：报告应取这一份
+    let v2 = VisitRepo::new(&db)
+        .insert(
+            &NewVisit {
+                outpatient_no: Some("D9999999".into()),
+                report_date: Some(d(2026, 6, 2)),
+                report_conclusion: Some("复查：未见复发".into()),
+                patient_uuid: patient,
+                visit_date: d(2026, 6, 2),
+                visit_type: "门诊".into(),
+                chief_complaint: None,
+                diagnosis: Some("复查".into()),
+                endoscopy: None,
+                pathology: None,
+                hp_status: None,
+                treatment: None,
+                memo: None,
+            },
+            1,
+        )
+        .unwrap();
+    TaskRepo::new(&db)
+        .insert_many(&[NewTask {
+            visit_uuid: v2,
+            template_uuid: tpl,
+            template_name: "胃病随访".into(),
+            node_seq: 1,
+            offset_days: 90,
+            base_date: d(2026, 6, 2),
+            base_mode: BaseMode::Actual,
+            due_date: d(2026, 8, 31),
+            task_kind: TaskKind::Symptom,
+            origin: None,
+        }])
+        .unwrap();
+    let _ = v1;
+
+    let tl = timeline(&db, patient);
+    assert_eq!(tl.patient_info.outpatient_no.as_deref(), Some("D9999999"), "取最近一次就诊的报告");
+    assert_eq!(tl.patient_info.report_date.as_deref(), Some("2026-06-02"));
+    assert!(tl.patient_info.report_conclusion.as_deref().unwrap_or("").contains("未见复发"));
 }

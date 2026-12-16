@@ -149,7 +149,7 @@ pub trait TaskPlanner {
     fn plan(&self, visit_uuid: Uuid, template_name: &str) -> Result<Vec<NewTask>, String>;
 }
 
-/// 空 planner：只导病人与就诊，不生成任务。
+/// 空 planner：只导患者与就诊，不生成任务。
 pub struct NoTasks;
 impl TaskPlanner for NoTasks {
     fn plan(&self, _: Uuid, _: &str) -> Result<Vec<NewTask>, String> {

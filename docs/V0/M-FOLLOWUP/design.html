@@ -30,11 +30,11 @@
 <section data-block-id="responsibility">
   <h2>职责与边界</h2>
   <p><strong>管</strong>：待回访清单的视图与筛选、到期与逾期提醒（应用内汇总 + 托盘角标）、
-     回访登记的录入与保存事务、病人时间线展示。</p>
+     回访登记的录入与保存事务、患者时间线展示。</p>
   <p><strong>不管</strong>：下一周期日期怎么算（M-SCHEDULE 提供结果）、SQL（M-STORE）、
      统计口径与导出（M-REPORT）。</p>
   <p><strong>相邻分界</strong>：提醒状态与任务状态严格分离——「稍后 / 静音」只写
-     <code>local_reminder_state</code>，绝不改动 task。这条边界若破，等于「静音一次漏一个病人」。</p>
+     <code>local_reminder_state</code>，绝不改动 task。这条边界若破，等于「静音一次漏一个患者」。</p>
 </section>
 
 <section data-block-id="baseline">
@@ -47,8 +47,8 @@
 <section data-block-id="delta">
   <h2>本次改动</h2>
   <ul>
-    <li><code>[新增]</code> <code>src/views/TaskListView.vue</code>：待回访列表 —— 全部 pending 按到期日升序的一条时间线（老虎机式滚动吸附），默认定位今日居中，右侧悬浮「回到今日」按钮；点一行打开<strong>一个合并弹窗</strong>（标题=该行，左病史、右回访登记，竖线隔开；<code>Modal.vue</code>）。</li>
-    <li><code>[新增]</code> <code>src/views/PatientTimeline.vue</code>：病人按就诊链分组的病史流（FR-012）；在合并弹窗的左侧、以及检索病人的病史弹窗里使用。</li>
+    <li><code>[新增]</code> <code>src/views/TaskListView.vue</code>：待回访列表 —— 全部 pending 按到期日升序的一条时间线（老虎机式滚动吸附），默认定位今日居中，右侧悬浮「回到今日」按钮；点一行打开<strong>一个合并弹窗</strong>（标题=该行，左病历、右回访登记，竖线隔开；<code>Modal.vue</code>）。</li>
+    <li><code>[新增]</code> <code>src/views/PatientTimeline.vue</code>：患者按就诊链分组的病历流（FR-012）；在合并弹窗的左侧、以及检索患者的病历弹窗里使用。</li>
     <li><code>[新增]</code> <code>src-tauri/src/domain/followup.rs</code>：登记保存的单事务编排（写 record → 原任务完成 → 生成后继任务）。</li>
     <li><code>[新增]</code> <code>src-tauri/src/domain/reminder.rs</code>：启动与跨天时的角标重算，只读任务、只写提醒状态。</li>
     <li><code>[新增]</code> <code>src-tauri/src/commands/followup.rs</code>：清单查询、登记保存、稍后／静音的用例入口。</li>
@@ -63,7 +63,7 @@
     <tr><td><code>V0-SPEC-001#fr-007</code></td><td>待回访清单：今日与逾期两个集合，互不相交（INV-4）。</td></tr>
     <tr><td><code>V0-SPEC-001#fr-008</code></td><td>到期提醒：应用内汇总弹窗 + 托盘角标；稍后／静音不改任务状态。</td></tr>
     <tr><td><code>V0-SPEC-001#fr-009</code></td><td>回访登记：单事务内写记录、关原任务、按 base_mode 生成下一任务；未接通等情形下一任务固定次日。</td></tr>
-    <tr><td><code>V0-SPEC-001#fr-012</code></td><td>病人时间线：同一病人的多次就诊与各次回访按时间合并展示。</td></tr>
+    <tr><td><code>V0-SPEC-001#fr-012</code></td><td>患者时间线：同一患者的多次就诊与各次回访按时间合并展示。</td></tr>
     <tr><td><code>V0-SPEC-001#nfr-002</code></td><td>登记保存的单事务：写记录与任务状态变更必须同时成立或同时不成立。</td></tr>
   </table>
 </section>
@@ -102,8 +102,8 @@
     </tr>
     <tr>
       <td><code>SLICE-FOLLOW-06</code></td>
-      <td>病人时间线：同一病人的多次就诊与历次回访按时间合并展示，可横向看不同就诊链</td>
-      <td>一个病人两次就诊两条链时，时间线同时出现两条链且互不串行（FR-012 判据）；<strong>反向</strong>：把 visit 与 task 合并成一条查询后，第二次就诊的记录必须错挂到第一条链上，证明分层是必要的</td>
+      <td>患者时间线：同一患者的多次就诊与历次回访按时间合并展示，可横向看不同就诊链</td>
+      <td>一个患者两次就诊两条链时，时间线同时出现两条链且互不串行（FR-012 判据）；<strong>反向</strong>：把 visit 与 task 合并成一条查询后，第二次就诊的记录必须错挂到第一条链上，证明分层是必要的</td>
     </tr>
   </table>
   <p class="note">分母合计 <strong>6</strong> 片。这 6 片之外不新增、不合并；要改分母必须回 D3b 改本表并重跑审计。</p>

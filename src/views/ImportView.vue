@@ -156,7 +156,7 @@ function downloadReceipt() {
           <div class="section-rule" />
         </div>
         <p class="page-note" style="margin-bottom: 12px">
-          以下 {{ preview.conflicts }} 行的病人在同一天同一就诊类型下已有记录。
+          以下 {{ preview.conflicts }} 行的患者在同一天同一就诊类型下已有记录。
           <strong>不静默跳过，也不默认覆盖</strong> —— 请选一种处理方式。
         </p>
         <div class="field" style="max-width: 340px">
