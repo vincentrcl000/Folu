@@ -1,30 +1,69 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { save } from "@tauri-apps/plugin-dialog";
 import { api, parseError } from "../api";
 import PatientTimeline from "./PatientTimeline.vue";
 
 const form = ref({ name: "", phone: "", diagnosis: "", status: "" });
 const rows = ref<[string, string, string | null][]>([]);
-const searched = ref(false);
+const total = ref(0);
+/** 1 基页码。 */
+const page = ref(1);
+const pageSize = ref(20);
 /** 当前选中的病人：点一行即展开他的完整病史（FR-012）。 */
 const selected = ref<string | null>(null);
 const busy = ref(false);
 const error = ref("");
 const notice = ref("");
 
-async function run() {
+/** 页头 + 筛选表单 + 表头 + 页脚 + 页边距的固定占用（px）。行高取 41px（与 .ledger td 实测一致）。 */
+const CHROME_HEIGHT = 430;
+const ROW_HEIGHT = 41;
+
+/** 按窗口高度算每页条数：屏幕高则多、矮则少（FR-013）。 */
+function computePageSize(): number {
+  const usable = window.innerHeight - CHROME_HEIGHT;
+  const n = Math.floor(usable / ROW_HEIGHT);
+  return Math.min(100, Math.max(5, n));
+}
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)));
+
+/** 页码序列：1 … 当前±2 … N，避免几十个页码挤满页脚。 */
+const pageItems = computed<(number | "…")[]>(() => {
+  const n = pageCount.value;
+  const cur = page.value;
+  if (n <= 7) return Array.from({ length: n }, (_, i) => i + 1);
+  const out: (number | "…")[] = [1];
+  const from = Math.max(2, cur - 2);
+  const to = Math.min(n - 1, cur + 2);
+  if (from > 2) out.push("…");
+  for (let p = from; p <= to; p++) out.push(p);
+  if (to < n - 1) out.push("…");
+  out.push(n);
+  return out;
+});
+
+async function load() {
   busy.value = true;
   error.value = "";
-  notice.value = "";
   try {
-    rows.value = await api.search({
+    const res = await api.search({
       name: form.value.name || undefined,
       phone: form.value.phone || undefined,
       diagnosis: form.value.diagnosis || undefined,
       status: form.value.status || undefined,
+      offset: (page.value - 1) * pageSize.value,
+      limit: pageSize.value,
     });
-    searched.value = true;
+    rows.value = res.rows;
+    total.value = res.total;
+    // 总页数变少（筛选/窗口变化）时夹回范围内
+    const last = Math.max(1, Math.ceil(res.total / pageSize.value));
+    if (page.value > last) {
+      page.value = last;
+      await load();
+    }
   } catch (e) {
     error.value = parseError(e).message;
   } finally {
@@ -32,12 +71,53 @@ async function run() {
   }
 }
 
+/** 条件变了就回第 1 页再查 —— 否则筛选后停在「第 5 页」会看到空表。 */
+function run() {
+  page.value = 1;
+  void load();
+}
+
 function reset() {
   form.value = { name: "", phone: "", diagnosis: "", status: "" };
-  rows.value = [];
-  searched.value = false;
   selected.value = null;
+  run();
 }
+
+function goto(p: number) {
+  const last = pageCount.value;
+  const target = Math.min(last, Math.max(1, p));
+  if (target === page.value) return;
+  page.value = target;
+  selected.value = null;
+  void load();
+}
+
+let resizeTimer: number | undefined;
+function onResize() {
+  window.clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(() => {
+    const next = computePageSize();
+    if (next !== pageSize.value) {
+      pageSize.value = next;
+      void load();
+    }
+  }, 120);
+}
+
+onMounted(() => {
+  pageSize.value = computePageSize();
+  window.addEventListener("resize", onResize);
+  void load();
+});
+
+onUnmounted(() => {
+  window.removeEventListener("resize", onResize);
+  window.clearTimeout(resizeTimer);
+});
+
+watch(total, () => {
+  if (page.value > pageCount.value) page.value = pageCount.value;
+});
 
 async function exportRows(pending: boolean, format: "xlsx" | "csv") {
   error.value = "";
@@ -62,7 +142,8 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
       <div>
         <h1 class="page-title">检索病人</h1>
         <p class="page-note">
-          所有筛选条件都是「并且」：加一个条件，结果只会变少不会变多 —— 这样你才敢用筛选。
+          打开即列出全部病人；所有筛选条件都是「并且」：加一个条件，结果只会变少不会变多 ——
+          这样你才敢用筛选。每页条数随窗口高度自适应。
         </p>
       </div>
       <div class="btn-row">
@@ -104,22 +185,26 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
           {{ busy ? "查询中…" : "检索" }}
         </button>
         <button class="btn" @click="reset">清空条件</button>
+        <span class="page-note" style="margin: 0 0 0 8px">
+          不输条件直接点「检索」也是全部病人。
+        </span>
       </div>
     </div>
 
-    <section v-if="searched" class="section reveal">
+    <section class="section reveal">
       <div class="section-head">
-        <h2 class="section-title">结果</h2>
-        <span class="section-count">{{ rows.length }} 人</span>
+        <h2 class="section-title">病人名单</h2>
+        <span class="section-count">{{ total }} 人</span>
         <div class="section-rule" />
       </div>
+
       <div v-if="rows.length" class="sheet" style="overflow: hidden">
         <table class="ledger">
           <thead>
             <tr>
               <th>姓名</th>
               <th>手机号</th>
-              <th></th>
+              <th style="width: 88px"></th>
             </tr>
           </thead>
           <tbody>
@@ -143,9 +228,43 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
       </div>
       <div v-else class="sheet">
         <div class="empty">
-          <span class="empty-mark">没有匹配的病人</span>
-          试试放宽条件，或者检查手机号是不是只输了后几位。
+          <span class="empty-mark">{{ total === 0 && !form.name && !form.phone && !form.diagnosis && !form.status ? "还没有病人" : "没有匹配的病人" }}</span>
+          {{ total === 0 && !form.name && !form.phone && !form.diagnosis && !form.status
+            ? "先到「导入名单」把 Excel 导进来。"
+            : "试试放宽条件，或者检查手机号是不是只输了后几位。" }}
         </div>
+      </div>
+
+      <!-- 右下角分页：共 X 人 · 上一页 · 页码 · 下一页 -->
+      <div class="pager">
+        <span class="pager-total">共 <b class="num">{{ total }}</b> 人</span>
+        <button
+          class="btn btn--ghost pager-btn"
+          :disabled="page <= 1 || busy"
+          @click="goto(page - 1)"
+        >
+          上一页
+        </button>
+        <template v-for="(it, i) in pageItems" :key="`${it}-${i}`">
+          <span v-if="it === '…'" class="pager-gap">…</span>
+          <button
+            v-else
+            class="btn pager-btn pager-num"
+            :class="{ 'pager-num--current': it === page }"
+            :disabled="busy"
+            :aria-current="it === page ? 'page' : undefined"
+            @click="goto(it as number)"
+          >
+            {{ it }}
+          </button>
+        </template>
+        <button
+          class="btn btn--ghost pager-btn"
+          :disabled="page >= pageCount || busy"
+          @click="goto(page + 1)"
+        >
+          下一页
+        </button>
       </div>
     </section>
 

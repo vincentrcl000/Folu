@@ -659,13 +659,34 @@ pub fn create_template(db: &Db, name: &str, offsets: &[i32]) -> UcResult<String>
 
 /// 病人与就诊的检索（报表页用）。
 pub fn search_patients(db: &Db, filter: &Filter, offset: usize, limit: usize) -> UcResult<Vec<(String, String, Option<String>)>> {
+    Ok(search_page(db, filter, offset, limit)?.rows)
+}
+
+/// 检索的一页：`rows` 是当前页，`total` 是全量计数（与 `rows` 共用 `build_where`）。
+#[derive(Serialize, Clone)]
+pub struct SearchPageDto {
+    pub rows: Vec<(String, String, Option<String>)>,
+    pub total: usize,
+}
+
+/// 服务端分页（FR-013）：`LIMIT/OFFSET` + `COUNT`。打开检索页时以空 `Filter` 调它，
+/// 直接得到全部病人名单的第一页。
+pub fn search_page(
+    db: &Db,
+    filter: &Filter,
+    offset: usize,
+    limit: usize,
+) -> UcResult<SearchPageDto> {
     let page = crate::domain::query::search(db, filter, offset, limit)
         .map_err(|e| UseCaseError::new("search", e.to_string()))?;
-    Ok(page
-        .rows
-        .into_iter()
-        .map(|r| (r.patient_uuid, r.name, r.phone))
-        .collect())
+    Ok(SearchPageDto {
+        rows: page
+            .rows
+            .into_iter()
+            .map(|r| (r.patient_uuid, r.name, r.phone))
+            .collect(),
+        total: page.total,
+    })
 }
 
 /// 供界面显示「今天」：本地日期。

@@ -111,6 +111,12 @@ export interface Timeline {
   chains: number;
 }
 
+/** 检索的一页：rows 是当前页，total 是全量计数（FR-013 服务端分页）。 */
+export interface SearchPage {
+  rows: [string, string, string | null][];
+  total: number;
+}
+
 export interface RegisterPayload {
   taskUuid: string;
   contactDate: string;
@@ -143,8 +149,14 @@ export const api = {
 
   monthSummary: (month: string) => invoke<MonthStats>("month_summary", { month }),
 
-  search: (q: { name?: string; phone?: string; diagnosis?: string; status?: string }) =>
-    invoke<[string, string, string | null][]>("search", q),
+  search: (q: {
+    name?: string;
+    phone?: string;
+    diagnosis?: string;
+    status?: string;
+    offset: number;
+    limit: number;
+  }) => invoke<SearchPage>("search", q),
 
   exportTo: (out: string, pending: boolean, format: "xlsx" | "csv") =>
     invoke<number>("export_to", { out, pending, format }),

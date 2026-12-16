@@ -245,6 +245,22 @@ StatsView.vue
 2. 下钻打开的是 `SearchView` 并预填该 `Filter` —— **不另写一套查询**。
    于是「数字」与「明细条数」来自同一个 `count`，不可能不一致。
 
+**算法步 — 检索页的分页（FR-013）**
+
+1. **打开页面即加载**：`SearchView` 挂载时以空 `Filter` 调 `search_page`，直接得到全部病人。
+   不要求先点「检索」。
+2. **服务端分页**：`search_page(filter, offset, limit)` 返回 `{ rows, total }` ——
+   `rows` 是当前页，`total` 是全量计数（`query::count` 与 `query::search` 共用 `build_where`，
+   所以「共 X 人」与筛后条数必然一致）。
+3. **每页条数随窗口高度自适应**：
+   `pageSize = clamp(floor((窗口内容区高度 − 固定占用) / 行高), min 5, max 100)`。
+   固定占用 = 页头 + 筛选表单 + 表头 + 分页栏 + 页边距（约 430px）；行高取 40px。
+   窗口 `resize` 后重算；当前页不重置，但夹到新的页数范围内。
+4. **页脚（右下角）**：`共 X 人` · `上一页` · 页码（`1 … 4 5 6 … 99`，当前页高亮）· `下一页`。
+   点页码直接 `goto(page)`。首/末页时上一页/下一页置灰。
+5. **筛选变化**：回到第 1 页再查 —— 否则在筛选后停在「第 5 页」会看到空表。
+6. **行内操作**：点行展开该病人的病史（FR-012），与分页互不影响。
+
 **算法步 — 口径说明**
 
 `CaliberNote` 的文案由 `stats.rs` 导出的 `caliber_text()` 生成，不在模板里写死中文。
@@ -258,9 +274,13 @@ StatsView.vue
 - **NEG-SLICE-REPORT-04-2**：下钻时漏掉 `status` 条件后，`lost` 的明细会多于数字，断言报红。
 - **INV-SLICE-REPORT-04-5**：`visited` 卡片数字与它的下钻明细行数相等，即使存在「上月到期、本月回访」的记录。
 - **NEG-SLICE-REPORT-04-5**：把 `visited` 的下钻改成按 `due_from/due_to` 过滤后，该记录会被卡片计入而明细缺失，断言报红。
+- **INV-SLICE-REPORT-04-6**：空 `Filter` 第一次调用 `search_page` 的 `total` 等于库中未软删病人数；`rows` 长度等于 `min(pageSize, total)`。
+- **NEG-SLICE-REPORT-04-6**：把 `search_page` 改成「先把全量拉出来再前端切片」后，第二页的行在数据库里不存在对应偏移（用 `LIMIT 0 OFFSET n` 直查对照），断言报红。
+- **INV-SLICE-REPORT-04-7**：点任一页码 `p` 得到的行与 `query::search(filter, (p-1)*pageSize, pageSize)` 逐条相等，且 `total` 不变。
+- **NEG-SLICE-REPORT-04-7**：翻页时把 `offset` 写成 `p*pageSize`（差一页）后，第 1 页会跳过首行，断言报红。
 - **INV-SLICE-REPORT-04-3**：`CaliberNote` 的文本包含 `LOST_RULE` 的人读翻译，且改动 `LOST_RULE` 后文本随之变化。
 - **NEG-SLICE-REPORT-04-3**：把口径说明写死在 `.vue` 模板里后，改常量文本不变，断言报红。
-- **RED**：`cargo test --test report_ui`（或前端 `vitest`）的 `drilldown_count_matches_card` 先红。
+- **RED**：`cargo test --test report_ui`（或前端 `vitest`）的 `drilldown_count_matches_card` 先红；分页的 `search_page` 用例在实现前先红。
 - **边界**：空月份的卡片为 0 且仍可点击（下钻得空列表，不崩）；筛选条件极多时 `FilterBar` 仍可清空一键复位；表格列宽在窄屏下可横向滚动。
 
 ### 9.5 SLICE-REPORT-05 — 只读边界与性能下限 {#slice-report-05}

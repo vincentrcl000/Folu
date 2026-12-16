@@ -1,8 +1,8 @@
 {
   "schema_version": "2.0",
-  "revision": 450,
+  "revision": 483,
   "created_at": "2026-12-10T09:26:12Z",
-  "written_at": "2026-12-16T14:16:56Z",
+  "written_at": "2026-12-16T14:39:19Z",
   "project": "Folu",
   "line": "a",
   "ladder": "full",
@@ -45,7 +45,7 @@
             "ref": "docs/V0/spec.html",
             "version": "V0",
             "block": "fr-001",
-            "digest": "f83b365b0f062ed2"
+            "digest": "20e5f04d3e37e32c"
           }
         ],
         "carried": false,
@@ -53,7 +53,7 @@
         "from_id": null,
         "status": "approved",
         "opened_at": "2026-12-10T09:26:14Z",
-        "converged_at": "2026-12-16T14:16:50Z",
+        "converged_at": "2026-12-16T14:39:17Z",
         "pruned": false,
         "prune_reason": null,
         "children": [
@@ -797,7 +797,7 @@
                         "ref": "docs/V0/M-REPORT/detailed.md",
                         "version": "V0",
                         "block": "slice-report-01",
-                        "digest": "7898854521a883bd"
+                        "digest": "940317f95b32420a"
                       }
                     ],
                     "carried": false,
@@ -805,7 +805,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:30:58Z",
-                    "converged_at": "2026-12-16T13:34:53Z",
+                    "converged_at": "2026-12-16T14:39:17Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -823,7 +823,7 @@
                         "ref": "docs/V0/M-REPORT/detailed.md",
                         "version": "V0",
                         "block": "slice-report-02",
-                        "digest": "7898854521a883bd"
+                        "digest": "940317f95b32420a"
                       }
                     ],
                     "carried": false,
@@ -831,7 +831,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": "2026-12-16T13:34:54Z",
+                    "converged_at": "2026-12-16T14:39:18Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -849,7 +849,7 @@
                         "ref": "docs/V0/M-REPORT/detailed.md",
                         "version": "V0",
                         "block": "slice-report-03",
-                        "digest": "7898854521a883bd"
+                        "digest": "940317f95b32420a"
                       }
                     ],
                     "carried": false,
@@ -857,7 +857,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": "2026-12-16T13:34:54Z",
+                    "converged_at": "2026-12-16T14:39:18Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -875,7 +875,7 @@
                         "ref": "docs/V0/M-REPORT/detailed.md",
                         "version": "V0",
                         "block": "slice-report-04",
-                        "digest": "7898854521a883bd"
+                        "digest": "940317f95b32420a"
                       }
                     ],
                     "carried": false,
@@ -883,7 +883,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": "2026-12-16T13:34:55Z",
+                    "converged_at": "2026-12-16T14:39:18Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -901,7 +901,7 @@
                         "ref": "docs/V0/M-REPORT/detailed.md",
                         "version": "V0",
                         "block": "slice-report-05",
-                        "digest": "7898854521a883bd"
+                        "digest": "940317f95b32420a"
                       }
                     ],
                     "carried": false,
@@ -909,7 +909,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": "2026-12-16T13:34:55Z",
+                    "converged_at": "2026-12-16T14:39:19Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -930,6 +930,6 @@
   "pointers": {
     "current": null,
     "next": null,
-    "updated_at": "2026-12-16T14:16:56Z"
+    "updated_at": "2026-12-16T14:39:19Z"
   }
 }

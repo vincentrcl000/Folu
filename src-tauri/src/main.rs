@@ -188,8 +188,10 @@ fn search(
     phone: Option<String>,
     diagnosis: Option<String>,
     status: Option<String>,
+    offset: Option<usize>,
+    limit: Option<usize>,
     state: tauri::State<'_, AppState>,
-) -> Result<Vec<(String, String, Option<String>)>, String> {
+) -> Result<uc::SearchPageDto, String> {
     let db = state.open()?;
     let filter = Filter {
         name_like: name,
@@ -198,7 +200,7 @@ fn search(
         status,
         ..Default::default()
     };
-    uc::search_patients(&db, &filter, 0, 500).map_err(serr)
+    uc::search_page(&db, &filter, offset.unwrap_or(0), limit.unwrap_or(50)).map_err(serr)
 }
 
 #[tauri::command]

@@ -799,3 +799,70 @@ fn inv_report_03_5_lost_uses_today_not_month_end() {
     // 只统计今天之前到期的
     assert!(s.lost <= s.not_visited, "失访是未访的子集");
 }
+
+// ---- FR-013：检索页默认列出全部 + 服务端分页 ----
+
+#[test]
+fn inv_report_04_6_empty_filter_page_lists_all_patients() {
+    let db = db();
+    seed(&db, 23);
+    // 打开检索页：空 Filter、第一页
+    let first = folu_core::commands::search_page(&db, &Filter::default(), 0, 10).unwrap();
+    assert_eq!(first.total, 23, "空筛选的总人数 = 未软删病人数");
+    assert_eq!(first.rows.len(), 10, "第一页 10 行");
+
+    // 末页不足一页
+    let last = folu_core::commands::search_page(&db, &Filter::default(), 20, 10).unwrap();
+    assert_eq!(last.rows.len(), 3, "第 3 页剩 3 人");
+    assert_eq!(last.total, 23, "翻页不改变总数");
+
+    // 超出范围的页：空行，总数不变
+    let past = folu_core::commands::search_page(&db, &Filter::default(), 99, 10).unwrap();
+    assert!(past.rows.is_empty());
+    assert_eq!(past.total, 23);
+}
+
+#[test]
+fn inv_report_04_7_page_n_matches_direct_offset() {
+    let db = db();
+    seed(&db, 17);
+    let f = Filter::default();
+    let page_size = 5;
+    for page in 1..=4usize {
+        let got = folu_core::commands::search_page(&db, &f, (page - 1) * page_size, page_size).unwrap();
+        let direct = search(&db, &f, (page - 1) * page_size, page_size).unwrap();
+        let want: Vec<(String, String, Option<String>)> = direct
+            .rows
+            .into_iter()
+            .map(|r| (r.patient_uuid, r.name, r.phone))
+            .collect();
+        assert_eq!(got.rows, want, "第 {page} 页的行必须等于直接 OFFSET 查询");
+        assert_eq!(got.total, 17);
+    }
+}
+
+#[test]
+fn neg_report_04_7_off_by_one_offset_skips_first_row() {
+    // 反证：翻页时把 offset 写成 page*pageSize（差一页）→ 第 1 页会从第 6 个人开始
+    let db = db();
+    seed(&db, 12);
+    let f = Filter::default();
+    let page_size = 5;
+    let wrong = folu_core::commands::search_page(&db, &f, 1 * page_size, page_size).unwrap();
+    let right = folu_core::commands::search_page(&db, &f, 0, page_size).unwrap();
+    assert_ne!(wrong.rows, right.rows, "offset 差一页时第一页内容不同 —— 用例能抓住");
+}
+
+#[test]
+fn inv_report_04_filter_keeps_total_in_sync_across_pages() {
+    let db = db();
+    seed(&db, 30);
+    let mut f = Filter::default();
+    f.diagnosis_like = Some("慢性胃炎".into());
+    let total = count(&db, &f).unwrap();
+    let p1 = folu_core::commands::search_page(&db, &f, 0, 7).unwrap();
+    let p2 = folu_core::commands::search_page(&db, &f, 7, 7).unwrap();
+    assert_eq!(p1.total, total);
+    assert_eq!(p2.total, total, "带筛选翻页总数不变");
+    assert!(p1.rows.len() + p2.rows.len() <= total + 7);
+}

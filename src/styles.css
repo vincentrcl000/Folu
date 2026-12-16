@@ -608,3 +608,48 @@ h3 {
 .main::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* ---------- 分页（FR-013：右下角 共 X 人 · 上一页 · 页码 · 下一页） ---------- */
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+  padding-top: 12px;
+}
+
+.pager-total {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  margin-right: 12px;
+}
+
+.pager-btn {
+  padding: 3px 10px;
+  font-size: 12.5px;
+}
+
+.pager-num {
+  min-width: 30px;
+  text-align: center;
+  font-family: var(--mono);
+  padding: 3px 6px;
+}
+
+.pager-num--current {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.pager-num--current:hover:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.pager-gap {
+  color: var(--ink-muted);
+  padding: 0 3px;
+  user-select: none;
+}
