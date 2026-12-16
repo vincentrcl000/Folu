@@ -164,7 +164,10 @@ onMounted(load);
     <header class="page-head">
       <div>
         <h1 class="page-title">今日与逾期</h1>
-        <p class="page-note">
+        <p
+          class="page-note"
+          title="今日待办与逾期待办是互不相交的两个集合。逾期用左红线标出，按到期日升序 —— 最该先打的排在最上。列表按医生真实登记表的列排：病人号、门诊号、报告时间、报告结论。"
+        >
           今日待办与逾期待办是互不相交的两个集合。逾期用左红线标出，按到期日升序 ——
           最该先打的排在最上。列表按医生真实登记表的列排：病人号、门诊号、报告时间、报告结论。
         </p>
@@ -351,7 +354,11 @@ onMounted(load);
         <button class="btn" @click="close">取消</button>
       </div>
 
-      <p class="page-note" style="margin-top: 12px">
+      <p
+        class="page-note"
+        style="margin-top: 12px"
+        title="最少只填回访时间 + 回访反馈两格就能保存。未接通 / 号码错误 / 拒访一律排入次日重拨，与模板间隔无关；拒访不等于结束随访。"
+      >
         最少只填<strong>回访时间 + 回访反馈</strong>两格就能保存。未接通 / 号码错误 / 拒访一律排入
         <strong>次日重拨</strong>，与模板间隔无关；拒访不等于结束随访。
       </p>
