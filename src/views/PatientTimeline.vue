@@ -2,7 +2,11 @@
 import { computed, ref, watch } from "vue";
 import { api, parseError, type Timeline } from "../api";
 
-const props = defineProps<{ patientUuid: string | null }>();
+const props = defineProps<{
+  patientUuid: string | null;
+  /** 小标题：默认「{姓名} 的病史」；合并弹窗里传「病史」（弹窗标题已含姓名，不再重复）。 */
+  heading?: string;
+}>();
 
 const timeline = ref<Timeline | null>(null);
 const loading = ref(false);
@@ -59,7 +63,7 @@ watch(() => props.patientUuid, load, { immediate: true });
 
     <template v-else-if="timeline">
       <div class="section-head" style="margin-bottom: 12px">
-        <h2 class="section-title">{{ timeline.patient_name }} 的病史</h2>
+        <h2 class="section-title">{{ heading ?? `${timeline.patient_name} 的病史` }}</h2>
         <span class="section-count">
           {{ timeline.chains }} 条就诊链 · {{ timeline.entries.length }} 条记录
         </span>

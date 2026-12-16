@@ -309,7 +309,7 @@ onMounted(() => load());
         <div class="modal-split">
           <!-- 左栏：病史（FR-012） -->
           <div class="modal-split-left">
-            <PatientTimeline :patient-uuid="active.patient_uuid" />
+            <PatientTimeline :patient-uuid="active.patient_uuid" heading="病史" />
           </div>
 
           <!-- 右栏：回访登记 -->
