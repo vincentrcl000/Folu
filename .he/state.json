@@ -1,8 +1,8 @@
 {
   "schema_version": "1.1",
-  "revision": 22,
+  "revision": 24,
   "created_at": "2026-12-01T07:08:27Z",
-  "written_at": "2026-12-16T14:41:24Z",
+  "written_at": "2026-12-16T14:44:55Z",
   "current_phase": "D7 已收口 · v2 真表对齐",
   "current_goal": {
     "stage": "D7 已收口 · v2 真表对齐",
@@ -70,6 +70,14 @@
     {
       "id": "DR-005",
       "what": "登记表单的「回访时间」是 <input type=date>，WebKit 给它固有高度，比同一 .form-grid 行的 <select> 高一截；.input/.select 只有 padding 没有固定高度",
+      "verdict": "code-fix",
+      "closed": true,
+      "at": "2026-12-16",
+      "closed_at": "2026-12-16"
+    },
+    {
+      "id": "DR-006",
+      "what": "检索病人页的「任务状态」<select> 比同行的文本框矮一截：macOS WebKit 按原生控件的固有高度（约 22px）绘制、在 36px 盒子里居中；.select 只设了 height 没去掉原生外观",
       "verdict": "code-fix",
       "closed": true,
       "at": "2026-12-16",
