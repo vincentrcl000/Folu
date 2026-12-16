@@ -891,3 +891,42 @@ h3 {
   color: var(--ink-muted);
   writing-mode: vertical-rl;
 }
+
+/* ---------- 合并弹窗：左病史 / 右回访登记，竖线隔开 ---------- */
+
+.modal-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1.15fr);
+  gap: 0 18px;
+  align-items: start;
+}
+
+.modal-split-left {
+  min-width: 0;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.modal-split-right {
+  min-width: 0;
+  border-left: 1px solid var(--rule-strong);
+  padding-left: 18px;
+}
+
+/* 竖线是 grid 的第二列：1px 的实线贯穿整列 */
+.modal-split::before {
+  content: "";
+  grid-column: 2;
+  align-self: stretch;
+  background: var(--rule-strong);
+  width: 1px;
+}
+
+.modal-split-right {
+  grid-column: 3;
+}
+
+.modal-split-left {
+  grid-column: 1;
+}

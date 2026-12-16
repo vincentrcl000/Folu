@@ -23,9 +23,6 @@ const saving = ref(false);
 const formError = ref("");
 const result = ref<SaveResult | null>(null);
 
-/** 病史弹窗的病人 uuid；null = 关闭。 */
-const historyFor = ref<string | null>(null);
-
 const form = ref({
   contactDate: todayIso(),
   status: "connected" as "connected" | "unreachable" | "wrong_number" | "refused",
@@ -212,10 +209,6 @@ function reportWhen(c: TaskCard): string {
   return c.report_date ?? c.visit_date;
 }
 
-function openHistory(card: TaskCard) {
-  historyFor.value = card.patient_uuid;
-}
-
 onMounted(() => load());
 </script>
 
@@ -292,8 +285,7 @@ onMounted(() => load());
             </div>
 
             <div class="btn-row wheel-actions">
-              <button class="btn btn--ghost" @click.stop="openHistory(it.card)">病史</button>
-              <span class="btn btn--ghost">登记 →</span>
+              <span class="btn btn--ghost">病史 · 登记 →</span>
             </div>
           </div>
         </template>
@@ -306,9 +298,22 @@ onMounted(() => load());
       </button>
     </div>
 
-    <!-- 登记回访单：独立弹窗 -->
-    <Modal :open="active !== null" :title="`登记回访 · ${active?.patient_name ?? ''}`" @close="close">
+    <!-- 合并弹窗：标题 = 该行；左病史、右回访登记，竖线隔开 -->
+    <Modal
+      :open="active !== null"
+      :title="`${active?.patient_name ?? ''}${active?.patient_no ? ' · ' + active.patient_no : ''}`"
+      wide
+      @close="close"
+    >
       <template v-if="active">
+        <div class="modal-split">
+          <!-- 左栏：病史（FR-012） -->
+          <div class="modal-split-left">
+            <PatientTimeline :patient-uuid="active.patient_uuid" />
+          </div>
+
+          <!-- 右栏：回访登记 -->
+          <div class="modal-split-right">
         <!-- 报告信息：决定怎么回访的全部上下文 -->
         <div class="notice" style="margin-bottom: 14px">
           <div>
@@ -478,12 +483,9 @@ onMounted(() => load());
           最少只填<strong>回访时间 + 回访反馈</strong>两格就能保存。未接通 / 号码错误 / 拒访一律排入
           <strong>次日重拨</strong>，与模板间隔无关；拒访不等于结束随访。
         </p>
+          </div>
+        </div>
       </template>
-    </Modal>
-
-    <!-- 病史：独立弹窗 -->
-    <Modal :open="historyFor !== null" title="病史" wide @close="historyFor = null">
-      <PatientTimeline v-if="historyFor" :patient-uuid="historyFor" />
     </Modal>
   </div>
 </template>

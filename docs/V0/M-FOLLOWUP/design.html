@@ -47,8 +47,8 @@
 <section data-block-id="delta">
   <h2>本次改动</h2>
   <ul>
-    <li><code>[新增]</code> <code>src/views/TaskListView.vue</code>：待回访列表 —— 全部 pending 按到期日升序的一条时间线（老虎机式滚动吸附），默认定位今日居中，右侧悬浮「回到今日」按钮；登记表单与病史都是独立弹窗（<code>Modal.vue</code>）。</li>
-    <li><code>[新增]</code> <code>src/views/PatientTimeline.vue</code>：病人按就诊链分组的病史流（FR-012）；在待回访列表里以弹窗打开。</li>
+    <li><code>[新增]</code> <code>src/views/TaskListView.vue</code>：待回访列表 —— 全部 pending 按到期日升序的一条时间线（老虎机式滚动吸附），默认定位今日居中，右侧悬浮「回到今日」按钮；点一行打开<strong>一个合并弹窗</strong>（标题=该行，左病史、右回访登记，竖线隔开；<code>Modal.vue</code>）。</li>
+    <li><code>[新增]</code> <code>src/views/PatientTimeline.vue</code>：病人按就诊链分组的病史流（FR-012）；在合并弹窗的左侧、以及检索病人的病史弹窗里使用。</li>
     <li><code>[新增]</code> <code>src-tauri/src/domain/followup.rs</code>：登记保存的单事务编排（写 record → 原任务完成 → 生成后继任务）。</li>
     <li><code>[新增]</code> <code>src-tauri/src/domain/reminder.rs</code>：启动与跨天时的角标重算，只读任务、只写提醒状态。</li>
     <li><code>[新增]</code> <code>src-tauri/src/commands/followup.rs</code>：清单查询、登记保存、稍后／静音的用例入口。</li>
