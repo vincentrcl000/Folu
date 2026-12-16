@@ -481,6 +481,11 @@ h3 {
   line-height: 1.65;
 }
 
+/* 回访反馈是主字段（真表那一列），给足行数 */
+.modal-split-right .textarea {
+  min-height: 132px;
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -714,7 +719,7 @@ h3 {
 }
 
 .modal--wide {
-  width: min(900px, 100%);
+  width: min(1180px, 100%);
 }
 
 .modal-head {
@@ -896,7 +901,8 @@ h3 {
 
 .modal-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1.15fr);
+  /* 不对称：右栏（回访登记）比左栏（病史）宽 —— 登记是主操作 */
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1.5fr);
   gap: 0 18px;
   align-items: start;
 }
