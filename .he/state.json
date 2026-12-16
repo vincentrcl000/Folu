@@ -1,8 +1,8 @@
 {
   "schema_version": "1.1",
-  "revision": 20,
+  "revision": 22,
   "created_at": "2026-12-01T07:08:27Z",
-  "written_at": "2026-12-16T14:23:54Z",
+  "written_at": "2026-12-16T14:41:24Z",
   "current_phase": "D7 已收口 · v2 真表对齐",
   "current_goal": {
     "stage": "D7 已收口 · v2 真表对齐",
@@ -62,6 +62,14 @@
     {
       "id": "DR-004",
       "what": "把 record.conclusion 改名为 feedback 的批量替换连带改了 v1 迁移 DDL 里的 conclusion，导致已发布 v1 库升级时报 RENAME COLUMN feedback TO feedback；实测旧库 user_version 停在 1",
+      "verdict": "code-fix",
+      "closed": true,
+      "at": "2026-12-16",
+      "closed_at": "2026-12-16"
+    },
+    {
+      "id": "DR-005",
+      "what": "登记表单的「回访时间」是 <input type=date>，WebKit 给它固有高度，比同一 .form-grid 行的 <select> 高一截；.input/.select 只有 padding 没有固定高度",
       "verdict": "code-fix",
       "closed": true,
       "at": "2026-12-16",

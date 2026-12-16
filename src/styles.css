@@ -424,6 +424,14 @@ h3 {
   transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
+/* 单行控件统一高度：<input type="date"> 在 WebKit 里有自己的固有高度，
+   不锁死就会比旁边的 <select> 高一截（同一行不齐）。高度由这里一处决定。 */
+.input,
+.select {
+  height: 36px;
+  padding: 0 10px;
+}
+
 .input:focus,
 .select:focus,
 .textarea:focus {
