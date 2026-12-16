@@ -228,7 +228,7 @@ fn seeded_db() -> Db {
     for i in 0..3u32 {
         let p = PatientRepo::new(&db)
             .upsert(
-                &NewPatient {
+                &NewPatient { patient_no: Some(format!("5000{:07}", i)),
                     name: format!("病人{i}"),
                     gender: if i % 2 == 0 { Gender::Male } else { Gender::Female },
                     birth_date: Some(d(1980, 1, 1)),
@@ -241,7 +241,7 @@ fn seeded_db() -> Db {
             .unwrap();
         let visit = VisitRepo::new(&db)
             .insert(
-                &NewVisit {
+                &NewVisit { outpatient_no: Some(format!("D17128{:02}", i)), report_date: Some(d(2026, 1, 5)), report_conclusion: Some("慢性萎缩性胃炎O1".into()),
                     patient_uuid: p.uuid(),
                     visit_date: d(2026, 1, 5),
                     visit_type: "门诊".into(),
@@ -330,15 +330,16 @@ fn inv_export_1_xlsx_rows_actually_populated() {
     .unwrap();
     let rows = read_xlsx_rows(&xlsx).unwrap();
     assert_eq!(rows.len(), 3);
-    // 姓名、性别、出生日期、手机号、就诊日期、就诊类型、诊断 都必须有值
-    for idx in [0usize, 1, 2, 3, 5, 6, 7] {
+    // 姓名(0) 报告时间(1) 病人号(2) 门诊号(3) 电话号码(4) · 性别(8) 出生日期(9) 就诊日期(11) 就诊类型(12)
+    for idx in [0usize, 1, 2, 3, 4, 8, 9, 11, 12] {
         assert!(
             !rows[0][idx].is_empty(),
             "第 {idx} 列（{}）未填充",
             RECORD_COLUMNS[idx]
         );
     }
-    assert_eq!(rows[0][3], phone(0), "手机号必须逐字导出");
+    assert_eq!(rows[0][4], phone(0), "电话号码必须逐字导出");
+    assert_eq!(rows[0][2], format!("5000{:07}", 0), "病人号逐字导出");
 }
 
 #[test]
@@ -355,7 +356,8 @@ fn inv_export_2_pending_list_xlsx_uses_its_own_columns() {
         "待访清单必须用自己的列定义"
     );
     let rows = read_xlsx_rows(&xlsx).unwrap();
-    assert_eq!(rows[0][3], "2026-02-04", "到期日要逐字导出");
+    // 待访清单：0姓名 1电话 2病人号 3门诊号 4报告时间 5报告结论 6到期日 7逾期天数 8模板 9节点 10类型
+    assert_eq!(rows[0][6], "2026-02-04", "到期日要逐字导出");
 }
 
 #[test]

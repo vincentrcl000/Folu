@@ -42,7 +42,7 @@ fn seed(db: &Db, n: u32) -> Vec<(Uuid, Uuid, Uuid)> {
     for i in 0..n {
         let p = PatientRepo::new(db)
             .upsert(
-                &NewPatient {
+                &NewPatient { patient_no: None,
                     name: format!("病人{i:04}"),
                     gender: if i % 2 == 0 { Gender::Male } else { Gender::Female },
                     birth_date: Some(d(1980, 1, 1)),
@@ -57,7 +57,7 @@ fn seed(db: &Db, n: u32) -> Vec<(Uuid, Uuid, Uuid)> {
         let base = d(2026, 1, 5).add_days(i as i64);
         let visit = VisitRepo::new(db)
             .insert(
-                &NewVisit {
+                &NewVisit { outpatient_no: None, report_date: None, report_conclusion: None,
                     patient_uuid: patient,
                     visit_date: base,
                     visit_type: "门诊".into(),
@@ -187,7 +187,7 @@ fn neg_report_01_2_separate_count_ignoring_status_diverges() {
                 symptom: None,
                 adherence: None,
                 need_revisit: None,
-                conclusion: Some("ok".into()),
+                feedback: Some("ok".into()),
             },
             None,
         )
@@ -299,7 +299,7 @@ fn inv_report_02_3_pending_export_is_separate_and_pending_only() {
                 symptom: None,
                 adherence: None,
                 need_revisit: None,
-                conclusion: Some("ok".into()),
+                feedback: Some("ok".into()),
             },
             None,
         )
@@ -324,9 +324,11 @@ fn neg_report_02_3_merging_pending_into_records_imports_done_rows() {
     let out = dir.join("r.csv");
     export_records(&db, &ExportRequest { filter: Filter::default(), format: Format::Csv }, &out).unwrap();
     let text = std::fs::read_to_string(&out).unwrap();
-    // 回访结果导出以 pending 为默认状态列；混入待访清单会破坏列定义
+    // 回访结果导出以 pending 为默认状态列；混入待访清单会破坏列定义。
+    // 待访清单独有的列（逾期天数 / 模板）绝不能出现在回访结果里。
     assert!(text.contains(&RECORD_COLUMNS[0]));
-    assert!(!text.contains(PENDING_COLUMNS[4]), "回访结果文件不应含待访清单独有列");
+    assert!(!text.contains("逾期天数"), "回访结果文件不应含待访清单独有列");
+    assert!(!text.contains("模板"), "回访结果文件不应含待访清单独有列");
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -347,7 +349,7 @@ fn inv_report_03_2_month_boundary_not_double_counted() {
     TemplateRepo::new(&db).add_node(tpl, 1, 0, TaskKind::Symptom).unwrap();
     let p = PatientRepo::new(&db)
         .upsert(
-            &NewPatient {
+            &NewPatient { patient_no: None,
                 name: "边界".into(),
                 gender: Gender::Male,
                 birth_date: Some(d(1980, 1, 1)),
@@ -362,7 +364,7 @@ fn inv_report_03_2_month_boundary_not_double_counted() {
     for (i, due) in [d(2026, 1, 31), d(2026, 2, 1)].iter().enumerate() {
         let visit = VisitRepo::new(&db)
             .insert(
-                &NewVisit {
+                &NewVisit { outpatient_no: None, report_date: None, report_conclusion: None,
                     patient_uuid: patient,
                     visit_date: *due,
                     visit_type: format!("门诊{}", i),
@@ -430,7 +432,7 @@ fn inv_report_03_1_hand_computed_sample_matches() {
                 symptom: if status.is_connected() { Some("好转".into()) } else { None },
                 adherence: None,
                 need_revisit: None,
-                conclusion: if status.is_connected() { Some("ok".into()) } else { None },
+                feedback: if status.is_connected() { Some("ok".into()) } else { None },
             },
             None,
         )
@@ -457,7 +459,7 @@ fn neg_report_03_1_counting_unreachable_as_visited_inflates_rate() {
                 symptom: None,
                 adherence: None,
                 need_revisit: None,
-                conclusion: if status.is_connected() { Some("ok".into()) } else { None },
+                feedback: if status.is_connected() { Some("ok".into()) } else { None },
             },
             None,
         )
@@ -525,7 +527,7 @@ fn inv_report_03_distribution_groups_by_existing_columns() {
             symptom: Some("好转".into()),
             adherence: None,
             need_revisit: None,
-            conclusion: Some("ok".into()),
+            feedback: Some("ok".into()),
         },
         None,
     )
@@ -569,7 +571,7 @@ fn inv_report_04_5_visited_drilldown_matches_card_on_cross_month_record() {
             symptom: None,
             adherence: None,
             need_revisit: None,
-            conclusion: Some("ok".into()),
+            feedback: Some("ok".into()),
         },
         None,
     )
@@ -609,7 +611,7 @@ fn neg_report_04_5_due_date_drilldown_would_miss_it() {
             symptom: None,
             adherence: None,
             need_revisit: None,
-            conclusion: Some("ok".into()),
+            feedback: Some("ok".into()),
         },
         None,
     )

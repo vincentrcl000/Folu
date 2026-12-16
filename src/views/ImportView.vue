@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onMounted, ref } from "vue";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api, parseError, type ImportPreview, type ImportResult } from "../api";
 
@@ -11,12 +11,23 @@ const result = ref<ImportResult | null>(null);
 const error = ref("");
 const busy = ref(false);
 const policy = ref("skip");
+/** 默认回访模板：表里没有「回访模板名」列时（真表就没有）用它补上。空 = 不生成任务。 */
+const template = ref("");
+const templates = ref<[string, string][]>([]);
 
 const POLICY_LABEL: Record<string, string> = {
   skip: "跳过（保留库中原值）",
   overwrite: "覆盖（用文件的值改写库）",
   "create-new": "另建（同类型同日再建一条就诊）",
 };
+
+onMounted(async () => {
+  try {
+    templates.value = await api.templates();
+  } catch {
+    templates.value = [];
+  }
+});
 
 async function pick() {
   error.value = "";
@@ -42,7 +53,7 @@ async function runPreview() {
   error.value = "";
   result.value = null;
   try {
-    preview.value = await api.importPreview(filePath.value);
+    preview.value = await api.importPreview(filePath.value, template.value || null);
   } catch (e) {
     error.value = parseError(e).message;
     preview.value = null;
@@ -56,7 +67,7 @@ async function runCommit() {
   busy.value = true;
   error.value = "";
   try {
-    result.value = await api.importCommit(filePath.value, policy.value);
+    result.value = await api.importCommit(filePath.value, policy.value, template.value || null);
     preview.value = null;
     emit("changed");
   } catch (e) {
@@ -101,6 +112,16 @@ function downloadReceipt() {
     </header>
 
     <div v-if="error" class="notice notice--alarm">{{ error }}</div>
+
+    <div class="sheet" style="padding: 14px 16px; margin-bottom: 18px">
+      <label class="field" style="max-width: 340px">
+        <span class="field-label">默认回访模板（表里没有「回访模板名」列时用；不选则只建就诊、不生成任务）</span>
+        <select v-model="template" class="select" @change="runPreview">
+          <option value="">不生成任务</option>
+          <option v-for="[uuid, name] in templates" :key="uuid" :value="name">{{ name }}</option>
+        </select>
+      </label>
+    </div>
 
     <div v-if="filePath" class="notice">
       <span class="num">{{ filePath }}</span>

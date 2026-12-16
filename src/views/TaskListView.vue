@@ -28,7 +28,7 @@ const form = ref({
   symptom: "",
   adherence: "",
   needRevisit: false,
-  conclusion: "",
+  feedback: "",
   baseMode: "actual" as "plan" | "actual",
   endAfterVisit: false,
 });
@@ -74,7 +74,7 @@ function open(card: TaskCard) {
     symptom: "",
     adherence: "",
     needRevisit: false,
-    conclusion: "",
+    feedback: "",
     baseMode: "actual",
     endAfterVisit: false,
   };
@@ -99,7 +99,7 @@ async function save() {
       symptom: form.value.symptom,
       adherence: form.value.adherence,
       needRevisit: form.value.needRevisit,
-      conclusion: form.value.conclusion,
+      feedback: form.value.feedback,
       endAfterVisit: form.value.endAfterVisit,
       baseMode: form.value.baseMode,
     });
@@ -119,6 +119,11 @@ const BRANCH_LABEL: Record<string, string> = {
   end: "已结束随访，不再生成后继",
 };
 
+/** 报告时间：真表的列；没有时退回就诊日期。 */
+function reportWhen(c: TaskCard): string {
+  return c.report_date ?? c.visit_date;
+}
+
 onMounted(load);
 </script>
 
@@ -129,7 +134,7 @@ onMounted(load);
         <h1 class="page-title">今日与逾期</h1>
         <p class="page-note">
           今日待办与逾期待办是互不相交的两个集合。逾期用左红线标出，按到期日升序 ——
-          最该先打的排在最上。
+          最该先打的排在最上。列表按医生真实登记表的列排：病人号、门诊号、报告时间、报告结论。
         </p>
       </div>
       <button class="btn" :disabled="loading" @click="load">
@@ -152,6 +157,22 @@ onMounted(load);
         <button class="btn btn--ghost" @click="close">收起</button>
       </div>
 
+      <!-- 报告信息：决定怎么回访的全部上下文 -->
+      <div class="notice" style="margin-bottom: 14px">
+        <div>
+          <strong>报告时间</strong> <span class="num">{{ reportWhen(active) }}</span>
+          <template v-if="active.patient_no">
+            · <strong>病人号</strong> <span class="num">{{ active.patient_no }}</span>
+          </template>
+          <template v-if="active.outpatient_no">
+            · <strong>门诊号</strong> <span class="num">{{ active.outpatient_no }}</span>
+          </template>
+        </div>
+        <div v-if="active.report_conclusion" style="margin-top: 4px">
+          <strong>报告结论</strong>：{{ active.report_conclusion }}
+        </div>
+      </div>
+
       <div v-if="result" class="notice notice--ok">
         <strong>{{ BRANCH_LABEL[result.branch] }}</strong>
         <div v-if="result.next_due" class="num" style="margin-top: 4px">
@@ -164,11 +185,11 @@ onMounted(load);
 
       <div class="form-grid" style="margin-bottom: 14px">
         <label class="field">
-          <span class="field-label">回访日期</span>
+          <span class="field-label">回访时间（必填）</span>
           <input v-model="form.contactDate" type="date" class="input num" />
         </label>
         <label class="field">
-          <span class="field-label">接通状态</span>
+          <span class="field-label">接通状态（默认接通）</span>
           <select v-model="form.status" class="select">
             <option v-for="(label, key) in CONNECT_LABEL" :key="key" :value="key">
               {{ label }}
@@ -176,7 +197,7 @@ onMounted(load);
           </select>
         </label>
         <label class="field">
-          <span class="field-label">回访方式</span>
+          <span class="field-label">回访方式（可选）</span>
           <select v-model="form.channel" class="select">
             <option value="phone">电话</option>
             <option value="sms">短信</option>
@@ -193,9 +214,19 @@ onMounted(load);
         </label>
       </div>
 
+      <label class="field" style="margin-bottom: 14px">
+        <span class="field-label">回访反馈（主字段，接通时必填）</span>
+        <textarea
+          v-model="form.feedback"
+          class="textarea"
+          :disabled="clinicalDisabled"
+          placeholder="一句话写下这次回访的情况（对应真表的「回访反馈」列）"
+        />
+      </label>
+
       <div class="form-grid" style="margin-bottom: 14px">
         <label class="field">
-          <span class="field-label">症状</span>
+          <span class="field-label">症状（可选标签）</span>
           <input
             v-model="form.symptom"
             class="input"
@@ -204,7 +235,7 @@ onMounted(load);
           />
         </label>
         <label class="field">
-          <span class="field-label">用药依从</span>
+          <span class="field-label">用药依从（可选标签）</span>
           <input
             v-model="form.adherence"
             class="input"
@@ -213,16 +244,6 @@ onMounted(load);
           />
         </label>
       </div>
-
-      <label class="field" style="margin-bottom: 14px">
-        <span class="field-label">回访结论（接通时必填）</span>
-        <textarea
-          v-model="form.conclusion"
-          class="textarea"
-          :disabled="clinicalDisabled"
-          placeholder="一句能让自己三个月后看懂的话"
-        />
-      </label>
 
       <div class="btn-row" style="margin-bottom: 14px">
         <label class="btn-row" style="gap: 6px; font-size: 13px; color: var(--ink-soft)">
@@ -246,8 +267,8 @@ onMounted(load);
       </div>
 
       <p class="page-note" style="margin-top: 12px">
-        未接通 / 号码错误 / 拒访一律排入<strong>次日重拨</strong>，与模板间隔无关；
-        拒访不等于结束随访。静音提醒不会改动任何任务。
+        最少只填<strong>回访时间 + 回访反馈</strong>两格就能保存。未接通 / 号码错误 / 拒访一律排入
+        <strong>次日重拨</strong>，与模板间隔无关；拒访不等于结束随访。
       </p>
     </section>
 
@@ -263,11 +284,14 @@ onMounted(load);
           <table class="ledger">
             <thead>
               <tr>
-                <th style="width: 96px">逾期</th>
-                <th>病人</th>
-                <th>到期日</th>
+                <th style="width: 88px">逾期</th>
+                <th>病人 · 病人号</th>
+                <th style="width: 108px">报告时间</th>
+                <th>报告结论</th>
+                <th style="width: 108px">门诊号</th>
+                <th style="width: 102px">到期日</th>
                 <th>随访节点</th>
-                <th style="width: 96px"></th>
+                <th style="width: 88px"></th>
               </tr>
             </thead>
             <tbody>
@@ -281,10 +305,15 @@ onMounted(load);
                 <td class="cell-days">{{ c.days_overdue }} 天</td>
                 <td>
                   <span class="cell-name">{{ c.patient_name }}</span>
-                  <span class="cell-muted num" style="font-size: 11.5px; margin-left: 8px">
-                    {{ c.phone ?? "—" }}
-                  </span>
+                  <div class="cell-muted num" style="font-size: 11.5px; margin-top: 2px">
+                    {{ c.patient_no ?? "—" }} · {{ c.phone ?? "—" }}
+                  </div>
                 </td>
+                <td class="num cell-muted">{{ reportWhen(c) }}</td>
+                <td class="cell-muted" :title="c.report_conclusion ?? ''">
+                  <span class="ellipsis">{{ c.report_conclusion ?? "—" }}</span>
+                </td>
+                <td class="num cell-muted">{{ c.outpatient_no ?? "—" }}</td>
                 <td class="num cell-muted">{{ c.due_date }}</td>
                 <td>
                   <span class="tag">{{ c.template_name }}</span>
@@ -318,20 +347,28 @@ onMounted(load);
           <table class="ledger">
             <thead>
               <tr>
-                <th>病人</th>
-                <th>到期日</th>
+                <th>病人 · 病人号</th>
+                <th style="width: 108px">报告时间</th>
+                <th>报告结论</th>
+                <th style="width: 108px">门诊号</th>
+                <th style="width: 102px">到期日</th>
                 <th>随访节点</th>
-                <th style="width: 96px"></th>
+                <th style="width: 88px"></th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="c in list.today" :key="c.uuid" style="cursor: pointer" @click="open(c)">
                 <td>
                   <span class="cell-name">{{ c.patient_name }}</span>
-                  <span class="cell-muted num" style="font-size: 11.5px; margin-left: 8px">
-                    {{ c.phone ?? "—" }}
-                  </span>
+                  <div class="cell-muted num" style="font-size: 11.5px; margin-top: 2px">
+                    {{ c.patient_no ?? "—" }} · {{ c.phone ?? "—" }}
+                  </div>
                 </td>
+                <td class="num cell-muted">{{ reportWhen(c) }}</td>
+                <td class="cell-muted" :title="c.report_conclusion ?? ''">
+                  <span class="ellipsis">{{ c.report_conclusion ?? "—" }}</span>
+                </td>
+                <td class="num cell-muted">{{ c.outpatient_no ?? "—" }}</td>
                 <td class="num cell-muted">{{ c.due_date }}</td>
                 <td>
                   <span class="tag">{{ c.template_name }}</span>
@@ -357,14 +394,25 @@ onMounted(load);
           <table class="ledger">
             <thead>
               <tr>
-                <th>病人</th>
-                <th>到期日</th>
+                <th>病人 · 病人号</th>
+                <th style="width: 108px">报告时间</th>
+                <th>报告结论</th>
+                <th style="width: 102px">到期日</th>
                 <th>随访节点</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="c in list.upcoming" :key="c.uuid">
-                <td class="cell-name">{{ c.patient_name }}</td>
+                <td>
+                  <span class="cell-name">{{ c.patient_name }}</span>
+                  <span class="cell-muted num" style="font-size: 11.5px; margin-left: 8px">
+                    {{ c.patient_no ?? "" }}
+                  </span>
+                </td>
+                <td class="num cell-muted">{{ reportWhen(c) }}</td>
+                <td class="cell-muted" :title="c.report_conclusion ?? ''">
+                  <span class="ellipsis">{{ c.report_conclusion ?? "—" }}</span>
+                </td>
                 <td class="num cell-muted">{{ c.due_date }}</td>
                 <td>
                   <span class="tag">{{ c.template_name }}</span>

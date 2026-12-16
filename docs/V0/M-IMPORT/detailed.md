@@ -40,6 +40,14 @@ depends_on: V0-DESIGN-IMPORT-001#slices
 #[derive(Copy, Clone, Eq, PartialEq, Hash)]
 pub enum Field {
     Name, Gender, BirthDate, Phone, MedicalNo,
+    // ---- v2：医生真实回访登记表的列 ----
+    PatientNo,          // 病人号（HIS 主索引）
+    OutpatientNo,       // 门诊号
+    ReportDate,         // 报告时间
+    ReportConclusion,   // 报告结论（自由文本，可含多个诊断项）
+    FollowupTime,       // 回访时间（登记表待填列）
+    FollowupFeedback,   // 回访反馈（登记表待填列）
+    // ---- 原有结构化列（仍接受，可选）----
     VisitDate, VisitType, ChiefComplaint, Diagnosis,
     Endoscopy, Pathology, HpStatus, Treatment, NextPlan, TemplateName,
 }
@@ -54,7 +62,13 @@ pub type ColumnMap = HashMap<Field, usize>;
 | Field | 接受的表头写法 |
 |:--|:--|
 | `Name` | 姓名、病人姓名、患者姓名、name |
-| `Phone` | 手机号、手机、联系电话、电话、手机号码 |
+| `Phone` | 手机号、手机、联系电话、电话、手机号码、电话号码 |
+| `PatientNo` | 病人号、患者号、病人编号、患者编号 |
+| `OutpatientNo` | 门诊号、门诊编号 |
+| `ReportDate` | 报告时间、报告日期 |
+| `ReportConclusion` | 报告结论 |
+| `FollowupTime` | 回访时间、回访日期 |
+| `FollowupFeedback` | 回访反馈、回访记录、回访结果 |
 | `BirthDate` | 出生日期、生日、出生年月 |
 | `VisitDate` | 就诊日期、就诊时间、来诊日期 |
 | `VisitType` | 就诊类型、类型、就诊方式 |
@@ -73,14 +87,20 @@ pub fn map_headers(sheet: &Sheet) -> Result<ColumnMap, ImportError>;
 **算法步 — `read_sheet`**
 
 1. 用 `calamine` 打开工作簿，取**第一个**工作表。
-2. 在前 10 行里找表头行：命中已知字段名 ≥ 3 个的那一行即表头（中文表格常有标题行）。
-3. 表头之上与之后的行筛掉全空行；保留每行的 **Excel 原始行号**（1 基），后续回执全靠它。
-4. 单元格统一按「显示字符串」取值，不做任何格式转换（转换属于 §9.2）。
+2. 在前 10 行里找表头行：命中已知字段名 ≥ 3 个的那一行即表头。**表头上方的跨列标题行**
+   （如「2024年1月1日—2026年10月22日萎缩性胃炎C-3、C级名单（2026年无复诊记录）」）必须跳过，
+   不能当数据行 —— 真表首行就是这种合并标题。
+3. **合并单元格向下填充**：真表里同一病人的 姓名 / 病人号 / 电话号码 是纵向合并的
+   （只有首行有值，其余行为空）。读表时按合并区域把值填到覆盖的每一行；否则同一病人的
+   第二份报告会被判成「姓名为空」。横向合并的回访时间 / 回访反馈同理（按行填充）。
+4. 表头之上与之后的行筛掉全空行；保留每行的 **Excel 原始行号**（1 基），后续回执全靠它。
+5. 单元格统一按「显示字符串」取值，不做任何格式转换（转换属于 §9.2）。
 
 **算法步 — `map_headers`**
 
 1. 对每个表头做归一化，查 `ALIASES` 得 `Field`。
-2. **必需字段**：`Name`、`VisitDate`。缺任一个 → `ImportError::MissingColumn(field)`，**在读表阶段就失败**，不把问题带到行校验。
+2. **必需字段**：`Name` + `VisitDate`（或 `ReportDate` 其一 —— 真表只有报告时间）。
+   缺任一个 → `ImportError::MissingColumn(field)`，**在读表阶段就失败**，不把问题带到行校验。
 3. 可选字段缺失允许；对应列记为 `None`，后续该字段一律取默认值 / 空。
 4. 同一 `Field` 出现多列（如同时有「手机」和「联系电话」）→ 取**最左**一列，并记一条 `Warning::DuplicateColumn`。
 
@@ -183,12 +203,22 @@ pub fn triage(rows: &[RawRow], map: &ColumnMap, db: &dyn Lookup)
 1. **字段规则**（逐行）：`Name` 非空；`norm_phone` / `norm_date` / `norm_gender` 任一失败即记 `RowError`；
    `Phone` 与 `BirthDate` **至少其一**有值，否则 `RowError::PatientKeyMissing`。
 2. **引用规则**：`TemplateName` 非空且能在库中查到模板 → 否则 `RowError::UnknownTemplate`。
+   行里没有 `TemplateName` 时，用**默认回访模板** `default_template: Option<&str>` 补上
+   —— 真表的 8 列里没有模板列，导入界面提供「默认回访模板」下拉，选中后用于所有未写模板的行。
+   `triage_with_template(rows, map, db, default_template)` 是这个入口；`triage` 等价于传 `None`。
+   两个都为空 → 只建就诊、不生成任务（只要「回访时间 / 回访反馈」两列也是空的）。
 3. **行间规则**：本文件内 `(病人键, 就诊日期, 就诊类型)` 重复 → 后出现的记 `RowError::DuplicateInFile { first_line }`。
 4. 通过前三步的行成为 `ValidRow`。
 5. **冲突探测**（对每个 `ValidRow`）：`db.find_visit(patient, date, type)` 命中即冲突；
    `kind = SameTypeSameDay`；若同时其余字段与库中不一致 → `kind = FieldMismatch`。
    冲突行**同时**留在 `valid` 与 `conflicts` 里：它的归属由 §9.4 的人工决策决定。
 6. 每行独立判定：一行有错**不影响**其它行成为 `ValidRow`。
+
+**v2：登记表里已经填过的回访（回访时间 / 回访反馈）**
+- 两列都为空 → 正常：生成待办任务，等待回访。
+- 两列都有值 → 这份报告的回访已经登记过：按 `VisitRepo` 写入 record（回访时间 → `record.contact_date`；
+  回访反馈 → `record.feedback`），并把对应 task 置为完成。这两个值来自真表，不是本程序写的。
+- `FollowupFeedback` 为空而 `FollowupTime` 有值 → 记 `RowError::FollowupIncomplete`（有日期无反馈，不让它静默丢）。
 
 **关键点**：分拣是**纯函数**，不写库。所有判定在内存完成，供预览展示。
 

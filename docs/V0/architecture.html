@@ -77,14 +77,21 @@
   <h2>数据模型</h2>
   <p>八张表：六张业务表 + 一张改期留痕表 + 一张本地提醒状态表。业务表全部带
      <code>uuid TEXT PK</code>、<code>updated_at</code>、<code>deleted_at</code>（NFR-003），删除一律软删。</p>
+  <p class="note"><strong>来自真实登记表（2026-12-16 用户提供）</strong>：医生实际在用的表是
+     <code>病人姓名 | 报告时间 | 病人号 | 门诊号 | 电话号码 | 回访时间 | 回访反馈 | 报告结论</code>。
+     那张表只覆盖「登记回访」这一件事，不覆盖模板、任务与到期日。所以 V2 只**加**四列
+     对齐它，不推翻已建的排期模型：<code>patient.patient_no</code>、
+     <code>visit.outpatient_no</code>、<code>visit.report_date</code>、
+     <code>visit.report_conclusion</code>；回访反馈取代原来的 <code>conclusion</code>（改名
+     <code>feedback</code>），成为记录的主字段，结构化字段降为可选标签。</p>
   <table>
     <tr><th>表</th><th>关键字段</th><th>约束</th></tr>
-    <tr><td><code>patient</code></td><td>name, gender, birth_date, phone, medical_no, note</td><td>手机号唯一（部分索引，排除空值）；姓名+出生日期 复合唯一兜底</td></tr>
-    <tr><td><code>visit</code></td><td>patient_uuid, visit_date, visit_type, <strong>seq_no</strong>, chief_complaint, diagnosis, endoscopy, pathology, hp_status, treatment, memo</td><td><code>(patient_uuid, visit_date, visit_type, seq_no)</code> 唯一；<strong>导入幂等键仍是</strong> <code>(病人唯一键, 就诊日期, 就诊类型)</code> —— 前者是数据库能表达「同类型同日真的来了两次」，后者是判断「这一行是不是重复」。两者不能合并成一个索引，否则 FR-005 的「另建一条就诊」无处落地</td></tr>
+    <tr><td><code>patient</code></td><td><strong>patient_no</strong>（病人号，HIS 主索引，如 5000588065）, name, gender, birth_date, phone, medical_no, note</td><td><strong>身份键优先级：病人号 → 手机号 → 姓名+出生日期</strong>。三个都是部分唯一索引（排除空值）。同一病人的多份报告共用一个 <code>patient_no</code>，所以它必须是第一键 —— 真表里手机号不一定填，靠它兜</td></tr>
+    <tr><td><code>visit</code></td><td>patient_uuid, visit_date, visit_type, <strong>seq_no</strong>, <strong>outpatient_no</strong>（门诊号，如 D1712842）, <strong>report_date</strong>（报告时间）, <strong>report_conclusion</strong>（报告结论，自由文本）, chief_complaint, diagnosis, endoscopy, pathology, hp_status, treatment, memo</td><td><code>(patient_uuid, visit_date, visit_type, seq_no)</code> 唯一；<code>outpatient_no</code> 部分唯一（有值时）。<strong>导入幂等键</strong> <code>(病人唯一键, 就诊日期, 就诊类型)</code> —— 前者是数据库能表达「同类型同日真的来了两次」，后者是判断「这一行是不是重复」。<strong>报告时间是独立的一列，不是就诊日期的别名</strong>：就诊当天出报告、或几天后才出；缺就诊日期时导入回落到它</td></tr>
     <tr><td><code>template</code></td><td>name, basis, is_active</td><td>name 唯一</td></tr>
     <tr><td><code>template_node</code></td><td>template_uuid, seq, offset_days, task_kind, script</td><td>node 按 (template_uuid, seq) 唯一</td></tr>
     <tr><td><code>task</code></td><td>visit_uuid, template_uuid, template_name, node_seq, offset_days, due_date, task_kind, status, base_date, base_mode, origin</td><td>唯一 (visit_uuid, template_uuid, node_seq)；索引 (status, due_date)</td></tr>
-    <tr><td><code>record</code></td><td>task_uuid, contact_date, channel, connect_status, symptom, adherence, need_revisit, conclusion, next_task_uuid</td><td>一对一 task；next_task_uuid 指回生成的下一任务</td></tr>
+    <tr><td><code>record</code></td><td>task_uuid, contact_date（回访时间）, <strong>feedback</strong>（回访反馈，自由文本，主字段）, channel, connect_status, symptom, adherence, need_revisit, next_task_uuid</td><td>一对一 task；next_task_uuid 指回生成的下一任务。<strong>回访反馈是主字段</strong>（必填，对应真表那一列）；<code>connect_status</code> 仍必选（重拨分支依赖它），其余结构化字段是<strong>可选标签</strong>，不填不影响保存</td></tr>
     <tr><td><code>task_reschedule</code></td><td>task_uuid, original_date, new_date, changed_at, reason</td><td>按 task_uuid 追加；改期时同步重设 task.base_date 以保住 INV-1 等式，原值由本表 original_date 反推（D-04）</td></tr>
     <tr><td><code>local_reminder_state</code></td><td>date, dismissed_at, snoozed_until</td><td>本机提醒状态；<strong>不属于业务数据</strong>，不参与备份与导出，不因它改动任何 task</td></tr>
   </table>

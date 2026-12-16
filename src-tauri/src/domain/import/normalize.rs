@@ -14,9 +14,11 @@ pub enum RowError {
     NameMissing,
     PatientKeyMissing,
     UnknownTemplate { name: String },
+    /// 回访时间 / 回访反馈 只填了其中一个。
+    FollowupIncomplete,
     DuplicateInFile { first_line: usize },
     ClinicalFieldsNotApplicable,
-    ConclusionRequired,
+    FeedbackRequired,
     FutureDate { raw: String },
 }
 
@@ -29,11 +31,14 @@ impl std::fmt::Display for RowError {
             RowError::NameMissing => write!(f, "姓名不能为空"),
             RowError::PatientKeyMissing => write!(f, "手机号与出生日期至少填一个"),
             RowError::UnknownTemplate { name } => write!(f, "模板「{name}」不存在"),
+            RowError::FollowupIncomplete => {
+                write!(f, "回访时间与回访反馈要一起填（只填了其中一个）")
+            }
             RowError::DuplicateInFile { first_line } => write!(f, "与第 {first_line} 行重复"),
             RowError::ClinicalFieldsNotApplicable => {
                 write!(f, "未接通时不应填写临床字段")
             }
-            RowError::ConclusionRequired => write!(f, "已接通时必须填写回访结论"),
+            RowError::FeedbackRequired => write!(f, "已接通时必须填写回访结论"),
             RowError::FutureDate { raw } => write!(f, "日期 {raw} 在未来"),
         }
     }

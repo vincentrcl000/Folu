@@ -1,13 +1,13 @@
 {
   "schema_version": "1.1",
-  "revision": 14,
+  "revision": 20,
   "created_at": "2026-12-01T07:08:27Z",
-  "written_at": "2026-12-10T23:31:37Z",
-  "current_phase": "D7 已收口",
+  "written_at": "2026-12-16T14:23:54Z",
+  "current_phase": "D7 已收口 · v2 真表对齐",
   "current_goal": {
-    "stage": "D7 已收口",
+    "stage": "D7 已收口 · v2 真表对齐",
     "status": "completed",
-    "note": "27 片全部经 D5 impl / D6 verify / D7 closeout 收据；188 单元集成用例 + 8 harness 案例全绿；2 条偏离（DR-001/002）已闭合；0 open finding"
+    "note": "v2：数据结构对齐医生真实回访登记表（病人号/门诊号/报告时间/报告结论/回访反馈）；文档先改→重盖 24+12 节点→代码校准；225 用例 + 11 harness 全绿；DR-003/004 闭合"
   },
   "design_session": {},
   "review_session": {},
@@ -50,6 +50,22 @@
       "closed": true,
       "at": "2026-12-10",
       "closed_at": "2026-12-10"
+    },
+    {
+      "id": "DR-003",
+      "what": "tauri build 产出的 Folu.app 签名不覆盖 Resources：codesign --verify 报 'code has no resources but signature indicates they must be present'，LaunchServices 判为无效 bundle，双击/双击 open 均返回 kLSNoExecutableErr",
+      "verdict": "build-config",
+      "closed": true,
+      "at": "2026-12-15",
+      "closed_at": "2026-12-16"
+    },
+    {
+      "id": "DR-004",
+      "what": "把 record.conclusion 改名为 feedback 的批量替换连带改了 v1 迁移 DDL 里的 conclusion，导致已发布 v1 库升级时报 RENAME COLUMN feedback TO feedback；实测旧库 user_version 停在 1",
+      "verdict": "code-fix",
+      "closed": true,
+      "at": "2026-12-16",
+      "closed_at": "2026-12-16"
     }
   ],
   "outstanding_tasks": {

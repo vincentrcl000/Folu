@@ -14,7 +14,7 @@ use crate::domain::followup::{list, validate, RecordDraft};
 use crate::domain::import::commit::{
     commit, resolve, to_csv, Confirmations, ConflictDecision,
 };
-use crate::domain::import::validate::{map_headers, triage, Lookup, RawRow};
+use crate::domain::import::validate::{map_headers, triage_with_template, Lookup, RawRow};
 use crate::domain::query::Filter;
 use crate::domain::stats::{distribution, month_stats};
 use crate::store::migrate::all_counts;
@@ -40,6 +40,11 @@ pub struct TaskCardDto {
     pub node_seq: i32,
     pub task_kind: String,
     pub status: String,
+    // v2：真表的四列
+    pub patient_no: Option<String>,
+    pub outpatient_no: Option<String>,
+    pub report_date: Option<String>,
+    pub report_conclusion: Option<String>,
 }
 
 #[derive(Serialize, Clone)]
@@ -167,6 +172,10 @@ fn to_card(t: &TaskView, today: Date) -> TaskCardDto {
         }
         .into(),
         status: t.status.as_str().to_string(),
+        patient_no: t.patient_no.clone(),
+        outpatient_no: t.outpatient_no.clone(),
+        report_date: t.report_date.map(|d| d.to_string()),
+        report_conclusion: t.report_conclusion.clone(),
     }
 }
 
@@ -190,6 +199,24 @@ pub struct DbLookup<'a> {
 
 impl<'a> Lookup for DbLookup<'a> {
     fn find_visit_seq(&self, patient_key: &str, date: Date, kind: &str) -> Option<i32> {
+        if let Some(no) = patient_key.strip_prefix("no:") {
+            let sql = "SELECT v.seq_no FROM visit v JOIN patient p ON p.uuid=v.patient_uuid \
+                 WHERE p.patient_no = ? AND v.visit_date = ? AND v.visit_type = ? \
+                 AND v.deleted_at IS NULL AND p.deleted_at IS NULL LIMIT 1";
+            let params = vec![
+                Value::Text(no.to_string()),
+                Value::Text(date.to_string()),
+                Value::Text(kind.to_string()),
+            ];
+            return self
+                .db
+                .query_one(sql, &params)
+                .ok()
+                .flatten()
+                .and_then(|r| r[0].as_int())
+                .map(|n| n as i32);
+        }
+
         let (a, birth) = match patient_key.split_once('|') {
             Some((n, b)) => (n.to_string(), Some(b.to_string())),
             None => (patient_key.to_string(), None),
@@ -290,9 +317,10 @@ pub fn import_preview(
     db: &Db,
     headers: &[String],
     rows: &[RawRow],
+    template: Option<&str>,
 ) -> UcResult<ImportPreviewDto> {
     let map = map_headers(headers).map_err(|e| UseCaseError::new("missing_column", e.to_string()))?;
-    let t = triage(rows, &map, &DbLookup { db });
+    let t = triage_with_template(rows, &map, &DbLookup { db }, template);
     let resolved = resolve(&t, &Confirmations::default());
     Ok(ImportPreviewDto {
         total: rows.len(),
@@ -321,9 +349,10 @@ pub fn import_commit(
     headers: &[String],
     rows: &[RawRow],
     policy: ConflictPolicy,
+    template: Option<&str>,
 ) -> UcResult<ImportResultDto> {
     let map = map_headers(headers).map_err(|e| UseCaseError::new("missing_column", e.to_string()))?;
-    let t = triage(rows, &map, &DbLookup { db });
+    let t = triage_with_template(rows, &map, &DbLookup { db }, template);
 
     let decision = match policy {
         ConflictPolicy::Undecided => None,
@@ -364,7 +393,7 @@ pub struct RegisterInput {
     pub symptom: Option<String>,
     pub adherence: Option<String>,
     pub need_revisit: Option<bool>,
-    pub conclusion: Option<String>,
+    pub feedback: Option<String>,
     pub end_after_visit: bool,
     pub base_mode: String,
 }
@@ -400,7 +429,7 @@ pub fn register_followup(db: &Db, input: &RegisterInput, today: Date) -> UcResul
         symptom: input.symptom.clone(),
         adherence: input.adherence.clone(),
         need_revisit: input.need_revisit,
-        conclusion: input.conclusion.clone(),
+        feedback: input.feedback.clone(),
     };
     validate(&draft, today).map_err(|e| UseCaseError::new("invalid_draft", e.to_string()))?;
 
@@ -509,7 +538,7 @@ pub fn register_followup(db: &Db, input: &RegisterInput, today: Date) -> UcResul
         symptom: if status.is_connected() { input.symptom.clone() } else { None },
         adherence: if status.is_connected() { input.adherence.clone() } else { None },
         need_revisit: if status.is_connected() { input.need_revisit } else { None },
-        conclusion: if status.is_connected() { input.conclusion.clone() } else { None },
+        feedback: if status.is_connected() { input.feedback.clone() } else { None },
     };
 
     let out = crate::store::record::register_followup(db, &req, next_task.as_ref())
@@ -777,7 +806,7 @@ pub fn patient_timeline(db: &Db, patient_uuid: &str) -> UcResult<TimelineDto> {
 
             let rec = db
                 .query_one(
-                    "SELECT contact_date, connect_status, channel, conclusion, symptom \
+                    "SELECT contact_date, connect_status, channel, feedback, symptom \
                      FROM record WHERE task_uuid = ? AND deleted_at IS NULL",
                     &[Value::Text(task_uuid)],
                 )
@@ -787,7 +816,7 @@ pub fn patient_timeline(db: &Db, patient_uuid: &str) -> UcResult<TimelineDto> {
                 let contact = r[0].as_text().unwrap_or("").to_string();
                 let connect = r[1].as_text().unwrap_or("").to_string();
                 let channel = r[2].as_text().unwrap_or("").to_string();
-                let conclusion = r[3].as_text().unwrap_or("").to_string();
+                let feedback = r[3].as_text().unwrap_or("").to_string();
                 let symptom = r[4].as_text().unwrap_or("").to_string();
                 let mut s = format!(
                     "回访 · {} · {}",
@@ -809,8 +838,8 @@ pub fn patient_timeline(db: &Db, patient_uuid: &str) -> UcResult<TimelineDto> {
                 if !symptom.is_empty() {
                     s.push_str(&format!("｜{symptom}"));
                 }
-                if !conclusion.is_empty() {
-                    s.push_str(&format!("｜{conclusion}"));
+                if !feedback.is_empty() {
+                    s.push_str(&format!("｜{feedback}"));
                 }
                 entries.push(TimelineEntryDto {
                     at: contact,

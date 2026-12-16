@@ -87,13 +87,13 @@ pub struct RecordDraft {
     pub symptom: Option<String>,
     pub adherence: Option<String>,
     pub need_revisit: Option<bool>,
-    pub conclusion: Option<String>,
+    pub feedback: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum DraftError {
     ClinicalFieldsNotApplicable,
-    ConclusionRequired,
+    FeedbackRequired,
     FutureDate { raw: String },
 }
 
@@ -103,7 +103,7 @@ impl std::fmt::Display for DraftError {
             DraftError::ClinicalFieldsNotApplicable => {
                 write!(f, "未接通/号码错误/拒访不应填写临床字段")
             }
-            DraftError::ConclusionRequired => write!(f, "已接通时必须填写回访结论"),
+            DraftError::FeedbackRequired => write!(f, "已接通时必须填写回访结论"),
             DraftError::FutureDate { raw } => write!(f, "回访日期 {raw} 不能晚于今天"),
         }
     }
@@ -119,15 +119,15 @@ pub fn validate(d: &RecordDraft, today: Date) -> Result<(), DraftError> {
         let has_clinical = d.symptom.is_some()
             || d.adherence.is_some()
             || d.need_revisit.is_some()
-            || d.conclusion.as_deref().map(|s| !s.trim().is_empty()).unwrap_or(false);
+            || d.feedback.as_deref().map(|s| !s.trim().is_empty()).unwrap_or(false);
         if has_clinical {
             return Err(DraftError::ClinicalFieldsNotApplicable);
         }
         return Ok(());
     }
-    match d.conclusion.as_deref() {
+    match d.feedback.as_deref() {
         Some(c) if !c.trim().is_empty() => Ok(()),
-        _ => Err(DraftError::ConclusionRequired),
+        _ => Err(DraftError::FeedbackRequired),
     }
 }
 
@@ -141,7 +141,7 @@ impl RecordDraft {
             symptom: self.symptom.clone(),
             adherence: self.adherence.clone(),
             need_revisit: self.need_revisit,
-            conclusion: self.conclusion.clone(),
+            feedback: self.feedback.clone(),
         }
     }
 }

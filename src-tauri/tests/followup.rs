@@ -34,7 +34,7 @@ fn db() -> Db {
 fn seed_with_tasks(db: &Db, n_tasks: usize, base: Date) -> (Uuid, Uuid, Uuid, Vec<Uuid>) {
     let p = PatientRepo::new(db)
         .upsert(
-            &NewPatient {
+            &NewPatient { patient_no: None,
                 name: "张三".into(),
                 gender: Gender::Male,
                 birth_date: Some(d(1980, 1, 1)),
@@ -48,7 +48,7 @@ fn seed_with_tasks(db: &Db, n_tasks: usize, base: Date) -> (Uuid, Uuid, Uuid, Ve
     let patient_uuid = p.uuid();
     let visit_uuid = VisitRepo::new(db)
         .insert(
-            &NewVisit {
+            &NewVisit { outpatient_no: None, report_date: None, report_conclusion: None,
                 patient_uuid,
                 visit_date: base,
                 visit_type: "门诊".into(),
@@ -289,7 +289,7 @@ fn draft(task: Uuid, status: ConnectStatus) -> RecordDraft {
         symptom: if status.is_connected() { Some("好转".into()) } else { None },
         adherence: None,
         need_revisit: None,
-        conclusion: if status.is_connected() { Some("继续观察".into()) } else { None },
+        feedback: if status.is_connected() { Some("继续观察".into()) } else { None },
     }
 }
 
@@ -314,16 +314,16 @@ fn neg_follow_03_1_all_fields_editable_would_admit_dirty_data() {
 #[test]
 fn inv_follow_03_2_connected_requires_conclusion() {
     let mut dr = draft(Uuid::new_v4(), ConnectStatus::Connected);
-    dr.conclusion = None;
-    assert_eq!(validate(&dr, d(2026, 4, 5)), Err(DraftError::ConclusionRequired));
-    dr.conclusion = Some("  ".into());
-    assert_eq!(validate(&dr, d(2026, 4, 5)), Err(DraftError::ConclusionRequired));
+    dr.feedback = None;
+    assert_eq!(validate(&dr, d(2026, 4, 5)), Err(DraftError::FeedbackRequired));
+    dr.feedback = Some("  ".into());
+    assert_eq!(validate(&dr, d(2026, 4, 5)), Err(DraftError::FeedbackRequired));
 }
 
 #[test]
 fn neg_follow_03_2_optional_conclusion_loses_the_record() {
     let mut dr = draft(Uuid::new_v4(), ConnectStatus::Connected);
-    dr.conclusion = None;
+    dr.feedback = None;
     // 若允许空结论，这条回访等于什么都没记
     assert!(validate(&dr, d(2026, 4, 5)).is_err());
 }
@@ -359,7 +359,7 @@ fn inv_follow_04_1_save_writes_record_and_closes_task() {
         symptom: Some("好转".into()),
         adherence: None,
         need_revisit: None,
-        conclusion: Some("继续观察".into()),
+        feedback: Some("继续观察".into()),
     };
     let out = register_followup(&db, &req, None).unwrap();
     assert!(out.next_task_uuid.is_none());
@@ -381,7 +381,7 @@ fn inv_follow_04_2_failure_leaves_no_trace() {
         symptom: None,
         adherence: None,
         need_revisit: None,
-        conclusion: Some("x".into()),
+        feedback: Some("x".into()),
     };
     assert!(register_followup_with_fault(&db, &req, None, Some(2)).is_err());
     assert_eq!(business_counts(&db).unwrap(), before);
@@ -424,11 +424,11 @@ fn inv_follow_04_3_non_connected_save_has_no_clinical_fields() {
         symptom: None,
         adherence: None,
         need_revisit: None,
-        conclusion: None,
+        feedback: None,
     };
     register_followup(&db, &req, None).unwrap();
     let row = db
-        .query_one("SELECT symptom, conclusion FROM record", &[])
+        .query_one("SELECT symptom, feedback FROM record", &[])
         .unwrap()
         .unwrap();
     assert!(row[0].is_null() && row[1].is_null());
@@ -447,7 +447,7 @@ fn neg_follow_04_3_passing_clinical_fields_through_is_rejected() {
         symptom: Some("不该有".into()),
         adherence: None,
         need_revisit: None,
-        conclusion: None,
+        feedback: None,
     };
     assert!(matches!(
         register_followup(&db, &req, None),
@@ -510,7 +510,7 @@ fn inv_follow_05_2_end_leaves_no_pending_task() {
         symptom: None,
         adherence: None,
         need_revisit: None,
-        conclusion: Some("治愈，结束随访".into()),
+        feedback: Some("治愈，结束随访".into()),
     };
     register_followup(&db, &req, None).unwrap();
     let pending = db
@@ -537,7 +537,7 @@ fn neg_follow_05_2_end_without_suppressing_successor_leaves_pending() {
             symptom: None,
             adherence: None,
             need_revisit: None,
-            conclusion: Some("x".into()),
+            feedback: Some("x".into()),
         },
         Some(&NewTask {
             visit_uuid: visit,
@@ -566,7 +566,7 @@ fn inv_follow_06_1_two_chains_stay_separate() {
     // 第二次就诊：同一天同类型 → seq_no = 2
     let v2 = VisitRepo::new(&db)
         .insert(
-            &NewVisit {
+            &NewVisit { outpatient_no: None, report_date: None, report_conclusion: None,
                 patient_uuid: patient,
                 visit_date: d(2026, 6, 2),
                 visit_type: "门诊".into(),
@@ -671,7 +671,7 @@ fn inv_follow_06_4_timeline_groups_by_chain_not_flattened() {
             symptom: Some("好转".into()),
             adherence: None,
             need_revisit: None,
-            conclusion: Some("继续观察".into()),
+            feedback: Some("继续观察".into()),
         },
         None,
     )
@@ -680,7 +680,7 @@ fn inv_follow_06_4_timeline_groups_by_chain_not_flattened() {
     // 第二次就诊：另一条链
     let v2 = VisitRepo::new(&db)
         .insert(
-            &NewVisit {
+            &NewVisit { outpatient_no: None, report_date: None, report_conclusion: None,
                 patient_uuid: patient,
                 visit_date: d(2026, 6, 2),
                 visit_type: "门诊".into(),
@@ -746,7 +746,7 @@ fn neg_follow_06_4_flattening_join_would_misattribute_on_timeline() {
     let (patient, v1, tpl, _) = seed_with_tasks(&db, 1, d(2026, 1, 5));
     let v2 = VisitRepo::new(&db)
         .insert(
-            &NewVisit {
+            &NewVisit { outpatient_no: None, report_date: None, report_conclusion: None,
                 patient_uuid: patient,
                 visit_date: d(2026, 6, 2),
                 visit_type: "门诊".into(),
@@ -805,7 +805,7 @@ fn inv_follow_06_5_timeline_is_sorted_newest_first() {
             symptom: None,
             adherence: None,
             need_revisit: None,
-            conclusion: Some("ok".into()),
+            feedback: Some("ok".into()),
         },
         None,
     )
@@ -865,7 +865,7 @@ fn inv_follow_06_7_timeline_reports_connect_status_and_conclusion() {
             symptom: None,
             adherence: None,
             need_revisit: None,
-            conclusion: None,
+            feedback: None,
         },
         None,
     )

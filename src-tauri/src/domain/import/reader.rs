@@ -6,7 +6,7 @@
 //! 为什么要单独一层：CSV 与 xlsx 的差异只在这一个文件里。换格式不改下游一行。
 
 use super::validate::RawRow;
-use calamine::{open_workbook_auto, Data, Reader};
+use calamine::{open_workbook_auto, Data, Dimensions, Reader, Sheets};
 use std::path::Path;
 
 #[derive(Debug)]
@@ -92,10 +92,44 @@ pub fn read_sheet(path: &Path) -> Result<Sheet, ReadError> {
         .worksheet_range(&first)
         .map_err(|e| ReadError::Unsupported(e.to_string()))?;
 
-    let all: Vec<(usize, Vec<String>)> = range
+    // 表头识别用绝对坐标：range 不一定从 A1 开始（模板/导出常在左上留空）。
+    let start = range.start().unwrap_or((0, 0));
+    let (sr, sc) = (start.0, start.1);
+
+    let mut grid: Vec<Vec<String>> = range
         .rows()
+        .map(|row| row.iter().map(cell_to_string).collect::<Vec<_>>())
+        .collect();
+
+    // 合并单元格向下填充：真表里 姓名 / 病人号 / 电话号码 纵向合并（只有首行有值）。
+    // 不填的话，同一病人的第二份报告会被判成「姓名为空」。
+    for dim in merged_regions(&mut workbook, &first) {
+        let (r0, c0) = match (dim.start.0.checked_sub(sr), dim.start.1.checked_sub(sc)) {
+            (Some(r), Some(c)) => (r as usize, c as usize),
+            _ => continue,
+        };
+        let (r1, c1) = match (dim.end.0.checked_sub(sr), dim.end.1.checked_sub(sc)) {
+            (Some(r), Some(c)) => (r as usize, c as usize),
+            _ => continue,
+        };
+        let value = match grid.get(r0).and_then(|row| row.get(c0)) {
+            Some(v) if !v.trim().is_empty() => v.clone(),
+            _ => continue, // 合并区域左上角本身是空的：没有可填的值
+        };
+        for r in r0..=r1.min(grid.len().saturating_sub(1)) {
+            let width = grid[r].len();
+            for c in c0..=c1.min(width.saturating_sub(1)) {
+                if grid[r][c].trim().is_empty() {
+                    grid[r][c] = value.clone();
+                }
+            }
+        }
+    }
+
+    let all: Vec<(usize, Vec<String>)> = grid
+        .into_iter()
         .enumerate()
-        .map(|(i, row)| (i + 1, row.iter().map(cell_to_string).collect::<Vec<_>>()))
+        .map(|(i, cells)| (sr as usize + i + 1, cells))
         .collect();
 
     let header_idx = all
@@ -118,6 +152,18 @@ pub fn read_sheet(path: &Path) -> Result<Sheet, ReadError> {
 
     let _ = header_line;
     Ok(Sheet { headers, rows })
+}
+
+/// 第一个工作表的合并区域。xls / xlsx 支持；xlsb / ods 暂不提供（返回空）。
+fn merged_regions<RS: std::io::Read + std::io::Seek>(
+    workbook: &mut Sheets<RS>,
+    sheet: &str,
+) -> Vec<Dimensions> {
+    match workbook {
+        Sheets::Xlsx(x) => x.merge_cells_by_sheet_name(sheet).unwrap_or_default(),
+        Sheets::Xls(x) => x.merge_cells_by_sheet_name(sheet).unwrap_or_default(),
+        _ => Vec::new(),
+    }
 }
 
 /// 这一行里有多少个单元格能匹配到已知字段名。

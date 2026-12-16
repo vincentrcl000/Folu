@@ -84,6 +84,9 @@ pub enum CommitError {
     /// 还有未决策的冲突行：不得提交。
     PendingConflicts(Vec<usize>),
     Db(crate::store::sqlite::DbError),
+    Record(crate::store::record::RecordError),
+    /// 该行填了「回访时间 / 回访反馈」，但没有可挂的回访任务（缺模板名 → 没生成任务）。
+    FollowupWithoutTask,
     Patient(crate::store::patient::PatientError),
     Visit(crate::store::visit::VisitError),
     Task(crate::store::task::TaskError),
@@ -103,6 +106,11 @@ impl std::fmt::Display for CommitError {
             CommitError::Patient(e) => write!(f, "{e}"),
             CommitError::Visit(e) => write!(f, "{e}"),
             CommitError::Task(e) => write!(f, "{e}"),
+            CommitError::Record(e) => write!(f, "{e}"),
+            CommitError::FollowupWithoutTask => write!(
+                f,
+                "该行填了「回访时间 / 回访反馈」，但没有可挂的回访任务（缺「回访模板名」列，导入时也没选默认模板）"
+            ),
             CommitError::EmptySheet => write!(f, "文件里没有数据行"),
         }
     }
@@ -128,6 +136,11 @@ impl From<crate::store::visit::VisitError> for CommitError {
 impl From<crate::store::task::TaskError> for CommitError {
     fn from(e: crate::store::task::TaskError) -> Self {
         CommitError::Task(e)
+    }
+}
+impl From<crate::store::record::RecordError> for CommitError {
+    fn from(e: crate::store::record::RecordError) -> Self {
+        CommitError::Record(e)
     }
 }
 
@@ -205,6 +218,7 @@ pub fn commit(
                 v.patient_uuid = patient_uuid;
                 let visit_uuid = visits.insert(&v, seq)?;
 
+                let mut task_uuids: Vec<Uuid> = Vec::new();
                 if !row.template_name.is_empty() {
                     let tasks = planner
                         .plan(visit_uuid, &row.template_name)
@@ -212,7 +226,32 @@ pub fn commit(
                             crate::store::sqlite::DbError { code: -1, msg: e, sql: None },
                         )))?;
                     if !tasks.is_empty() {
-                        crate::store::task::TaskRepo::new(db).insert_many(&tasks)?;
+                        task_uuids = crate::store::task::TaskRepo::new(db).insert_many(&tasks)?;
+                    }
+                }
+
+                // 真表里「回访时间 / 回访反馈」两列有值 → 这份报告的回访已登记过。
+                // 挂在第一节点任务上并把它置完成。
+                if let Some(fu) = &row.followup {
+                    match task_uuids.first() {
+                        Some(task_uuid) => {
+                            let req = crate::store::record::RegisterRequest {
+                                task_uuid: *task_uuid,
+                                contact_date: fu.contact_date,
+                                channel: crate::store::record::Channel::Phone,
+                                connect_status: crate::store::record::ConnectStatus::Connected,
+                                symptom: None,
+                                adherence: None,
+                                need_revisit: None,
+                                feedback: Some(fu.feedback.clone()),
+                            };
+                            crate::store::record::register_followup(db, &req, None)
+                                .map_err(CommitError::Record)?;
+                        }
+                        None => {
+                            // 没有任务可挂：回访数据无处存 —— 显式失败，不静默丢。
+                            return Err(CommitError::FollowupWithoutTask);
+                        }
                     }
                 }
                 Ok(visit_uuid)

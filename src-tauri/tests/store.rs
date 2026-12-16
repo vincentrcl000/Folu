@@ -24,7 +24,7 @@ fn db() -> Db {
 }
 
 fn patient(name: &str, phone: &str) -> NewPatient {
-    NewPatient {
+    NewPatient { patient_no: None,
         name: name.into(),
         gender: Gender::Male,
         birth_date: Some(Date::from_ymd(1980, 1, 1).unwrap()),
@@ -40,7 +40,7 @@ fn seed(db: &Db) -> (Uuid, Uuid, Uuid, Uuid) {
     let patient_uuid = p.uuid();
     let visit_uuid = VisitRepo::new(db)
         .insert(
-            &NewVisit {
+            &NewVisit { outpatient_no: None, report_date: None, report_conclusion: None,
                 patient_uuid,
                 visit_date: Date::from_ymd(2026, 1, 5).unwrap(),
                 visit_type: "门诊".into(),
@@ -221,7 +221,7 @@ fn inv_store_02_5_seq_no_makes_second_same_day_visit_representable() {
     let visits = VisitRepo::new(&db);
     let date = Date::from_ymd(2026, 1, 5).unwrap();
     assert_eq!(visits.max_seq_no(patient_uuid, date, "门诊").unwrap(), 1);
-    let v = NewVisit {
+    let v = NewVisit { outpatient_no: None, report_date: None, report_conclusion: None,
         patient_uuid,
         visit_date: date,
         visit_type: "门诊".into(),
@@ -242,7 +242,7 @@ fn inv_store_02_5_seq_no_makes_second_same_day_visit_representable() {
 fn neg_store_02_5_same_seq_no_collides() {
     let db = db();
     let (patient_uuid, _, _, _) = seed(&db);
-    let v = NewVisit {
+    let v = NewVisit { outpatient_no: None, report_date: None, report_conclusion: None,
         patient_uuid,
         visit_date: Date::from_ymd(2026, 1, 5).unwrap(),
         visit_type: "门诊".into(),
@@ -341,7 +341,7 @@ fn register_req(task_uuid: Uuid, status: ConnectStatus) -> RegisterRequest {
         symptom: if status.is_connected() { Some("好转".into()) } else { None },
         adherence: None,
         need_revisit: None,
-        conclusion: if status.is_connected() { Some("继续观察".into()) } else { None },
+        feedback: if status.is_connected() { Some("继续观察".into()) } else { None },
     }
 }
 
@@ -539,4 +539,42 @@ fn inv_store_05_5_business_table_count_is_six() {
     assert_eq!(BUSINESS_TABLES.len(), 6);
     assert_eq!(TABLES.len(), 8);
     let _ = TaskStatus::Pending;
+}
+
+// ---- v2：从真实 v1 库升级的路径 ----
+
+#[test]
+fn inv_store_v2_migration_brings_a_v1_database_up_to_v2() {
+    use folu_core::store::schema::{MIGRATIONS, SCHEMA_VERSION};
+    // 先只跑 v1（模拟已发布的旧库）
+    let db = Db::open_memory().unwrap();
+    db.exec_batch(MIGRATIONS[0].1).unwrap();
+    db.exec_batch("PRAGMA user_version = 1;").unwrap();
+    // 旧库里 record 列名是 conclusion（v1 的原始 DDL）
+    let cols_v1 = columns_of(&db, "record").unwrap();
+    assert!(cols_v1.contains(&"conclusion".to_string()), "v1 的 record 列：{cols_v1:?}");
+
+    // 升级
+    migrate(&db).unwrap();
+    assert_eq!(db.count("PRAGMA user_version", &[]).unwrap() as i32, SCHEMA_VERSION);
+    let cols_v2 = columns_of(&db, "record").unwrap();
+    assert!(cols_v2.contains(&"feedback".to_string()), "v2 后 record 应有 feedback：{cols_v2:?}");
+    assert!(!cols_v2.contains(&"conclusion".to_string()));
+
+    // visit / patient 的新列也在
+    assert!(columns_of(&db, "visit").unwrap().contains(&"outpatient_no".to_string()));
+    assert!(columns_of(&db, "visit").unwrap().contains(&"report_date".to_string()));
+    assert!(columns_of(&db, "visit").unwrap().contains(&"report_conclusion".to_string()));
+    assert!(columns_of(&db, "patient").unwrap().contains(&"patient_no".to_string()));
+}
+
+#[test]
+fn neg_store_v2_if_v1_ddl_used_feedback_the_upgrade_would_fail() {
+    // 反证：v1 的 DDL 一旦被改成 feedback，v2 的 RENAME conclusion TO feedback 就会失败
+    // —— 老库升不上来。这条断言锁住「已发布的迁移不得回改」。
+    use folu_core::store::schema::MIGRATIONS;
+    let v1 = MIGRATIONS[0].1;
+    assert!(v1.contains("conclusion     TEXT") || v1.contains("conclusion TEXT"),
+        "v1 迁移的 record 列必须是 conclusion");
+    assert!(!v1.contains("feedback"), "v1 迁移不得出现 feedback");
 }

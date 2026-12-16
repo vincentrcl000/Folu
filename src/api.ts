@@ -18,6 +18,11 @@ export interface TaskCard {
   node_seq: number;
   task_kind: "symptom" | "recheck" | "revisit";
   status: string;
+  // ---- 真表的四列（v2）----
+  patient_no: string | null;
+  outpatient_no: string | null;
+  report_date: string | null;
+  report_conclusion: string | null;
 }
 
 export interface TaskList {
@@ -114,7 +119,8 @@ export interface RegisterPayload {
   symptom: string | null;
   adherence: string | null;
   needRevisit: boolean | null;
-  conclusion: string | null;
+  /** 回访反馈（主字段，自由文本）—— 接通时必填 */
+  feedback: string | null;
   endAfterVisit: boolean;
   baseMode: "plan" | "actual";
 }
@@ -129,10 +135,11 @@ export const api = {
 
   register: (payload: RegisterPayload) => invoke<SaveResult>("register", { payload }),
 
-  importPreview: (path: string) => invoke<ImportPreview>("import_preview", { path }),
+  importPreview: (path: string, template: string | null) =>
+    invoke<ImportPreview>("import_preview", { path, template }),
 
-  importCommit: (path: string, policy: string) =>
-    invoke<ImportResult>("import_commit", { path, policy }),
+  importCommit: (path: string, policy: string, template: string | null) =>
+    invoke<ImportResult>("import_commit", { path, policy, template }),
 
   monthSummary: (month: string) => invoke<MonthStats>("month_summary", { month }),
 

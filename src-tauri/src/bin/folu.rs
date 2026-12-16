@@ -9,7 +9,7 @@ use folu_core::domain::followup::{list, plan_next, validate, Branch, RecordDraft
 use folu_core::domain::import::commit::{
     commit, resolve, to_csv, Confirmations, ConflictDecision, NoTasks,
 };
-use folu_core::domain::import::validate::{map_headers, triage, Lookup, RawRow};
+use folu_core::domain::import::validate::{map_headers, triage_with_template, Lookup, RawRow};
 use folu_core::domain::import::normalize::{norm_date, norm_gender, norm_opt_date, norm_opt_phone, norm_text};
 use folu_core::domain::query::Filter;
 use folu_core::domain::schedule::{explain, generate, verify, GenerateRequest, RescheduleRow, TaskFacts};
@@ -137,7 +137,7 @@ fn read_table(path: &str) -> Result<(Vec<String>, Vec<RawRow>), String> {
         .map(|s| s.to_ascii_lowercase())
         .unwrap_or_default();
     match ext.as_str() {
-        "xlsx" => {
+        "xlsx" | "xls" => {
             // calamine 负责解包：表头识别、行号保留都在 read_sheet 里，
             // 与 CSV 分支产出同一个 (headers, rows)。
             let sheet = folu_core::domain::import::read_sheet(std::path::Path::new(path))
@@ -284,7 +284,8 @@ fn triage_csv(args: &[String]) -> Result<(), String> {
     let file = opt(args, "--file").ok_or("缺少 --file")?;
     let (headers, rows) = read_table(file)?;
     let map = map_headers(&headers).map_err(|e| e.to_string())?;
-    let t = triage(&rows, &map, &DbLookup { db: &db });
+    let tpl = opt(args, "--template");
+    let t = triage_with_template(&rows, &map, &DbLookup { db: &db }, tpl);
 
     let mut receipt = String::new();
     for e in &t.errors {
@@ -310,7 +311,8 @@ fn import_csv(args: &[String]) -> Result<(), String> {
     let file = opt(args, "--file").ok_or("缺少 --file")?;
     let (headers, rows) = read_table(file)?;
     let map = map_headers(&headers).map_err(|e| e.to_string())?;
-    let t = triage(&rows, &map, &DbLookup { db: &db });
+    let tpl = opt(args, "--template");
+    let t = triage_with_template(&rows, &map, &DbLookup { db: &db }, tpl);
 
     // 冲突策略：默认全部待决（不静默）；--decide skip|overwrite|create-new + --global-overwrite
     let mut conf = Confirmations::default();
@@ -463,7 +465,7 @@ fn register_cmd(args: &[String]) -> Result<(), String> {
     let contact = Date::parse(opt(args, "--contact").ok_or("缺少 --contact")?)
         .map_err(|e| e.to_string())?;
     let end = args.iter().any(|a| a == "--end");
-    let conclusion = opt(args, "--conclusion").map(|s| s.to_string());
+    let feedback = opt(args, "--feedback").map(|s| s.to_string());
     let symptom = opt(args, "--symptom").map(|s| s.to_string());
     let base_mode = match opt(args, "--base-mode").unwrap_or("actual") {
         "plan" => BaseMode::Plan,
@@ -478,7 +480,7 @@ fn register_cmd(args: &[String]) -> Result<(), String> {
         symptom: symptom.clone(),
         adherence: None,
         need_revisit: None,
-        conclusion: conclusion.clone(),
+        feedback: feedback.clone(),
     };
     validate(&draft, Date::today_local()).map_err(|e| e.to_string())?;
 
@@ -577,7 +579,7 @@ fn register_cmd(args: &[String]) -> Result<(), String> {
         symptom: if status.is_connected() { symptom } else { None },
         adherence: None,
         need_revisit: None,
-        conclusion: if status.is_connected() { conclusion } else { None },
+        feedback: if status.is_connected() { feedback } else { None },
     };
     match folu_core::store::record::register_followup(&db, &req, next_task.as_ref()) {
         Ok(out) => {
@@ -713,7 +715,7 @@ fn export_cmd(args: &[String]) -> Result<(), String> {
 fn _helpers() {
     let _ = (norm_text, norm_date, norm_gender, norm_opt_date, norm_opt_phone);
     let _ = (NoTasks, PatientRepo::new, Gender::Male, MergePolicy::Skip);
-    let _ = (NewPatient { name: String::new(), gender: Gender::Unknown, birth_date: None, phone: None, medical_no: None, note: None }, TaskStatus::Pending);
+    let _ = (NewPatient { patient_no: None, name: String::new(), gender: Gender::Unknown, birth_date: None, phone: None, medical_no: None, note: None }, TaskStatus::Pending);
     let _ = VisitRepo::new;
     let _: Option<NewVisit> = None;
 }

@@ -9,14 +9,19 @@ use crate::domain::query::{self, Filter};
 use crate::store::sqlite::Db;
 
 /// 回访结果导出的列（固定顺序，逐字比对）。
-pub const RECORD_COLUMNS: [&str; 15] = [
-    "姓名", "性别", "出生日期", "手机号", "病历号", "就诊日期", "就诊类型", "诊断",
-    "回访日期", "回访方式", "接通状态", "症状", "用药依从", "需复诊", "回访结论",
+///
+/// **前 8 列与医生真表的列名、顺序逐字一致** —— 医生拿到导出文件后会直接跟自己的
+/// 登记表对列；列名一变（比如把「电话号码」写成「手机号」），这份表就不能直接替换旧表。
+pub const RECORD_COLUMNS: [&str; 18] = [
+    "姓名", "报告时间", "病人号", "门诊号", "电话号码", "回访时间", "回访反馈", "报告结论",
+    "性别", "出生日期", "病历号", "就诊日期", "就诊类型", "回访方式", "接通状态",
+    "症状", "用药依从", "需复诊",
 ];
 
 /// 待访清单导出的列。
-pub const PENDING_COLUMNS: [&str; 8] = [
-    "姓名", "手机号", "就诊日期", "到期日", "逾期天数", "模板", "节点序号", "随访类型",
+pub const PENDING_COLUMNS: [&str; 11] = [
+    "姓名", "电话号码", "病人号", "门诊号", "报告时间", "报告结论",
+    "到期日", "逾期天数", "模板", "节点序号", "随访类型",
 ];
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
@@ -79,29 +84,34 @@ impl From<std::io::Error> for ExportError {
 #[derive(Clone, Debug, Default)]
 pub struct RecordRow {
     pub name: String,
+    // v2：真表的前 8 列
+    pub report_date: String,
+    pub patient_no: String,
+    pub outpatient_no: String,
+    pub report_conclusion: String,
     pub gender: String,
     pub birth_date: String,
     pub phone: String,
     pub medical_no: String,
     pub visit_date: String,
     pub visit_type: String,
-    pub diagnosis: String,
     pub contact_date: String,
     pub channel: String,
     pub connect_status: String,
     pub symptom: String,
     pub adherence: String,
     pub need_revisit: String,
-    pub conclusion: String,
+    pub feedback: String,
 }
 
 impl RecordRow {
-    fn cells(&self) -> [&str; 15] {
+    fn cells(&self) -> [&str; 18] {
         [
-            &self.name, &self.gender, &self.birth_date, &self.phone, &self.medical_no,
-            &self.visit_date, &self.visit_type, &self.diagnosis, &self.contact_date,
-            &self.channel, &self.connect_status, &self.symptom, &self.adherence,
-            &self.need_revisit, &self.conclusion,
+            &self.name, &self.report_date, &self.patient_no, &self.outpatient_no,
+            &self.phone, &self.contact_date, &self.feedback, &self.report_conclusion,
+            &self.gender, &self.birth_date, &self.medical_no, &self.visit_date,
+            &self.visit_type, &self.channel, &self.connect_status, &self.symptom,
+            &self.adherence, &self.need_revisit,
         ]
     }
 }
@@ -110,7 +120,10 @@ impl RecordRow {
 pub struct PendingRow {
     pub name: String,
     pub phone: String,
-    pub visit_date: String,
+    pub patient_no: String,
+    pub outpatient_no: String,
+    pub report_date: String,
+    pub report_conclusion: String,
     pub due_date: String,
     pub days_overdue: String,
     pub template_name: String,
@@ -119,9 +132,10 @@ pub struct PendingRow {
 }
 
 impl PendingRow {
-    fn cells(&self) -> [&str; 8] {
+    fn cells(&self) -> [&str; 11] {
         [
-            &self.name, &self.phone, &self.visit_date, &self.due_date,
+            &self.name, &self.phone, &self.patient_no, &self.outpatient_no,
+            &self.report_date, &self.report_conclusion, &self.due_date,
             &self.days_overdue, &self.template_name, &self.node_seq, &self.task_kind,
         ]
     }
@@ -164,12 +178,13 @@ fn zh_kind(v: &str) -> &str {
 pub fn fetch_records(db: &Db, f: &Filter) -> Result<Vec<RecordRow>, ExportError> {
     let (w, params) = query::build_where(f);
     let sql = format!(
-        "SELECT p.name, p.gender, COALESCE(p.birth_date,''), COALESCE(p.phone,''), \
-         COALESCE(p.medical_no,''), v.visit_date, v.visit_type, COALESCE(v.diagnosis,''), \
-         COALESCE(r.contact_date,''), COALESCE(r.channel,''), COALESCE(r.connect_status,''), \
+        "SELECT p.name, COALESCE(v.report_date, v.visit_date), COALESCE(p.patient_no,''), \
+         COALESCE(v.outpatient_no,''), COALESCE(p.phone,''), \
+         COALESCE(r.contact_date,''), COALESCE(r.feedback,''), COALESCE(v.report_conclusion,''), \
+         p.gender, COALESCE(p.birth_date,''), COALESCE(p.medical_no,''), \
+         v.visit_date, v.visit_type, COALESCE(r.channel,''), COALESCE(r.connect_status,''), \
          COALESCE(r.symptom,''), COALESCE(r.adherence,''), \
-         CASE WHEN r.need_revisit IS NULL THEN '' WHEN r.need_revisit=1 THEN '是' ELSE '否' END, \
-         COALESCE(r.conclusion,'') \
+         CASE WHEN r.need_revisit IS NULL THEN '' WHEN r.need_revisit=1 THEN '是' ELSE '否' END \
          FROM patient p JOIN visit v ON v.patient_uuid = p.uuid \
          LEFT JOIN task t ON t.visit_uuid = v.uuid AND t.deleted_at IS NULL \
          LEFT JOIN record r ON r.task_uuid = t.uuid AND r.deleted_at IS NULL \
@@ -181,20 +196,23 @@ pub fn fetch_records(db: &Db, f: &Filter) -> Result<Vec<RecordRow>, ExportError>
         .into_iter()
         .map(|r| RecordRow {
             name: s(r[0].as_text()),
-            gender: s(r[1].as_text()),
-            birth_date: s(r[2].as_text()),
-            phone: s(r[3].as_text()),
-            medical_no: s(r[4].as_text()),
-            visit_date: s(r[5].as_text()),
-            visit_type: s(r[6].as_text()),
-            diagnosis: s(r[7].as_text()),
-            contact_date: s(r[8].as_text()),
-            channel: zh_channel(r[9].as_text().unwrap_or("")).to_string(),
-            connect_status: zh_connect(r[10].as_text().unwrap_or("")).to_string(),
-            symptom: s(r[11].as_text()),
-            adherence: s(r[12].as_text()),
-            need_revisit: s(r[13].as_text()),
-            conclusion: s(r[14].as_text()),
+            report_date: s(r[1].as_text()),
+            patient_no: s(r[2].as_text()),
+            outpatient_no: s(r[3].as_text()),
+            phone: s(r[4].as_text()),
+            contact_date: s(r[5].as_text()),
+            feedback: s(r[6].as_text()),
+            report_conclusion: s(r[7].as_text()),
+            gender: s(r[8].as_text()),
+            birth_date: s(r[9].as_text()),
+            medical_no: s(r[10].as_text()),
+            visit_date: s(r[11].as_text()),
+            visit_type: s(r[12].as_text()),
+            channel: zh_channel(r[13].as_text().unwrap_or("")).to_string(),
+            connect_status: zh_connect(r[14].as_text().unwrap_or("")).to_string(),
+            symptom: s(r[15].as_text()),
+            adherence: s(r[16].as_text()),
+            need_revisit: s(r[17].as_text()),
         })
         .collect())
 }
@@ -204,7 +222,9 @@ pub fn fetch_pending(db: &Db, f: &Filter, today: Date) -> Result<Vec<PendingRow>
     f2.status = Some("pending".into());
     let (w, params) = query::build_where(&f2);
     let sql = format!(
-        "SELECT p.name, COALESCE(p.phone,''), v.visit_date, t.due_date, t.template_name, \
+        "SELECT p.name, COALESCE(p.phone,''), COALESCE(p.patient_no,''), \
+         COALESCE(v.outpatient_no,''), COALESCE(v.report_date, v.visit_date), \
+         COALESCE(v.report_conclusion,''), t.due_date, t.template_name, \
          t.node_seq, t.task_kind \
          FROM patient p JOIN visit v ON v.patient_uuid = p.uuid \
          JOIN task t ON t.visit_uuid = v.uuid \
@@ -214,19 +234,22 @@ pub fn fetch_pending(db: &Db, f: &Filter, today: Date) -> Result<Vec<PendingRow>
         .query_all(&sql, &params)?
         .into_iter()
         .map(|r| {
-            let due = r[3].as_text().unwrap_or("");
+            let due = r[6].as_text().unwrap_or("");
             let overdue = Date::parse(due)
                 .map(|d| d.days_since(today).max(0).to_string())
                 .unwrap_or_default();
             PendingRow {
                 name: s(r[0].as_text()),
                 phone: s(r[1].as_text()),
-                visit_date: s(r[2].as_text()),
+                patient_no: s(r[2].as_text()),
+                outpatient_no: s(r[3].as_text()),
+                report_date: s(r[4].as_text()),
+                report_conclusion: s(r[5].as_text()),
                 due_date: due.to_string(),
                 days_overdue: overdue,
-                template_name: s(r[4].as_text()),
-                node_seq: r[5].as_int().map(|n| n.to_string()).unwrap_or_default(),
-                task_kind: zh_kind(r[6].as_text().unwrap_or("")).to_string(),
+                template_name: s(r[7].as_text()),
+                node_seq: r[8].as_int().map(|n| n.to_string()).unwrap_or_default(),
+                task_kind: zh_kind(r[9].as_text().unwrap_or("")).to_string(),
             }
         })
         .collect())

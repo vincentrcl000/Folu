@@ -83,6 +83,11 @@ pub struct TaskView {
     pub template_uuid: Uuid,
     pub patient_uuid: Uuid,
     pub patient_name: String,
+    // v2：真表的四列
+    pub patient_no: Option<String>,
+    pub outpatient_no: Option<String>,
+    pub report_date: Option<Date>,
+    pub report_conclusion: Option<String>,
     pub phone: Option<String>,
     pub visit_date: Date,
     pub due_date: Date,
@@ -133,7 +138,8 @@ fn now_iso() -> String {
 
 const VIEW_SELECT: &str = "SELECT t.uuid, t.visit_uuid, t.template_uuid, v.patient_uuid, p.name, p.phone, \
      v.visit_date, t.due_date, t.base_date, t.offset_days, t.base_mode, \
-     t.template_name, t.node_seq, t.task_kind, t.status \
+     t.template_name, t.node_seq, t.task_kind, t.status, \
+     p.patient_no, v.outpatient_no, v.report_date, v.report_conclusion \
      FROM task t JOIN visit v ON v.uuid = t.visit_uuid \
      JOIN patient p ON p.uuid = v.patient_uuid";
 
@@ -337,6 +343,10 @@ fn row_to_view(r: Vec<Value>) -> TaskView {
         node_seq: r[12].as_int().unwrap_or(0) as i32,
         task_kind: r[13].as_text().and_then(TaskKind::parse).unwrap_or(TaskKind::Symptom),
         status: r[14].as_text().and_then(TaskStatus::parse).unwrap_or(TaskStatus::Pending),
+        patient_no: r[15].as_text().map(|s| s.to_string()),
+        outpatient_no: r[16].as_text().map(|s| s.to_string()),
+        report_date: r[17].as_text().and_then(|s| Date::parse(s).ok()),
+        report_conclusion: r[18].as_text().map(|s| s.to_string()),
     }
 }
 

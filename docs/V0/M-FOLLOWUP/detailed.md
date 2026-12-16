@@ -153,14 +153,15 @@ pub enum ConnectStatus { Connected, Unreachable, WrongNumber, Refused }
 
 pub struct RecordDraft {
     pub task_uuid: Uuid,
-    pub contact_date: NaiveDate,     // 默认今天，可改
-    pub channel: Channel,            // Phone / Sms / WeChat / Visit
-    pub connect_status: ConnectStatus,
+    pub contact_date: NaiveDate,     // 回访时间；默认今天，可改
+    pub feedback: String,            // 回访反馈（主字段，自由文本，对应真表那一列）
+    // ---- 以下为可选结构化标签 ----
+    pub channel: Channel,            // Phone / Sms / WeChat / Visit；默认 Phone
+    pub connect_status: ConnectStatus, // 默认 Connected（必选，重拨分支依赖它）
     // 以下仅在 Connected 时可编辑、可提交
     pub symptom: Option<String>,
     pub adherence: Option<Adherence>,
     pub need_revisit: Option<bool>,
-    pub conclusion: Option<String>,
     pub script: Option<String>,
 }
 ```
@@ -175,12 +176,15 @@ pub fn validate(draft: &RecordDraft) -> Result<(), RecordError>;
 
 **算法步**
 
-1. `connect_status != Connected` → `editable_fields` 返回**空集**；界面据此置灰临床字段。
+1. **必填只有两格**：`contact_date`（回访时间）+ `feedback`（回访反馈）—— 与真表一致的最低成本。
+   `connect_status` 默认 `Connected`、`channel` 默认 `Phone`，不改也能保存。
+2. `connect_status != Connected` → `editable_fields` 返回**空集**；界面据此置灰临床字段。
    `validate` 对「非 Connected 却填了临床字段」的草稿返回 `RecordError::ClinicalFieldsNotApplicable`
    —— 不是静默丢弃，否则会出现「未接通但记录了症状」的脏数据。
-2. `Connected` → `conclusion` 必填（医生至少写一句结论）；其余可空。
-3. `contact_date` 不得晚于今天（不能登记未来的回访）；早于 `task.due_date` 允许（提前回访）。
-4. 接通状态是**枚举不是文本**：失访率、重拨、拒访三类统计都从它派生。自由文本会让统计退化成关键词匹配。
+3. `Connected` → `feedback` 必填（医生至少写一句回访情况）；`symptom / adherence / need_revisit`
+   是**可选标签**，不填不影响保存。
+4. `contact_date` 不得晚于今天（不能登记未来的回访）；早于 `task.due_date` 允许（提前回访）。
+5. 接通状态是**枚举不是文本**：失访率、重拨、拒访三类统计都从它派生。自由文本会让统计退化成关键词匹配。
 
 **为什么 `script`（话术）跟着记录存**：同一病人下次回访时医生要看得见上次说了什么；
 话术内容属实施期可补项（spec#open-questions 第 3 条），V0 允许为空。
@@ -189,8 +193,10 @@ pub fn validate(draft: &RecordDraft) -> Result<(), RecordError>;
 
 - **INV-SLICE-FOLLOW-03-1**：`connect_status != Connected` 时 `editable_fields` 为空集，且 `validate` 拒绝任何非空临床字段。
 - **NEG-SLICE-FOLLOW-03-1**：把 `editable_fields` 改成对任何状态都返回全集后，未接通草稿带症状必须通过校验，断言报红。
-- **INV-SLICE-FOLLOW-03-2**：`Connected` 且 `conclusion` 为空时 `validate` 返回 `ConclusionRequired`。
-- **NEG-SLICE-FOLLOW-03-2**：把 `conclusion` 改成可空后，空结论草稿必须通过，断言报红。
+- **INV-SLICE-FOLLOW-03-2**：`Connected` 且 `feedback` 为空时 `validate` 返回 `ConclusionRequired`。
+- **NEG-SLICE-FOLLOW-03-2**：把 `feedback` 改成可空后，空反馈草稿必须通过，断言报红。
+- **INV-SLICE-FOLLOW-03-4**：只填 `contact_date` + `feedback`（其余标签留空）的草稿必须保存成功（FR-009 判据）。
+- **NEG-SLICE-FOLLOW-03-4**：把任一可选标签改成必填后，两格草稿被拒，断言报红 —— 否则真表那两格填不满就存不了。
 - **INV-SLICE-FOLLOW-03-3**：`contact_date > today` 一律拒绝。
 - **NEG-SLICE-FOLLOW-03-3**：允许未来日期后，一条 3 天后的登记必须入库并让「本月已访」统计提前膨胀，断言报红。
 - **RED**：`cargo test --test follow_form` 的 `non_connected_disables_clinical_fields` 先红。

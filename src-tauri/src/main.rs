@@ -72,7 +72,7 @@ pub struct RegisterPayload {
     pub symptom: Option<String>,
     pub adherence: Option<String>,
     pub need_revisit: Option<bool>,
-    pub conclusion: Option<String>,
+    pub feedback: Option<String>,
     pub end_after_visit: bool,
     pub base_mode: String,
 }
@@ -88,7 +88,7 @@ fn register(payload: RegisterPayload, state: tauri::State<'_, AppState>) -> Resu
         symptom: payload.symptom,
         adherence: payload.adherence,
         need_revisit: payload.need_revisit,
-        conclusion: payload.conclusion,
+        feedback: payload.feedback,
         end_after_visit: payload.end_after_visit,
         base_mode: payload.base_mode,
     };
@@ -145,16 +145,21 @@ fn split_csv(line: &str) -> Vec<String> {
 }
 
 #[tauri::command]
-fn import_preview(path: String, state: tauri::State<'_, AppState>) -> Result<uc::ImportPreviewDto, String> {
+fn import_preview(
+    path: String,
+    template: Option<String>,
+    state: tauri::State<'_, AppState>,
+) -> Result<uc::ImportPreviewDto, String> {
     let db = state.open()?;
     let (headers, rows) = read_table(&path)?;
-    uc::import_preview(&db, &headers, &rows).map_err(serr)
+    uc::import_preview(&db, &headers, &rows, template.as_deref()).map_err(serr)
 }
 
 #[tauri::command]
 fn import_commit(
     path: String,
     policy: String,
+    template: Option<String>,
     state: tauri::State<'_, AppState>,
 ) -> Result<uc::ImportResultDto, String> {
     let db = state.open()?;
@@ -165,7 +170,7 @@ fn import_commit(
         "create-new" => uc::ConflictPolicy::CreateNew,
         _ => uc::ConflictPolicy::Undecided,
     };
-    uc::import_commit(&db, &headers, &rows, p).map_err(serr)
+    uc::import_commit(&db, &headers, &rows, p, template.as_deref()).map_err(serr)
 }
 
 // ---------- 报表 ----------

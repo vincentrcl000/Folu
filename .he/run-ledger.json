@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "revision": 228,
+  "revision": 401,
   "created_at": "2026-12-10T15:36:15Z",
-  "written_at": "2026-12-11T05:17:52Z",
+  "written_at": "2026-12-16T14:16:56Z",
   "line": "a",
   "iterations": [
     {
@@ -5112,6 +5112,3864 @@
       ],
       "digest": "3ddc87e98950a9b1",
       "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:45Z",
+      "kind": "audit",
+      "node": "n-0009",
+      "stage": "detail",
+      "ok": true,
+      "digest": "59389e86596e007d",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档变更：SCHEMA_VERSION→2，加 MIGRATION_0002（patient.patient_no / visit.outpatient_no,report_date,report_conclusion / record.feedback）。DDL 与架构 data-model 一致。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:45Z",
+      "node": "n-0009",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "59389e86596e007d",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:46Z",
+      "node": "n-0009",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "59389e86596e007d",
+      "evidence": {
+        "command": "cargo test --test store store_01",
+        "exit_code": 0,
+        "digest": "c96dcf73c2c521c7"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:46Z",
+      "node": "n-0009",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "59389e86596e007d",
+      "evidence": {
+        "cases": [
+          "unit:store_01"
+        ],
+        "verdict": "SLICE-STORE-01 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:46Z",
+      "node": "n-0009",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "59389e86596e007d",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:46Z",
+      "kind": "audit",
+      "node": "n-0014",
+      "stage": "detail",
+      "ok": true,
+      "digest": "3813b007a9cd1423",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档变更：NewPatient.patient_no、upsert 身份键优先级 病人号→手机号→姓名+生日、NewVisit 三列、补 INV/NEG-SLICE-STORE-02-0。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:46Z",
+      "node": "n-0014",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "3813b007a9cd1423",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:46Z",
+      "node": "n-0014",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "3813b007a9cd1423",
+      "evidence": {
+        "command": "cargo test --test store store_02",
+        "exit_code": 0,
+        "digest": "1128d1b182bea228"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:46Z",
+      "node": "n-0014",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "3813b007a9cd1423",
+      "evidence": {
+        "cases": [
+          "unit:store_02"
+        ],
+        "verdict": "SLICE-STORE-02 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:46Z",
+      "node": "n-0014",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "3813b007a9cd1423",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:46Z",
+      "kind": "audit",
+      "node": "n-0015",
+      "stage": "detail",
+      "ok": true,
+      "digest": "38d3e2a853f2d211",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档变更：task 唯一键未受影响；未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:46Z",
+      "node": "n-0015",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "38d3e2a853f2d211",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:46Z",
+      "node": "n-0015",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "38d3e2a853f2d211",
+      "evidence": {
+        "command": "cargo test --test store store_03",
+        "exit_code": 0,
+        "digest": "3e59213b61f4d3b1"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:46Z",
+      "node": "n-0015",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "38d3e2a853f2d211",
+      "evidence": {
+        "cases": [
+          "unit:store_03"
+        ],
+        "verdict": "SLICE-STORE-03 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:46Z",
+      "node": "n-0015",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "38d3e2a853f2d211",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:47Z",
+      "kind": "audit",
+      "node": "n-0016",
+      "stage": "detail",
+      "ok": true,
+      "digest": "07819ff1c097c644",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档变更：record.conclusion 改名 feedback（主字段）；register_followup 的结论判据改用 feedback。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:47Z",
+      "node": "n-0016",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "07819ff1c097c644",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:47Z",
+      "node": "n-0016",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "07819ff1c097c644",
+      "evidence": {
+        "command": "cargo test --test store store_04",
+        "exit_code": 0,
+        "digest": "7d5dba85987785bd"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:47Z",
+      "node": "n-0016",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "07819ff1c097c644",
+      "evidence": {
+        "cases": [
+          "unit:store_04"
+        ],
+        "verdict": "SLICE-STORE-04 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:47Z",
+      "node": "n-0016",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "07819ff1c097c644",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:47Z",
+      "kind": "audit",
+      "node": "n-0017",
+      "stage": "detail",
+      "ok": true,
+      "digest": "2555ed11e5d7cdc7",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档变更：备份/清空按表枚举，新增列不影响。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:47Z",
+      "node": "n-0017",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "2555ed11e5d7cdc7",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:48Z",
+      "node": "n-0017",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "2555ed11e5d7cdc7",
+      "evidence": {
+        "command": "cargo test --test store store_05",
+        "exit_code": 0,
+        "digest": "be5aba3375863728"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:48Z",
+      "node": "n-0017",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "2555ed11e5d7cdc7",
+      "evidence": {
+        "cases": [
+          "unit:store_05"
+        ],
+        "verdict": "SLICE-STORE-05 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:48Z",
+      "node": "n-0017",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "2555ed11e5d7cdc7",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:48Z",
+      "kind": "audit",
+      "node": "n-0011",
+      "stage": "detail",
+      "ok": true,
+      "digest": "aed2ed3139d03eb3",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档变更：Field 枚举加 PatientNo/OutpatientNo/ReportDate/ReportConclusion/FollowupTime/FollowupFeedback；别名表补真实列名；read_sheet 加「合并单元格向下填充」「跳过跨列标题行」。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:48Z",
+      "node": "n-0011",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "aed2ed3139d03eb3",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:48Z",
+      "node": "n-0011",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "aed2ed3139d03eb3",
+      "evidence": {
+        "command": "cargo test --test import import_01",
+        "exit_code": 0,
+        "digest": "38d9216237a4744c"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:48Z",
+      "node": "n-0011",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "aed2ed3139d03eb3",
+      "evidence": {
+        "cases": [
+          "unit:import_01"
+        ],
+        "verdict": "SLICE-IMPORT-01 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:48Z",
+      "node": "n-0011",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "aed2ed3139d03eb3",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:48Z",
+      "kind": "audit",
+      "node": "n-0022",
+      "stage": "detail",
+      "ok": true,
+      "digest": "136d91495d2707d4",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:48Z",
+      "node": "n-0022",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "136d91495d2707d4",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:49Z",
+      "node": "n-0022",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "136d91495d2707d4",
+      "evidence": {
+        "command": "cargo test --test import import_02",
+        "exit_code": 0,
+        "digest": "37ac13bbdfe7bf1d"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:49Z",
+      "node": "n-0022",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "136d91495d2707d4",
+      "evidence": {
+        "cases": [
+          "unit:import_02"
+        ],
+        "verdict": "SLICE-IMPORT-02 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:49Z",
+      "node": "n-0022",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "136d91495d2707d4",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:49Z",
+      "kind": "audit",
+      "node": "n-0023",
+      "stage": "detail",
+      "ok": true,
+      "digest": "649e49a05472b1ac",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档变更：分拣补「回访时间 / 回访反馈 已有值的行」去向（写 record + 关任务；有日期无反馈记 FollowupIncomplete）。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:49Z",
+      "node": "n-0023",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "649e49a05472b1ac",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:49Z",
+      "node": "n-0023",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "649e49a05472b1ac",
+      "evidence": {
+        "command": "cargo test --test import import_03",
+        "exit_code": 0,
+        "digest": "39ab2d7a060b519d"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:49Z",
+      "node": "n-0023",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "649e49a05472b1ac",
+      "evidence": {
+        "cases": [
+          "unit:import_03"
+        ],
+        "verdict": "SLICE-IMPORT-03 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:49Z",
+      "node": "n-0023",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "649e49a05472b1ac",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:49Z",
+      "kind": "audit",
+      "node": "n-0024",
+      "stage": "detail",
+      "ok": true,
+      "digest": "b27f0a9c1c4e3746",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:49Z",
+      "node": "n-0024",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "b27f0a9c1c4e3746",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:50Z",
+      "node": "n-0024",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "b27f0a9c1c4e3746",
+      "evidence": {
+        "command": "cargo test --test import import_04",
+        "exit_code": 0,
+        "digest": "04414e4105770e1e"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:50Z",
+      "node": "n-0024",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "b27f0a9c1c4e3746",
+      "evidence": {
+        "cases": [
+          "unit:import_04"
+        ],
+        "verdict": "SLICE-IMPORT-04 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:50Z",
+      "node": "n-0024",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "b27f0a9c1c4e3746",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:50Z",
+      "kind": "audit",
+      "node": "n-0025",
+      "stage": "detail",
+      "ok": true,
+      "digest": "ff58df7dea717d15",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:50Z",
+      "node": "n-0025",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "ff58df7dea717d15",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:50Z",
+      "node": "n-0025",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "ff58df7dea717d15",
+      "evidence": {
+        "command": "cargo test --test import import_05",
+        "exit_code": 0,
+        "digest": "a64cb96bb2edd226"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:50Z",
+      "node": "n-0025",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "ff58df7dea717d15",
+      "evidence": {
+        "cases": [
+          "unit:import_05"
+        ],
+        "verdict": "SLICE-IMPORT-05 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:50Z",
+      "node": "n-0025",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "ff58df7dea717d15",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:50Z",
+      "kind": "audit",
+      "node": "n-0026",
+      "stage": "detail",
+      "ok": true,
+      "digest": "93e22b2865e59e41",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:50Z",
+      "node": "n-0026",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "93e22b2865e59e41",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:51Z",
+      "node": "n-0026",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "93e22b2865e59e41",
+      "evidence": {
+        "command": "cargo test --test import import_06",
+        "exit_code": 0,
+        "digest": "69b62a89724f2de2"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:51Z",
+      "node": "n-0026",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "93e22b2865e59e41",
+      "evidence": {
+        "cases": [
+          "unit:import_06"
+        ],
+        "verdict": "SLICE-IMPORT-06 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:51Z",
+      "node": "n-0026",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "93e22b2865e59e41",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:51Z",
+      "kind": "audit",
+      "node": "n-0012",
+      "stage": "detail",
+      "ok": true,
+      "digest": "9953e6e5ba9d9a40",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:51Z",
+      "node": "n-0012",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "9953e6e5ba9d9a40",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:51Z",
+      "node": "n-0012",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "9953e6e5ba9d9a40",
+      "evidence": {
+        "command": "cargo test --test followup follow_01",
+        "exit_code": 0,
+        "digest": "0f0bf77b046dac99"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:51Z",
+      "node": "n-0012",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "9953e6e5ba9d9a40",
+      "evidence": {
+        "cases": [
+          "unit:follow_01"
+        ],
+        "verdict": "SLICE-FOLLOW-01 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:51Z",
+      "node": "n-0012",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "9953e6e5ba9d9a40",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:51Z",
+      "kind": "audit",
+      "node": "n-0027",
+      "stage": "detail",
+      "ok": true,
+      "digest": "60a9459f898a9407",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:51Z",
+      "node": "n-0027",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "60a9459f898a9407",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:51Z",
+      "node": "n-0027",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "60a9459f898a9407",
+      "evidence": {
+        "command": "cargo test --test followup follow_02",
+        "exit_code": 0,
+        "digest": "89c0765a1024c271"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:51Z",
+      "node": "n-0027",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "60a9459f898a9407",
+      "evidence": {
+        "cases": [
+          "unit:follow_02"
+        ],
+        "verdict": "SLICE-FOLLOW-02 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:51Z",
+      "node": "n-0027",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "60a9459f898a9407",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:52Z",
+      "kind": "audit",
+      "node": "n-0028",
+      "stage": "detail",
+      "ok": true,
+      "digest": "dc98e19a9e4eee99",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档变更：RecordDraft.feedback 为主字段（必填），connect_status 默认 Connected，其余为可选标签；补 INV/NEG-SLICE-FOLLOW-03-4「两格即可保存」。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:52Z",
+      "node": "n-0028",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "dc98e19a9e4eee99",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:52Z",
+      "node": "n-0028",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "dc98e19a9e4eee99",
+      "evidence": {
+        "command": "cargo test --test followup follow_03",
+        "exit_code": 0,
+        "digest": "6fb97787b12e2572"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:52Z",
+      "node": "n-0028",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "dc98e19a9e4eee99",
+      "evidence": {
+        "cases": [
+          "unit:follow_03"
+        ],
+        "verdict": "SLICE-FOLLOW-03 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:52Z",
+      "node": "n-0028",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "dc98e19a9e4eee99",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:52Z",
+      "kind": "audit",
+      "node": "n-0029",
+      "stage": "detail",
+      "ok": true,
+      "digest": "9272dbe8ba23c218",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档变更：编排层改用 feedback 字段；事务边界未变。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:52Z",
+      "node": "n-0029",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "9272dbe8ba23c218",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:52Z",
+      "node": "n-0029",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "9272dbe8ba23c218",
+      "evidence": {
+        "command": "cargo test --test followup follow_04",
+        "exit_code": 0,
+        "digest": "7e38806f291b94a9"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:52Z",
+      "node": "n-0029",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "9272dbe8ba23c218",
+      "evidence": {
+        "cases": [
+          "unit:follow_04"
+        ],
+        "verdict": "SLICE-FOLLOW-04 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:52Z",
+      "node": "n-0029",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "9272dbe8ba23c218",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:52Z",
+      "kind": "audit",
+      "node": "n-0030",
+      "stage": "detail",
+      "ok": true,
+      "digest": "242cd9e844ee914a",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:52Z",
+      "node": "n-0030",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "242cd9e844ee914a",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:53Z",
+      "node": "n-0030",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "242cd9e844ee914a",
+      "evidence": {
+        "command": "cargo test --test followup follow_05",
+        "exit_code": 0,
+        "digest": "ed097ce8e38b3e67"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:53Z",
+      "node": "n-0030",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "242cd9e844ee914a",
+      "evidence": {
+        "cases": [
+          "unit:follow_05"
+        ],
+        "verdict": "SLICE-FOLLOW-05 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:53Z",
+      "node": "n-0030",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "242cd9e844ee914a",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:53Z",
+      "kind": "audit",
+      "node": "n-0031",
+      "stage": "detail",
+      "ok": true,
+      "digest": "8faa3dd165ac31d1",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:53Z",
+      "node": "n-0031",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "8faa3dd165ac31d1",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:53Z",
+      "node": "n-0031",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "8faa3dd165ac31d1",
+      "evidence": {
+        "command": "cargo test --test followup follow_06",
+        "exit_code": 0,
+        "digest": "930ca96b59cab462"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:53Z",
+      "node": "n-0031",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "8faa3dd165ac31d1",
+      "evidence": {
+        "cases": [
+          "unit:follow_06"
+        ],
+        "verdict": "SLICE-FOLLOW-06 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:53Z",
+      "node": "n-0031",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "8faa3dd165ac31d1",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:53Z",
+      "kind": "audit",
+      "node": "n-0013",
+      "stage": "detail",
+      "ok": true,
+      "digest": "fe533999f0a79aa9",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:53Z",
+      "node": "n-0013",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "fe533999f0a79aa9",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:53Z",
+      "node": "n-0013",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "fe533999f0a79aa9",
+      "evidence": {
+        "command": "cargo test --test report report_01",
+        "exit_code": 0,
+        "digest": "168ecdb9d0d19d8b"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:53Z",
+      "node": "n-0013",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "fe533999f0a79aa9",
+      "evidence": {
+        "cases": [
+          "unit:report_01"
+        ],
+        "verdict": "SLICE-REPORT-01 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:53Z",
+      "node": "n-0013",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "fe533999f0a79aa9",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:54Z",
+      "kind": "audit",
+      "node": "n-0032",
+      "stage": "detail",
+      "ok": true,
+      "digest": "dec0be11acb05376",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档变更：回访结果导出的前 8 列与真表逐字一致（姓名,报告时间,病人号,门诊号,电话号码,回访时间,回访反馈,报告结论），待访清单同步。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:54Z",
+      "node": "n-0032",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "dec0be11acb05376",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:54Z",
+      "node": "n-0032",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "dec0be11acb05376",
+      "evidence": {
+        "command": "cargo test --test report report_02",
+        "exit_code": 0,
+        "digest": "d44e26603a76e0a3"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:54Z",
+      "node": "n-0032",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "dec0be11acb05376",
+      "evidence": {
+        "cases": [
+          "unit:report_02"
+        ],
+        "verdict": "SLICE-REPORT-02 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:54Z",
+      "node": "n-0032",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "dec0be11acb05376",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:54Z",
+      "kind": "audit",
+      "node": "n-0033",
+      "stage": "detail",
+      "ok": true,
+      "digest": "2893c56cfd0dfe7e",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:54Z",
+      "node": "n-0033",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "2893c56cfd0dfe7e",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:54Z",
+      "node": "n-0033",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "2893c56cfd0dfe7e",
+      "evidence": {
+        "command": "cargo test --test report report_03",
+        "exit_code": 0,
+        "digest": "8e2b2e7d70af115a"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:54Z",
+      "node": "n-0033",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "2893c56cfd0dfe7e",
+      "evidence": {
+        "cases": [
+          "unit:report_03"
+        ],
+        "verdict": "SLICE-REPORT-03 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:54Z",
+      "node": "n-0033",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "2893c56cfd0dfe7e",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:55Z",
+      "kind": "audit",
+      "node": "n-0034",
+      "stage": "detail",
+      "ok": true,
+      "digest": "8d41131c360e4ece",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:55Z",
+      "node": "n-0034",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "8d41131c360e4ece",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:55Z",
+      "node": "n-0034",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "8d41131c360e4ece",
+      "evidence": {
+        "command": "cargo test --test report report_04",
+        "exit_code": 0,
+        "digest": "6dbcc78717642557"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:55Z",
+      "node": "n-0034",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "8d41131c360e4ece",
+      "evidence": {
+        "cases": [
+          "unit:report_04"
+        ],
+        "verdict": "SLICE-REPORT-04 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:55Z",
+      "node": "n-0034",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "8d41131c360e4ece",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:55Z",
+      "kind": "audit",
+      "node": "n-0035",
+      "stage": "detail",
+      "ok": true,
+      "digest": "81ccda7039ad43cd",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 文档未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:34:55Z",
+      "node": "n-0035",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "81ccda7039ad43cd",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:34:55Z",
+      "node": "n-0035",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "81ccda7039ad43cd",
+      "evidence": {
+        "command": "cargo test --test report report_05",
+        "exit_code": 0,
+        "digest": "f855b6b42746a7e3"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:55Z",
+      "node": "n-0035",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "81ccda7039ad43cd",
+      "evidence": {
+        "cases": [
+          "unit:report_05"
+        ],
+        "verdict": "SLICE-REPORT-05 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T13:34:55Z",
+      "node": "n-0035",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "81ccda7039ad43cd",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T13:36:26Z",
+      "kind": "audit",
+      "node": "n-0002",
+      "stage": "requirement",
+      "ok": true,
+      "digest": "8b5d3fcc4a708fa8",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 需求变更：FR-001 身份键加病人号优先；FR-002 加门诊号/报告时间/报告结论；FR-005 列固定为真表 8 列 + 合并单元格/标题行规则；FR-009 回访反馈为主字段、结构化字段降为可选标签。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:36:26Z",
+      "kind": "gate",
+      "node": "n-0002",
+      "stage": "requirement",
+      "ok": false,
+      "reason": "requirement.traceable"
+    },
+    {
+      "at": "2026-12-16T13:36:26Z",
+      "kind": "audit",
+      "node": "n-0003",
+      "stage": "architecture",
+      "ok": true,
+      "digest": "8188ece2f2844bec",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 架构变更：data-model 加 patient.patient_no / visit.outpatient_no,report_date,report_conclusion / record.feedback（改名）；不变量不变。无新发现。"
+    },
+    {
+      "at": "2026-12-16T13:36:26Z",
+      "node": "n-0003",
+      "stage": "architecture",
+      "ok": true,
+      "gate": "artifacts + audit.receipt 全过",
+      "advance": {
+        "converged": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "architecture.modules",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "8188ece2f2844bec",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T13:36:31Z",
+      "kind": "gate",
+      "node": "n-0002",
+      "stage": "requirement",
+      "ok": false,
+      "reason": "requirement.traceable"
+    },
+    {
+      "at": "2026-12-16T13:37:26Z",
+      "node": "n-0002",
+      "stage": "requirement",
+      "ok": true,
+      "gate": "retry",
+      "advance": {
+        "converged": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "requirement.traceable",
+          "ok": true
+        },
+        {
+          "id": "requirement.criteria",
+          "ok": true
+        },
+        {
+          "id": "requirement.review",
+          "ok": true
+        }
+      ],
+      "digest": "21b208918b1cd306",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T14:16:50Z",
+      "kind": "audit",
+      "node": "n-0002",
+      "stage": "requirement",
+      "ok": true,
+      "digest": "b775595a4d371eb1",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "v2 需求补充：FR-005 加「默认回访模板」规则 —— 真表没有回访模板名列，导入界面用下拉补；不选则只建就诊不生成任务；填了回访时间/回访反馈的行必须有任务可挂。无新发现。"
+    },
+    {
+      "at": "2026-12-16T14:16:50Z",
+      "node": "n-0002",
+      "stage": "requirement",
+      "ok": true,
+      "gate": "requirement.* + audit.receipt 全过",
+      "advance": {
+        "converged": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "artifacts.registered",
+          "ok": true
+        },
+        {
+          "id": "requirement.traceable",
+          "ok": true
+        },
+        {
+          "id": "requirement.criteria",
+          "ok": true
+        },
+        {
+          "id": "requirement.review",
+          "ok": true
+        }
+      ],
+      "digest": "b775595a4d371eb1",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T14:16:50Z",
+      "kind": "audit",
+      "node": "n-0009",
+      "stage": "detail",
+      "ok": true,
+      "digest": "04bab83b9bbeb411",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评：v2 迁移增加 record.conclusion→feedback 改名；DDL 与架构一致。无新发现。"
+    },
+    {
+      "at": "2026-12-16T14:16:50Z",
+      "node": "n-0009",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "04bab83b9bbeb411",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T14:16:51Z",
+      "node": "n-0009",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "04bab83b9bbeb411",
+      "evidence": {
+        "command": "cargo test --test store store_01",
+        "exit_code": 0,
+        "digest": "b9ea6aa5d4393a8e"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:51Z",
+      "node": "n-0009",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "04bab83b9bbeb411",
+      "evidence": {
+        "cases": [
+          "unit:store_01"
+        ],
+        "verdict": "SLICE-STORE-01 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:51Z",
+      "node": "n-0009",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "04bab83b9bbeb411",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:51Z",
+      "kind": "audit",
+      "node": "n-0014",
+      "stage": "detail",
+      "ok": true,
+      "digest": "a98c9c95c135f3ae",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评：patient_no 与身份键优先级实现与文档一致（同一病人号归同一行）。无新发现。"
+    },
+    {
+      "at": "2026-12-16T14:16:51Z",
+      "node": "n-0014",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "a98c9c95c135f3ae",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T14:16:51Z",
+      "node": "n-0014",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "a98c9c95c135f3ae",
+      "evidence": {
+        "command": "cargo test --test store store_02",
+        "exit_code": 0,
+        "digest": "8b0c0738db4a29ab"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:51Z",
+      "node": "n-0014",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "a98c9c95c135f3ae",
+      "evidence": {
+        "cases": [
+          "unit:store_02"
+        ],
+        "verdict": "SLICE-STORE-02 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:51Z",
+      "node": "n-0014",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "a98c9c95c135f3ae",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:52Z",
+      "kind": "audit",
+      "node": "n-0015",
+      "stage": "detail",
+      "ok": true,
+      "digest": "2ea9d4cb165d94a8",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评：task 唯一键未受影响。无新发现。"
+    },
+    {
+      "at": "2026-12-16T14:16:52Z",
+      "node": "n-0015",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "2ea9d4cb165d94a8",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T14:16:52Z",
+      "node": "n-0015",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "2ea9d4cb165d94a8",
+      "evidence": {
+        "command": "cargo test --test store store_03",
+        "exit_code": 0,
+        "digest": "77951235513e8b20"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:52Z",
+      "node": "n-0015",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "2ea9d4cb165d94a8",
+      "evidence": {
+        "cases": [
+          "unit:store_03"
+        ],
+        "verdict": "SLICE-STORE-03 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:52Z",
+      "node": "n-0015",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "2ea9d4cb165d94a8",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:52Z",
+      "kind": "audit",
+      "node": "n-0016",
+      "stage": "detail",
+      "ok": true,
+      "digest": "f3869fdd99f9d2f4",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评：register_followup 改用 feedback 字段，非空由 feedback 必填保证。无新发现。"
+    },
+    {
+      "at": "2026-12-16T14:16:52Z",
+      "node": "n-0016",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "f3869fdd99f9d2f4",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T14:16:52Z",
+      "node": "n-0016",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "f3869fdd99f9d2f4",
+      "evidence": {
+        "command": "cargo test --test store store_04",
+        "exit_code": 0,
+        "digest": "162bd82c74e14798"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:52Z",
+      "node": "n-0016",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "f3869fdd99f9d2f4",
+      "evidence": {
+        "cases": [
+          "unit:store_04"
+        ],
+        "verdict": "SLICE-STORE-04 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:52Z",
+      "node": "n-0016",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "f3869fdd99f9d2f4",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:52Z",
+      "kind": "audit",
+      "node": "n-0017",
+      "stage": "detail",
+      "ok": true,
+      "digest": "c237ce7c6b80e2db",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评：备份/清空按表枚举，新增列不影响。无新发现。"
+    },
+    {
+      "at": "2026-12-16T14:16:52Z",
+      "node": "n-0017",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "c237ce7c6b80e2db",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T14:16:53Z",
+      "node": "n-0017",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "c237ce7c6b80e2db",
+      "evidence": {
+        "command": "cargo test --test store store_05",
+        "exit_code": 0,
+        "digest": "97ab59c91f09a1cf"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:53Z",
+      "node": "n-0017",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "c237ce7c6b80e2db",
+      "evidence": {
+        "cases": [
+          "unit:store_05"
+        ],
+        "verdict": "SLICE-STORE-05 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:53Z",
+      "node": "n-0017",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "c237ce7c6b80e2db",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:53Z",
+      "kind": "audit",
+      "node": "n-0011",
+      "stage": "detail",
+      "ok": true,
+      "digest": "5be3608825cab469",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评：read_sheet 合并单元格向下填充 + 表头上方跨列标题行跳过已实现（tests/real_sheet.rs 覆盖）；别名表含真实列名。无新发现。"
+    },
+    {
+      "at": "2026-12-16T14:16:53Z",
+      "node": "n-0011",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "5be3608825cab469",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T14:16:54Z",
+      "node": "n-0011",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "5be3608825cab469",
+      "evidence": {
+        "command": "cargo test --test import import_01",
+        "exit_code": 0,
+        "digest": "1cae3e75ffa8cd38"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:54Z",
+      "node": "n-0011",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "5be3608825cab469",
+      "evidence": {
+        "cases": [
+          "unit:import_01"
+        ],
+        "verdict": "SLICE-IMPORT-01 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:54Z",
+      "node": "n-0011",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "5be3608825cab469",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:54Z",
+      "kind": "audit",
+      "node": "n-0022",
+      "stage": "detail",
+      "ok": true,
+      "digest": "434431b2e60cb881",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评：未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T14:16:54Z",
+      "node": "n-0022",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "434431b2e60cb881",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T14:16:54Z",
+      "node": "n-0022",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "434431b2e60cb881",
+      "evidence": {
+        "command": "cargo test --test import import_02",
+        "exit_code": 0,
+        "digest": "32ae178b8416f91a"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:54Z",
+      "node": "n-0022",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "434431b2e60cb881",
+      "evidence": {
+        "cases": [
+          "unit:import_02"
+        ],
+        "verdict": "SLICE-IMPORT-02 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:54Z",
+      "node": "n-0022",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "434431b2e60cb881",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:54Z",
+      "kind": "audit",
+      "node": "n-0023",
+      "stage": "detail",
+      "ok": true,
+      "digest": "431e90c8b0037477",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评：triage 解析回访时间/回访反馈两列，只填其一时记 FollowupIncomplete；triage_with_template 支持默认模板；新增回访写回规则（有回访值挂第一任务并置完成）。无新发现。"
+    },
+    {
+      "at": "2026-12-16T14:16:54Z",
+      "node": "n-0023",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "431e90c8b0037477",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T14:16:54Z",
+      "node": "n-0023",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "431e90c8b0037477",
+      "evidence": {
+        "command": "cargo test --test import import_03",
+        "exit_code": 0,
+        "digest": "96554598f0cc2cef"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:54Z",
+      "node": "n-0023",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "431e90c8b0037477",
+      "evidence": {
+        "cases": [
+          "unit:import_03"
+        ],
+        "verdict": "SLICE-IMPORT-03 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:54Z",
+      "node": "n-0023",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "431e90c8b0037477",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:55Z",
+      "kind": "audit",
+      "node": "n-0024",
+      "stage": "detail",
+      "ok": true,
+      "digest": "41b895b5d00d85c4",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评：commit 在回访有值而任务缺失时返回 FollowupWithoutTask，回执写明原因、整行回滚。无新发现。"
+    },
+    {
+      "at": "2026-12-16T14:16:55Z",
+      "node": "n-0024",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "41b895b5d00d85c4",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T14:16:55Z",
+      "node": "n-0024",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "41b895b5d00d85c4",
+      "evidence": {
+        "command": "cargo test --test import import_04",
+        "exit_code": 0,
+        "digest": "956d2e1a322067da"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:55Z",
+      "node": "n-0024",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "41b895b5d00d85c4",
+      "evidence": {
+        "cases": [
+          "unit:import_04"
+        ],
+        "verdict": "SLICE-IMPORT-04 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:55Z",
+      "node": "n-0024",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "41b895b5d00d85c4",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:55Z",
+      "kind": "audit",
+      "node": "n-0025",
+      "stage": "detail",
+      "ok": true,
+      "digest": "64d1d5ed600222a0",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评：未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T14:16:55Z",
+      "node": "n-0025",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "64d1d5ed600222a0",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T14:16:55Z",
+      "node": "n-0025",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "64d1d5ed600222a0",
+      "evidence": {
+        "command": "cargo test --test import import_05",
+        "exit_code": 0,
+        "digest": "34be1ec40bfa05c3"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:55Z",
+      "node": "n-0025",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "64d1d5ed600222a0",
+      "evidence": {
+        "cases": [
+          "unit:import_05"
+        ],
+        "verdict": "SLICE-IMPORT-05 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:55Z",
+      "node": "n-0025",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "64d1d5ed600222a0",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:55Z",
+      "kind": "audit",
+      "node": "n-0026",
+      "stage": "detail",
+      "ok": true,
+      "digest": "6b417eade7b83c3d",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "复评：未改本片。无新发现。"
+    },
+    {
+      "at": "2026-12-16T14:16:55Z",
+      "node": "n-0026",
+      "stage": "detail",
+      "ok": true,
+      "gate": "detail.slice + detail.invariants + audit.receipt 全过",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "6b417eade7b83c3d",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-16T14:16:56Z",
+      "node": "n-0026",
+      "stage": "impl",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "6b417eade7b83c3d",
+      "evidence": {
+        "command": "cargo test --test import import_06",
+        "exit_code": 0,
+        "digest": "fa47225bf6a249ba"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:56Z",
+      "node": "n-0026",
+      "stage": "verify",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "6b417eade7b83c3d",
+      "evidence": {
+        "cases": [
+          "unit:import_06"
+        ],
+        "verdict": "SLICE-IMPORT-06 的 INV/NEG 全部通过"
+      }
+    },
+    {
+      "at": "2026-12-16T14:16:56Z",
+      "node": "n-0026",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "(机器核对通过)",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "6b417eade7b83c3d",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
     }
   ]
 }

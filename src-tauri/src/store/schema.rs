@@ -4,7 +4,7 @@
 //! `SCHEMA_VERSION` 并追加一条迁移，否则老库升不上来。
 
 /// 当前 schema 版本。任何 DDL 变更都必须 +1 并追加一条 `MIGRATIONS`。
-pub const SCHEMA_VERSION: i32 = 1;
+pub const SCHEMA_VERSION: i32 = 2;
 
 /// `0001_init.sql` 的内容。六张业务表 + 两张辅助表。
 pub const MIGRATION_0001: &str = r#"
@@ -121,8 +121,28 @@ CREATE TABLE local_reminder_state (
 );
 "#;
 
+/// v2：对齐医生真实在用的**回访登记表**（`病人姓名|报告时间|病人号|门诊号|电话号码|
+/// 回访时间|回访反馈|报告结论`）。
+///
+/// 只**加列**，不动旧列：就诊日期、模板、任务、到期日全都保留 —— 那张表是医生用来
+/// 登记回访的表，不是全部内容。
+pub const MIGRATION_0002: &str = r#"
+ALTER TABLE patient ADD COLUMN patient_no TEXT;
+CREATE UNIQUE INDEX ux_patient_no ON patient(patient_no)
+  WHERE patient_no IS NOT NULL AND deleted_at IS NULL;
+
+ALTER TABLE visit ADD COLUMN outpatient_no TEXT;
+ALTER TABLE visit ADD COLUMN report_date TEXT;
+ALTER TABLE visit ADD COLUMN report_conclusion TEXT;
+CREATE UNIQUE INDEX ux_visit_outpatient_no ON visit(outpatient_no)
+  WHERE outpatient_no IS NOT NULL AND deleted_at IS NULL;
+
+-- 回访反馈：与真表同名，取代原来的 conclusion，是 record 的主字段。
+ALTER TABLE record RENAME COLUMN conclusion TO feedback;
+"#;
+
 /// `(version, sql)`。按 version 升序执行；必须从 1 连续到 `SCHEMA_VERSION`。
-pub const MIGRATIONS: &[(i32, &str)] = &[(1, MIGRATION_0001)];
+pub const MIGRATIONS: &[(i32, &str)] = &[(1, MIGRATION_0001), (2, MIGRATION_0002)];
 
 /// 八张表的表名（备份、清空、统计都用它，避免各处硬编码）。
 pub const TABLES: [&str; 8] = [

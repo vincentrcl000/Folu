@@ -35,6 +35,8 @@ impl Gender {
 
 #[derive(Clone, Debug)]
 pub struct NewPatient {
+    /// 病人号（来自 HIS，如 5000588065）。**第一身份键**：同一病人的多份报告共用一个号。
+    pub patient_no: Option<String>,
     pub name: String,
     pub gender: Gender,
     pub birth_date: Option<Date>,
@@ -46,6 +48,7 @@ pub struct NewPatient {
 #[derive(Clone, Debug)]
 pub struct Patient {
     pub uuid: Uuid,
+    pub patient_no: Option<String>,
     pub name: String,
     pub gender: Gender,
     pub birth_date: Option<Date>,
@@ -126,6 +129,10 @@ impl<'a> PatientRepo<'a> {
         PatientRepo { db }
     }
 
+    pub fn find_by_patient_no(&self, patient_no: &str) -> Result<Option<Patient>, PatientError> {
+        self.query_one("patient_no = ?", &[Value::Text(patient_no.to_string())])
+    }
+
     pub fn find_by_phone(&self, phone: &str) -> Result<Option<Patient>, PatientError> {
         self.query_one("phone = ?", &[Value::Text(phone.to_string())])
     }
@@ -143,7 +150,7 @@ impl<'a> PatientRepo<'a> {
 
     fn query_one(&self, predicate: &str, params: &[Value]) -> Result<Option<Patient>, PatientError> {
         let sql = format!(
-            "SELECT uuid, name, gender, birth_date, phone, medical_no, note, \
+            "SELECT uuid, name, gender, birth_date, phone, medical_no, note, patient_no, \
              CASE WHEN {live} THEN 0 ELSE 1 END AS deleted FROM patient {}",
             where_live(predicate),
             live = "deleted_at IS NULL"
@@ -158,17 +165,26 @@ impl<'a> PatientRepo<'a> {
         p: &NewPatient,
         policy: MergePolicy,
     ) -> Result<UpsertOutcome, PatientError> {
-        if p.phone.as_deref().unwrap_or("").trim().is_empty() && p.birth_date.is_none() {
+        let has_patient_no = p.patient_no.as_deref().map(|s| !s.trim().is_empty()).unwrap_or(false);
+        if !has_patient_no
+            && p.phone.as_deref().unwrap_or("").trim().is_empty()
+            && p.birth_date.is_none()
+        {
             return Err(PatientError::KeyMissing);
         }
 
-        // 先按唯一键找既有行：手机号优先，其次姓名+生日（仅当无手机号）。
-        let existing = match p.phone.as_deref() {
-            Some(phone) if !phone.trim().is_empty() => self.find_by_phone(phone)?,
-            _ => match p.birth_date {
-                Some(b) => self.find_by_name_birth(&p.name, b)?,
-                None => None,
-            },
+        // 身份键优先级：**病人号** → 手机号 → 姓名+生日。
+        // 真表里同一病人跨多份报告共用一个病人号；手机号可能没填。
+        let existing = if has_patient_no {
+            self.find_by_patient_no(p.patient_no.as_deref().unwrap().trim())?
+        } else {
+            match p.phone.as_deref() {
+                Some(phone) if !phone.trim().is_empty() => self.find_by_phone(phone)?,
+                _ => match p.birth_date {
+                    Some(b) => self.find_by_name_birth(&p.name, b)?,
+                    None => None,
+                },
+            }
         };
 
         if let Some(found) = existing {
@@ -176,9 +192,10 @@ impl<'a> PatientRepo<'a> {
                 MergePolicy::Skip => Ok(UpsertOutcome::Existing(found.uuid)),
                 MergePolicy::Overwrite => {
                     self.db.execute(
-                        "UPDATE patient SET name = ?, gender = ?, birth_date = ?, phone = ?, \
-                         medical_no = ?, note = ?, updated_at = ? WHERE uuid = ?",
+                        "UPDATE patient SET patient_no = ?, name = ?, gender = ?, birth_date = ?, \
+                         phone = ?, medical_no = ?, note = ?, updated_at = ? WHERE uuid = ?",
                         &[
+                            opt_text(p.patient_no.clone()),
                             Value::Text(p.name.clone()),
                             Value::Text(p.gender.as_str().into()),
                             opt_text(p.birth_date.map(|d| d.to_string())),
@@ -196,8 +213,8 @@ impl<'a> PatientRepo<'a> {
 
         let uuid = Uuid::new_v4();
         let res = self.db.execute(
-            "INSERT INTO patient(uuid, name, gender, birth_date, phone, medical_no, note, updated_at) \
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO patient(uuid, name, gender, birth_date, phone, medical_no, note, patient_no, updated_at) \
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             &[
                 Value::Text(uuid.to_string()),
                 Value::Text(p.name.clone()),
@@ -206,13 +223,20 @@ impl<'a> PatientRepo<'a> {
                 opt_text(p.phone.clone()),
                 opt_text(p.medical_no.clone()),
                 opt_text(p.note.clone()),
+                opt_text(p.patient_no.clone()),
                 Value::Text(now_iso()),
             ],
         );
         match res {
             Ok(_) => Ok(UpsertOutcome::Created(uuid)),
             Err(e) if e.is_unique_violation() => {
-                let field = if p.phone.is_some() { "phone" } else { "name+birth_date" };
+                let field = if p.patient_no.is_some() {
+                    "patient_no"
+                } else if p.phone.is_some() {
+                    "phone"
+                } else {
+                    "name+birth_date"
+                };
                 Err(PatientError::Conflict { field })
             }
             Err(e) => Err(PatientError::Db(e)),
@@ -248,6 +272,7 @@ fn row_to_patient(row: Vec<Value>) -> Patient {
             .and_then(Uuid::parse)
             .expect("patient.uuid 必须是合法 UUID"),
         name: get(1).and_then(|v| v.as_text()).unwrap_or("").to_string(),
+        patient_no: get(7).and_then(|v| v.as_text()).map(|s| s.to_string()),
         gender: get(2)
             .and_then(|v| v.as_text())
             .and_then(Gender::parse)
@@ -256,6 +281,6 @@ fn row_to_patient(row: Vec<Value>) -> Patient {
         phone: get(4).and_then(|v| v.as_text()).map(|s| s.to_string()),
         medical_no: get(5).and_then(|v| v.as_text()).map(|s| s.to_string()),
         note: get(6).and_then(|v| v.as_text()).map(|s| s.to_string()),
-        deleted: get(7).and_then(|v| v.as_int()).unwrap_or(0) != 0,
+        deleted: get(8).and_then(|v| v.as_int()).unwrap_or(0) != 0,
     }
 }

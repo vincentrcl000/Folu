@@ -36,10 +36,31 @@ depends_on: V0-DESIGN-STORE-001#slices
 
 ```rust
 /// 当前 schema 版本。任何 DDL 变更都必须 +1 并追加一条迁移。
-pub const SCHEMA_VERSION: i32 = 1;
+pub const SCHEMA_VERSION: i32 = 2;
 
 /// (version, sql)。按 version 升序执行；version 必须从 1 连续到 SCHEMA_VERSION。
-pub const MIGRATIONS: &[(i32, &str)] = &[(1, include_str!("../../migrations/0001_init.sql"))];
+pub const MIGRATIONS: &[(i32, &str)] = &[
+    (1, include_str!("../../migrations/0001_init.sql")),
+    (2, include_str!("../../migrations/0002_real_sheet.sql")),
+];
+```
+
+`migrations/0002_real_sheet.sql` 对齐医生真实在用的**回访登记表**
+（`病人姓名|报告时间|病人号|门诊号|电话号码|回访时间|回访反馈|报告结论`）。
+**只加列、不动旧列**：就诊日期、模板、任务、到期日全部保留 —— 那张表只覆盖「登记回访」这一件事。
+
+```sql
+ALTER TABLE patient ADD COLUMN patient_no TEXT;
+CREATE UNIQUE INDEX ux_patient_no ON patient(patient_no)
+  WHERE patient_no IS NOT NULL AND deleted_at IS NULL;
+
+ALTER TABLE visit ADD COLUMN outpatient_no TEXT;
+ALTER TABLE visit ADD COLUMN report_date TEXT;
+ALTER TABLE visit ADD COLUMN report_conclusion TEXT;
+CREATE UNIQUE INDEX ux_visit_outpatient_no ON visit(outpatient_no)
+  WHERE outpatient_no IS NOT NULL AND deleted_at IS NULL;
+
+ALTER TABLE record RENAME COLUMN conclusion TO feedback;
 ```
 
 `migrations/0001_init.sql` 建八张表。所有业务表带 `uuid TEXT PRIMARY KEY` /
@@ -50,6 +71,7 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE patient (
   uuid       TEXT PRIMARY KEY,
+  patient_no TEXT,                      -- v2：病人号（HIS 主索引），第一身份键
   name       TEXT NOT NULL,
   gender     TEXT NOT NULL CHECK (gender IN ('男','女','未知')),
   birth_date TEXT,                      -- ISO-8601，可空
@@ -63,6 +85,8 @@ CREATE UNIQUE INDEX ux_patient_phone ON patient(phone)
   WHERE phone IS NOT NULL AND deleted_at IS NULL;
 CREATE UNIQUE INDEX ux_patient_name_birth ON patient(name, birth_date)
   WHERE phone IS NULL AND birth_date IS NOT NULL AND deleted_at IS NULL;
+CREATE UNIQUE INDEX ux_patient_no ON patient(patient_no)
+  WHERE patient_no IS NOT NULL AND deleted_at IS NULL;
 
 CREATE TABLE visit (
   uuid            TEXT PRIMARY KEY,
@@ -70,6 +94,9 @@ CREATE TABLE visit (
   visit_date      TEXT NOT NULL,
   visit_type      TEXT NOT NULL,
   seq_no          INTEGER NOT NULL DEFAULT 1,   -- 同类型同日第几次就诊
+  outpatient_no   TEXT,                  -- v2：门诊号（如 D1712842）
+  report_date     TEXT,                  -- v2：报告时间（独立于就诊日期）
+  report_conclusion TEXT,                -- v2：报告结论（自由文本，可含多个诊断项）
   chief_complaint TEXT, diagnosis TEXT, endoscopy TEXT, pathology TEXT,
   hp_status       TEXT, treatment TEXT, memo TEXT,
   updated_at      TEXT NOT NULL, deleted_at TEXT
@@ -77,6 +104,8 @@ CREATE TABLE visit (
 -- 数据库能表达「同类型同日真的来了两次」；导入的幂等键另算（见 V0-DETAIL-IMPORT-001 §9.4）
 CREATE UNIQUE INDEX ux_visit_business
   ON visit(patient_uuid, visit_date, visit_type, seq_no) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX ux_visit_outpatient_no ON visit(outpatient_no)
+  WHERE outpatient_no IS NOT NULL AND deleted_at IS NULL;
 
 CREATE TABLE template (
   uuid TEXT PRIMARY KEY, name TEXT NOT NULL, basis TEXT,
@@ -125,7 +154,7 @@ CREATE TABLE record (
   connect_status TEXT NOT NULL
                  CHECK (connect_status IN ('connected','unreachable','wrong_number','refused')),
   symptom TEXT, adherence TEXT, need_revisit INTEGER,
-  conclusion     TEXT,
+  feedback       TEXT,                   -- v2：回访反馈（自由文本，主字段，对应真表那一列）；由 conclusion 改名而来，非空由应用层 validate 保证
   next_task_uuid TEXT REFERENCES task(uuid),
   updated_at     TEXT NOT NULL, deleted_at TEXT
 );
@@ -183,7 +212,8 @@ pub fn migrate(conn: &mut Connection) -> Result<(), StoreError>;
 pub struct PatientRepo<'a> { conn: &'a Connection }
 pub struct VisitRepo<'a>   { conn: &'a Connection }
 
-pub struct NewPatient { pub name: String, pub gender: Gender,
+pub struct NewPatient { pub patient_no: Option<String>,   // v2：病人号，第一身份键
+                        pub name: String, pub gender: Gender,
                         pub birth_date: Option<NaiveDate>, pub phone: Option<String>,
                         pub medical_no: Option<String>, pub note: Option<String> }
 
@@ -203,11 +233,18 @@ pub enum UpsertOutcome { Created(Uuid), Existing(Uuid), Updated(Uuid) }
 impl<'a> PatientRepo<'a> {
     pub fn upsert(&self, p: &NewPatient, policy: MergePolicy)
         -> Result<UpsertOutcome, StoreError>;
+    pub fn find_by_patient_no(&self, patient_no: &str) -> Result<Option<Patient>, StoreError>;
     pub fn find_by_phone(&self, phone: &str) -> Result<Option<Patient>, StoreError>;
     pub fn find_by_name_birth(&self, name: &str, birth: NaiveDate)
         -> Result<Option<Patient>, StoreError>;
     pub fn get(&self, uuid: Uuid) -> Result<Option<Patient>, StoreError>;   // 软删过滤
 }
+
+/// v2：`NewVisit` 加 `outpatient_no`（门诊号）、`report_date`（报告时间）、
+/// `report_conclusion`（报告结论，自由文本）。就诊日期仍保留，二者不互相覆盖。
+pub struct NewVisit { pub patient_uuid: Uuid, pub visit_date: Date, pub visit_type: String,
+                      pub outpatient_no: Option<String>, pub report_date: Option<Date>,
+                      pub report_conclusion: Option<String>, /* …原有字段 */ }
 
 impl<'a> VisitRepo<'a> {
     /// `seq_no` 由调用方决定：默认 1；人工选「另建一条就诊」时传 2、3 …
@@ -223,9 +260,9 @@ impl<'a> VisitRepo<'a> {
 
 **算法步 — `PatientRepo::upsert`**
 
-1. **前置校验**：`phone.is_none() && birth_date.is_none()` → 返回 `StoreError::PatientKeyMissing`（FR-001：两者至少必填其一）。
-2. 若 `phone` 有值：`find_by_phone`；命中则进入第 4 步。
-3. 否则 `find_by_name_birth`；命中则进入第 4 步。
+1. **前置校验**：`patient_no`、`phone`、`birth_date` 三者皆空 → 返回 `StoreError::PatientKeyMissing`（FR-001）。
+2. 若 `patient_no` 有值：`find_by_patient_no`；命中则进入第 4 步（**第一身份键** —— 同一病人的多份报告共用一个病人号）。
+3. 否则若 `phone` 有值：`find_by_phone`；再否则 `find_by_name_birth`；命中则进入第 4 步。
 4. **命中既有行时按 `policy` 分派**：
    - `MergePolicy::Skip` → **不动库**，返回 `Existing(uuid)`。字段差异由 M-IMPORT 的冲突行机制呈现给医生，本层不判断、不合并。
    - `MergePolicy::Overwrite` → `UPDATE` 非空字段 + `updated_at`，返回 `Updated(uuid)`。
@@ -244,7 +281,9 @@ impl<'a> VisitRepo<'a> {
 
 #### Quality-Attribute Handling
 
-- **INV-SLICE-STORE-02-1**：不存在「手机号与出生日期皆空」的 patient 行。
+- **INV-SLICE-STORE-02-0**（v2）：同一 `patient_no` 的两次 `upsert` 归到同一行（`Existing`），不新建。
+- **NEG-SLICE-STORE-02-0**（v2）：把 `find_by_patient_no` 分支去掉后，同一病人号第二份报告会新建一行，断言报红。
+- **INV-SLICE-STORE-02-1**：不存在「病人号、手机号、出生日期皆空」的 patient 行。
 - **NEG-SLICE-STORE-02-1**：直接 `INSERT` 一行 `phone=NULL, birth_date=NULL` 必须被 `upsert` 拒绝并返回 `PatientKeyMissing`；绕过 `upsert` 用裸 SQL 插入时，`ux_patient_name_birth` 的 `WHERE` 子句不成立，需由 `upsert` 的前置校验兜住 —— 用例断言错误信息含字段名。
 - **INV-SLICE-STORE-02-2**：作废 visit 后，不存在指向该 visit 且 `status='pending'` 的 task。
 - **NEG-SLICE-STORE-02-2**：构造一条「绕过 `void`、直接软删 visit」的写入，随后查询「该 visit 名下 pending task」必须查得出来 —— 证明级联不是自动的，只能靠 `void` 这个唯一入口。

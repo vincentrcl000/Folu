@@ -14,6 +14,12 @@ pub struct NewVisit {
     pub patient_uuid: Uuid,
     pub visit_date: Date,
     pub visit_type: String,
+    /// 门诊号（如 D1712842）。来自登记表，唯一标识一份报告。
+    pub outpatient_no: Option<String>,
+    /// 报告时间。与就诊日期是两件事：就诊当天出报告、或几天后才出。
+    pub report_date: Option<Date>,
+    /// 报告结论（自由文本，如「慢性萎缩性胃炎O1 胃窦溃疡（H1期）」）。
+    pub report_conclusion: Option<String>,
     pub chief_complaint: Option<String>,
     pub diagnosis: Option<String>,
     pub endoscopy: Option<String>,
@@ -30,6 +36,9 @@ pub struct Visit {
     pub visit_date: Date,
     pub visit_type: String,
     pub seq_no: i32,
+    pub outpatient_no: Option<String>,
+    pub report_date: Option<Date>,
+    pub report_conclusion: Option<String>,
     pub diagnosis: Option<String>,
     pub deleted: bool,
 }
@@ -102,14 +111,21 @@ impl<'a> VisitRepo<'a> {
         let uuid = Uuid::new_v4();
         let res = self.db.execute(
             "INSERT INTO visit(uuid, patient_uuid, visit_date, visit_type, seq_no, \
+             outpatient_no, report_date, report_conclusion, \
              chief_complaint, diagnosis, endoscopy, pathology, hp_status, treatment, memo, updated_at) \
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             &[
                 Value::Text(uuid.to_string()),
                 Value::Text(v.patient_uuid.to_string()),
                 Value::Text(v.visit_date.to_string()),
                 Value::Text(v.visit_type.clone()),
                 Value::Int(seq_no as i64),
+                opt(&v.outpatient_no),
+                match v.report_date {
+                    Some(d) => Value::Text(d.to_string()),
+                    None => Value::Null,
+                },
+                opt(&v.report_conclusion),
                 opt(&v.chief_complaint),
                 opt(&v.diagnosis),
                 opt(&v.endoscopy),
@@ -169,6 +185,7 @@ impl<'a> VisitRepo<'a> {
     pub fn get(&self, uuid: Uuid) -> Result<Option<Visit>, VisitError> {
         let sql = format!(
             "SELECT uuid, patient_uuid, visit_date, visit_type, seq_no, diagnosis, \
+             outpatient_no, report_date, report_conclusion, \
              CASE WHEN deleted_at IS NULL THEN 0 ELSE 1 END FROM visit {}",
             where_live("uuid = ?")
         );
@@ -180,7 +197,10 @@ impl<'a> VisitRepo<'a> {
             visit_type: r[3].as_text().unwrap_or("").to_string(),
             seq_no: r[4].as_int().unwrap_or(1) as i32,
             diagnosis: r[5].as_text().map(|s| s.to_string()),
-            deleted: r[6].as_int().unwrap_or(0) != 0,
+            outpatient_no: r[6].as_text().map(|s| s.to_string()),
+            report_date: r[7].as_text().and_then(|s| Date::parse(s).ok()),
+            report_conclusion: r[8].as_text().map(|s| s.to_string()),
+            deleted: r[9].as_int().unwrap_or(0) != 0,
         }))
     }
 

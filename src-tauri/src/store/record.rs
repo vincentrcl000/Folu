@@ -77,7 +77,7 @@ pub struct RegisterRequest {
     pub symptom: Option<String>,
     pub adherence: Option<String>,
     pub need_revisit: Option<bool>,
-    pub conclusion: Option<String>,
+    pub feedback: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -147,7 +147,7 @@ pub fn register_followup_with_fault(
         && (req.symptom.is_some()
             || req.adherence.is_some()
             || req.need_revisit.is_some()
-            || req.conclusion.as_deref().map(|s| !s.is_empty()).unwrap_or(false))
+            || req.feedback.as_deref().map(|s| !s.is_empty()).unwrap_or(false))
     {
         return Err(RecordError::ClinicalFieldsNotApplicable);
     }
@@ -167,7 +167,7 @@ pub fn register_followup_with_fault(
         let record_uuid = Uuid::new_v4();
         db.execute(
             "INSERT INTO record(uuid, task_uuid, contact_date, channel, connect_status, \
-             symptom, adherence, need_revisit, conclusion, updated_at) \
+             symptom, adherence, need_revisit, feedback, updated_at) \
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             &[
                 Value::Text(record_uuid.to_string()),
@@ -181,7 +181,7 @@ pub fn register_followup_with_fault(
                     Some(b) => Value::Int(if b { 1 } else { 0 }),
                     None => Value::Null,
                 },
-                opt(&req.conclusion),
+                opt(&req.feedback),
                 Value::Text(now_iso()),
             ],
         )?;

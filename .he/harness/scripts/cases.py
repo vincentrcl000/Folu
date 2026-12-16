@@ -251,13 +251,13 @@ def fr_009_register_closure() -> dict:
         # 接通 → 生成下一条任务
         rc1, p1, e1 = call("--db", db, "register", "--task", task,
                            "--status", "connected", "--contact", "2026-02-04",
-                           "--conclusion", "好转")
+                           "--feedback", "好转")
         _, counts1, _ = call("--db", db, "count")
 
         # 同一任务再登记必须被拒
         rc2, _, _ = call("--db", db, "register", "--task", task,
                          "--status", "connected", "--contact", "2026-02-05",
-                         "--conclusion", "再来一次")
+                         "--feedback", "再来一次")
 
         # 未接通必须走次日重拨
         conn = sqlite3.connect(db)
@@ -470,8 +470,9 @@ def xlsx_roundtrip() -> dict:
                 )
 
         expected_header = [
-            "姓名", "性别", "出生日期", "手机号", "病历号", "就诊日期", "就诊类型", "诊断",
-            "回访日期", "回访方式", "接通状态", "症状", "用药依从", "需复诊", "回访结论",
+            "姓名", "报告时间", "病人号", "门诊号", "电话号码", "回访时间", "回访反馈", "报告结论",
+            "性别", "出生日期", "病历号", "就诊日期", "就诊类型", "回访方式", "接通状态",
+            "症状", "用药依从", "需复诊",
         ]
         want_phone = phone(2)
 
