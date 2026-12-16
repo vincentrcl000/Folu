@@ -72,12 +72,23 @@ pub fn list(today: NaiveDate, horizon_days: u32, db: &dyn TaskQuery) -> TaskList
 边界上的任务（`due_date = today` 但已过当天时刻）就可能同时出现在两侧或被漏掉。
 三桶由一次分区产生，界面只负责渲染。
 
+**界面呈现（FR-007）**
+
+- 列表 = `queue`（全部 pending 按 `due_date` 升序）一条连续时间线：逾期在上、今日居中、未来在下。
+- 滚动容器 `scroll-snap-type: y mandatory`，每条 `scroll-snap-align: center`（老虎机式吸附，一次停一条）。
+- 打开页面 / 数据刷新后，把第一条今日任务（无今日任务时取「今天」分隔线）`scrollIntoView({block: 'center'})`。
+- 右侧悬浮按钮「回到今日」：点击后平滑滚回同一位置。
+- 登记回访单与病史均为独立弹窗（`Modal.vue` 遮罩 + 对话框）：点一行打开登记弹窗，点「病史」打开病史弹窗；
+  关闭弹窗不重置列表滚动位置。
+
 #### Quality-Attribute Handling
 
 - **INV-SLICE-FOLLOW-01-1**：三个桶两两交集为空，且并集等于该库全部 `pending` 任务。
 - **NEG-SLICE-FOLLOW-01-1**：把 `overdue` 的条件从 `<` 改成 `<=` 后，`due_date = today` 的任务必须同时出现在 `today` 与 `overdue`，交集断言报红。
 - **INV-SLICE-FOLLOW-01-2**：`days_overdue` 在 `today` 桶恒为 0，在 `overdue` 桶恒为正，在 `upcoming` 桶恒为负。
 - **NEG-SLICE-FOLLOW-01-2**：把 `days_overdue` 实现成 `today - base_date` 后，逾期 10 天的任务将报成「10 天前就诊」而不是「逾期 10 天」，断言报红。
+- **INV-SLICE-FOLLOW-01-4**：界面时间线取 `queue` 原样渲染（不再按桶重排）；`today ∪ overdue ∪ upcoming ⊆ queue`，且 `queue` 含 7 天以外的未来任务。
+- **NEG-SLICE-FOLLOW-01-4**：若界面用 `today + overdue + upcoming` 拼时间线，7 天以外的未来任务会从列表消失，断言报红。
 - **INV-SLICE-FOLLOW-01-3**：`queue` 的长度等于该库全部 pending 任务数，且按 `due_date` 升序；`today ∪ overdue ∪ upcoming` 是 `queue` 的子集。
 - **NEG-SLICE-FOLLOW-01-3**：把 `queue` 实现成只取 `horizon_days` 内后，30 天后到期的任务不在队列里，断言报红。
 - **RED**：`cargo test --test follow_list` 的 `buckets_are_disjoint_and_total` 先红。
@@ -197,6 +208,9 @@ pub fn validate(draft: &RecordDraft) -> Result<(), RecordError>;
 6. `next_visit`（下次回访时间）：填了就优先于 FR-010 推算，成为下一任务的 `due_date`；
    `next_visit < contact_date` 拒绝（不能把下次回访排到本次回访之前）。
    两种填法（日历 / 数字+单位）在界面层归一到同一个日期，后端只认日期。
+
+**呈现**：登记表单是**独立弹窗**（`Modal.vue`），由待回访列表点一行打开；弹窗内字段与上面一致，
+保存成功后关闭弹窗、列表滚动位置不变。
 
 **为什么 `script`（话术）跟着记录存**：同一病人下次回访时医生要看得见上次说了什么；
 话术内容属实施期可补项（spec#open-questions 第 3 条），V0 允许为空。
@@ -327,6 +341,8 @@ pub fn timeline(patient: Uuid, q: &dyn TimelineQuery) -> Vec<TimelineEntry>;
 3. 合并为一条按 `at` 降序的流（最近的在最上）。
 4. **按链分组呈现**：同一 `visit_uuid` 的条目在视觉上归到同一 `chain_label` 下，但时间顺序仍是全局的 —— 医生既要看「这次就诊后发生了什么」，也要看「最近的总体情况」。
 5. 作废 visit 的条目保留但标记「已作废」，其 task 若被取消也一并显示原因。
+
+**呈现**：在待回访列表里，病史以**独立弹窗**打开（点行的「病史」）；检索页里仍内联在结果下方。
 
 **为什么不能把 visit 与 task 合成一条查询**：一个病人两次就诊是两条**互不影响**的链
 （FR-002）。用 `JOIN` 拍平后，第二次就诊的记录会挂到第一次的链上，医生看到的病史顺序是错的。

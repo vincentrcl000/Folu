@@ -10,7 +10,7 @@ import SettingsView from "./views/SettingsView.vue";
 type ViewKey = "tasks" | "import" | "stats" | "search" | "settings";
 
 const views = [
-  { key: "tasks", label: "今日与逾期" },
+  { key: "tasks", label: "待回访列表" },
   { key: "import", label: "导入名单" },
   { key: "stats", label: "月度统计" },
   { key: "search", label: "检索病人" },
