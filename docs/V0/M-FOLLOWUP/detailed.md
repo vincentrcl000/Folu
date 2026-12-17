@@ -77,6 +77,7 @@ pub fn list(today: NaiveDate, horizon_days: u32, db: &dyn TaskQuery) -> TaskList
 - 列表 = `queue`（全部 pending 按 `due_date` 升序）一条连续时间线：逾期在上、今日居中、未来在下。
 - 滚动容器 `scroll-snap-type: y mandatory`，每条 `scroll-snap-align: center`（老虎机式吸附，一次停一条）。
 - 打开页面 / 数据刷新后，把第一条今日任务（无今日任务时取「今天」分隔线）`scrollIntoView({block: 'center'})`。
+- 「今天」分隔线的文字带**今日待回访数量**：`今天 · N 待回访 · YYYY-MM-DD`（N = `due_date == today` 的 pending 任务数；N=0 时写 `今天 · 0 待回访 · YYYY-MM-DD`）。
 - 右侧悬浮按钮「回到今日」：点击后平滑滚回同一位置。
 - 点一行打开**一个合并弹窗**（`Modal.vue` 遮罩 + 对话框）：标题 = 该行（患者姓名 · 病人号）；
   左栏 = 病历（`PatientTimeline`，FR-012），右栏 = 回访登记表单，两栏之间一条竖线（`.modal-split`）。

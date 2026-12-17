@@ -95,19 +95,22 @@ const today = todayIso();
  */
 const timeline = computed<TimelineItem[]>(() => {
   const q = list.value?.queue ?? [];
+  // 「今天」分隔线带今日待回访数量：今天 · N 待回访 · YYYY-MM-DD
+  const todayCount = q.filter((c) => c.due_date === today).length;
+  const label = `今天 · ${todayCount} 待回访 · ${today}`;
   const out: TimelineItem[] = [];
   let dividerPlaced = false;
   for (const c of q) {
     const bucket: "overdue" | "today" | "future" =
       c.due_date < today ? "overdue" : c.due_date === today ? "today" : "future";
     if (!dividerPlaced && bucket !== "overdue") {
-      out.push({ kind: "divider", key: "today-divider", label: `今天 · ${today}` });
+      out.push({ kind: "divider", key: "today-divider", label });
       dividerPlaced = true;
     }
     out.push({ kind: "card", key: c.uuid, card: c, bucket });
   }
   if (!dividerPlaced) {
-    out.push({ kind: "divider", key: "today-divider", label: `今天 · ${today}` });
+    out.push({ kind: "divider", key: "today-divider", label });
   }
   return out;
 });
