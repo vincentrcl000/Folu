@@ -7,7 +7,7 @@ category: dev-plan
 phase: M-FOLLOWUP 回访执行
 implementation_status: done
 owner: 医生（使用者本人）
-last_updated: 2026-12-11
+last_updated: 2026-12-17
 depends_on: V0-DETAIL-FOLLOWUP-001#slices
 ---
 
@@ -18,9 +18,9 @@ depends_on: V0-DETAIL-FOLLOWUP-001#slices
 
 ## 总览 {#overview}
 
-- 切片数：**6**，全部实现于 `src-tauri/`
-- 用例：`cargo test --test followup` 全绿
-- 端到端：`.he/harness/CASE_STATUS.md`（8 个案例）
+- 切片数：**7**，全部实现于 `src-tauri/` + `src/`
+- 用例：`cargo test --test followup` + `cargo test --test follow_next_visit` + `node --test tests/visitTime.test.ts` 全绿
+- 端到端：`.he/harness/CASE_STATUS.md`（12 个案例）
 - 设计：`V0-DESIGN-FOLLOWUP-001`
 
 ## 批次 {#batches}
@@ -29,6 +29,8 @@ depends_on: V0-DETAIL-FOLLOWUP-001#slices
 |:--|:--|:--|
 | B1 | SLICE-FOLLOW-01、SLICE-FOLLOW-02 | 该批用例全绿 |
 | B2 | SLICE-FOLLOW-03、SLICE-FOLLOW-04、SLICE-FOLLOW-05、SLICE-FOLLOW-06 | 该批用例全绿 + 端到端案例通过 |
+| B3 | SLICE-FOLLOW-07 | 该批用例全绿 + 端到端案例 `FR-009-next-visit` 通过 + 负向对照翻红 |
+
 
 ## 任务 {#tasks}
 
@@ -40,6 +42,8 @@ depends_on: V0-DETAIL-FOLLOWUP-001#slices
 | <code>SLICE-FOLLOW-04</code> | `src-tauri/src/domain/followup.rs`<br>`src-tauri/src/store/record.rs` | `follow_04` | `FR-009-register-closure` | 已完成 |
 | <code>SLICE-FOLLOW-05</code> | `src-tauri/src/domain/followup.rs`<br>`src-tauri/src/bin/folu.rs` | `follow_05` | `FR-009-register-closure` | 已完成 |
 | <code>SLICE-FOLLOW-06</code> | `src-tauri/src/commands.rs`（`patient_timeline`）<br>`src/views/PatientTimeline.vue` | `follow_06` | — | 已完成 |
+| <code>SLICE-FOLLOW-07</code> | `src-tauri/src/commands.rs`（`set_next_visit`）<br>`src-tauri/src/store/task.rs`（`earliest_pending_for_patient`）<br>`src-tauri/src/domain/query.rs`（`next_due_date`）<br>`src/lib/visitTime.ts`<br>`src/components/VisitTimePicker.vue`<br>`src/views/SearchView.vue`<br>`src/views/TaskListView.vue` | `follow_next_visit`<br>`tests/visitTime.test.ts` | `FR-009-next-visit` | 已完成 |
+
 
 
 ## 前端落点 {#frontend}
@@ -47,6 +51,9 @@ depends_on: V0-DETAIL-FOLLOWUP-001#slices
 | 文件 | 承担什么 |
 |:--|:--|
 | `src/views/TaskListView.vue` | 今日 / 逾期 / 未来三桶 + 内联登记表单 |
+| `src/components/VisitTimePicker.vue` | 回访时间填写组件：一个弹窗内月历 + 数字+单位（天/周/月）双向同步；检索页与回访录入页共用 |
+| `src/lib/visitTime.ts` | 日期换算纯函数（`UNIT_DAYS` 与 M-SCHEDULE 同系数：月 = 30 天） |
+
 | `src/views/PatientTimeline.vue` | 按就诊链分组的病历流（FR-012） |
 | `src/App.vue` | 侧栏导航、角标、跨天检测（全模块共用） |
 | `src/api.ts` | IPC 契约（类型与 Rust DTO 一一对应）（全模块共用） |
@@ -56,8 +63,12 @@ depends_on: V0-DETAIL-FOLLOWUP-001#slices
 | 门禁 | 命令 | 最近结果 |
 |:--|:--|:--|
 | 单元/集成 | `cd src-tauri && cargo test --test followup` | 全绿 |
-| 端到端 | `python3 .he/harness/scripts/harness.py run all` | 8/8 通过 |
-| 反恒真 | `python3 .he/harness/scripts/negative_control.py` | 4/4 改坏→翻红→复绿 |
+| 单元/集成 | `cd src-tauri && cargo test --test follow_next_visit` | 11 项全绿 |
+| 单元/集成 | `node --test tests/visitTime.test.ts` | 7 项全绿 |
+| 前端构建 | `npm run build`（`vue-tsc --noEmit && vite build`） | 通过 |
+
+| 端到端 | `python3 .he/harness/scripts/harness.py run all` | 12/12 通过 |
+| 反恒真 | `python3 .he/harness/scripts/negative_control.py` | 5/5 改坏→翻红→复绿 |
 | 文档 | `ddd_lint.py` / `doc_structure.py` | 0 FAIL |
 
 ## 偏差 {#drift}
@@ -71,6 +82,8 @@ depends_on: V0-DETAIL-FOLLOWUP-001#slices
 | 日期 | 变更 |
 |:--|:--|
 | 2026-12-11 | 6 片全部实现并通过用例与端到端验证 |
+| 2026-12-17 | 新增 SLICE-FOLLOW-07：回访时间填写组件（`VisitTimePicker.vue`）+ 检索页「录入回访时间」按钮（改期最早待办任务）+ 回访录入页接入；`cargo test` 259 项、node 7 项、harness 12/12 全绿 |
+
 
 ## 已知边界
 

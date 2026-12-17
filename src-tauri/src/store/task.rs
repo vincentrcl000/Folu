@@ -230,6 +230,23 @@ impl<'a> TaskRepo<'a> {
         )
     }
 
+    /// 该患者**最早一条待办任务**：`due_date` 升序，同日按 `node_seq` 升序。
+    /// 平台「录入回访时间」改期的就是它；`visit` 已作废的任务不算（INV-2 的同一过滤）。
+    pub fn earliest_pending_for_patient(
+        &self,
+        patient_uuid: Uuid,
+    ) -> Result<Option<TaskView>, TaskError> {
+        let sql = format!(
+            "{VIEW_SELECT} WHERE v.patient_uuid = ? AND t.status = 'pending' \
+             AND t.deleted_at IS NULL AND v.deleted_at IS NULL \
+             ORDER BY t.due_date ASC, t.node_seq ASC, t.uuid ASC LIMIT 1"
+        );
+        Ok(self
+            .db
+            .query_one(&sql, &[Value::Text(patient_uuid.to_string())])?
+            .map(row_to_view))
+    }
+
     fn view(&self, predicate: &str, params: &[Value]) -> Result<Vec<TaskView>, TaskError> {
         let sql = format!("{VIEW_SELECT} WHERE {predicate} ORDER BY t.due_date, t.template_name, t.node_seq");
         Ok(self

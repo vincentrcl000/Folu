@@ -841,6 +841,7 @@ fn inv_report_04_7_page_n_matches_direct_offset() {
                 outpatient_no: r.outpatient_no,
                 report_date: r.report_date.map(|d| d.to_string()),
                 report_conclusion: r.report_conclusion,
+                next_due_date: r.next_due_date.map(|d| d.to_string()),
             })
             .collect();
         assert_eq!(got.rows, want, "第 {page} 页的行必须等于直接 OFFSET 查询");

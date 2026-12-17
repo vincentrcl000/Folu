@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "revision": 965,
+  "revision": 979,
   "created_at": "2026-12-10T15:36:15Z",
-  "written_at": "2026-12-17T05:51:30Z",
+  "written_at": "2026-12-17T10:40:19Z",
   "line": "a",
   "iterations": [
     {
@@ -21665,6 +21665,221 @@
         "findings_closed": 6,
         "bsr_p0": 0
       }
+    },
+    {
+      "at": "2026-12-17T09:56:24Z",
+      "kind": "audit",
+      "node": "n-0007",
+      "stage": "design",
+      "ok": true,
+      "digest": "65c98f89ad7a3cbb",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "新增 SLICE-FOLLOW-07 条款与切片行：组件接口/双向同步/两处消费方/改期写入路径自洽，无与既有条款冲突"
+    },
+    {
+      "at": "2026-12-17T09:56:24Z",
+      "kind": "audit",
+      "node": "n-0008",
+      "stage": "design",
+      "ok": true,
+      "digest": "8763ec47485876b2",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "delta 增补检索页按钮一行，指向 M-FOLLOWUP SLICE-FOLLOW-07，无冲突"
+    },
+    {
+      "at": "2026-12-17T09:56:24Z",
+      "kind": "audit",
+      "node": "n-0012",
+      "stage": "detail",
+      "ok": true,
+      "digest": "08b06655e6f9e9b2",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "detailed.md 仅新增 §9.7，既有切片正文未改"
+    },
+    {
+      "at": "2026-12-17T09:56:24Z",
+      "kind": "audit",
+      "node": "n-0027",
+      "stage": "detail",
+      "ok": true,
+      "digest": "fd4c22fe87e0f0bc",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "detailed.md 仅新增 §9.7，既有切片正文未改"
+    },
+    {
+      "at": "2026-12-17T09:56:24Z",
+      "kind": "audit",
+      "node": "n-0028",
+      "stage": "detail",
+      "ok": true,
+      "digest": "274b13a20b15b2b5",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "detailed.md 仅新增 §9.7，既有切片正文未改"
+    },
+    {
+      "at": "2026-12-17T09:56:24Z",
+      "kind": "audit",
+      "node": "n-0029",
+      "stage": "detail",
+      "ok": true,
+      "digest": "b5eb7c4ab13a78cf",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "detailed.md 仅新增 §9.7，既有切片正文未改"
+    },
+    {
+      "at": "2026-12-17T09:56:24Z",
+      "kind": "audit",
+      "node": "n-0030",
+      "stage": "detail",
+      "ok": true,
+      "digest": "56895fc77e71e54e",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "detailed.md 仅新增 §9.7，既有切片正文未改"
+    },
+    {
+      "at": "2026-12-17T09:56:24Z",
+      "kind": "audit",
+      "node": "n-0031",
+      "stage": "detail",
+      "ok": true,
+      "digest": "b7fde635ab0bbbc0",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "detailed.md 仅新增 §9.7，既有切片正文未改"
+    },
+    {
+      "at": "2026-12-17T09:56:31Z",
+      "kind": "audit",
+      "node": "n-0036",
+      "stage": "detail",
+      "ok": true,
+      "digest": "eabadc9a010e1dc3",
+      "rounds": 2,
+      "new_findings": 0,
+      "findings": "§9.7 含 Implementation Spec（组件 props/emits/算法步、回访录入页接入、set_next_visit 算法步、DTO、CLI）与 5 对 INV/NEG + RED + 边界；与 §9.3/§9.4 的下次回访时间语义一致"
+    },
+    {
+      "at": "2026-12-17T09:56:31Z",
+      "node": "n-0036",
+      "stage": "detail",
+      "ok": true,
+      "gate": "§9.7 落盘：组件/接入/用例/判据齐，审计 2 轮 0 新发现",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "eabadc9a010e1dc3",
+      "evidence": {}
+    },
+    {
+      "at": "2026-12-17T10:38:08Z",
+      "node": "n-0036",
+      "stage": "impl",
+      "ok": true,
+      "gate": "按 §9.7 实施：VisitTimePicker/visitTime.ts、set_next_visit、earliest_pending_for_patient、next_due_date、CLI search/set-next-visit；cargo test 259 项全绿、npm run build 通过",
+      "advance": {
+        "to": "verify"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "eabadc9a010e1dc3",
+      "evidence": {
+        "command": "cd src-tauri && cargo test; node --test tests/visitTime.test.ts; npm run build",
+        "exit_code": 0,
+        "digest": "follow_next_visit-11+followup-49+import-37+real_sheet-10+report-47+schedule-31+store-30+xlsx-14+lib-30=259pass; visitTime-7pass; vite-build-ok"
+      }
+    },
+    {
+      "at": "2026-12-17T10:38:11Z",
+      "node": "n-0036",
+      "stage": "verify",
+      "ok": true,
+      "gate": "harness 12/12 通过；新案例 FR-009-next-visit 自证能红（负向对照 5/5）",
+      "advance": {
+        "to": "closeout"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "eabadc9a010e1dc3",
+      "evidence": {
+        "cases": [
+          "FR-009-next-visit",
+          "FR-009-register-closure",
+          "FR-008-bucket-split",
+          "FR-005-import-idempotent",
+          "FR-016-month-boundary"
+        ],
+        "verdict": "harness run all 12/12 PASS；negative_control 5/5 改坏→翻红→还原→复绿（FR-009-next-visit 改坏 set_next_visit 只改 due_date → equation_holds 翻红）"
+      }
+    },
+    {
+      "at": "2026-12-17T10:38:16Z",
+      "node": "n-0036",
+      "stage": "closeout",
+      "ok": true,
+      "gate": "回写：M-FOLLOWUP/M-REPORT dev-plan + state.json（SLICE-FOLLOW-07 completed）+ 树节点定稿；7poem 侧缺陷 P-001 已登记台账",
+      "advance": {
+        "branch_done": true,
+        "pointer": "advanced (cleared)"
+      },
+      "checks": [
+        {
+          "id": "evidence",
+          "ok": true
+        }
+      ],
+      "digest": "eabadc9a010e1dc3",
+      "evidence": {
+        "findings_closed": 2,
+        "bsr_p0": 0
+      }
+    },
+    {
+      "at": "2026-12-17T10:40:19Z",
+      "kind": "audit",
+      "node": "n-0008",
+      "stage": "design",
+      "ok": true,
+      "digest": "1e7209db496b42ff",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "修正：去掉 SLICE- 字面量避免被分母检查误读；delta 行换行"
     }
   ]
 }

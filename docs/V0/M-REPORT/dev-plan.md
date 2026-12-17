@@ -7,7 +7,7 @@ category: dev-plan
 phase: M-REPORT 检索与报表
 implementation_status: done
 owner: 医生（使用者本人）
-last_updated: 2026-12-11
+last_updated: 2026-12-17
 depends_on: V0-DETAIL-REPORT-001#slices
 ---
 
@@ -46,7 +46,7 @@ depends_on: V0-DETAIL-REPORT-001#slices
 | 文件 | 承担什么 |
 |:--|:--|
 | `src/views/StatsView.vue` | 月度统计卡片、分布表、口径说明 |
-| `src/views/SearchView.vue` | 组合检索、导出回访结果与待访清单 |
+| `src/views/SearchView.vue` | 组合检索、导出回访结果与待访清单；名单操作列「录入回访时间」按钮（打开 `VisitTimePicker`，写入走 `commands::set_next_visit`，条款归 M-FOLLOWUP §9.7 切片） |
 | `src/App.vue` | 侧栏导航、角标、跨天检测（全模块共用） |
 | `src/api.ts` | IPC 契约（类型与 Rust DTO 一一对应）（全模块共用） |
 | `src/styles.css` | 设计系统：纸感底色、衬线标题、等宽数字、逾期暗红（全模块共用） |
@@ -55,8 +55,8 @@ depends_on: V0-DETAIL-REPORT-001#slices
 | 门禁 | 命令 | 最近结果 |
 |:--|:--|:--|
 | 单元/集成 | `cd src-tauri && cargo test --test report` | 全绿 |
-| 端到端 | `python3 .he/harness/scripts/harness.py run all` | 8/8 通过 |
-| 反恒真 | `python3 .he/harness/scripts/negative_control.py` | 4/4 改坏→翻红→复绿 |
+| 端到端 | `python3 .he/harness/scripts/harness.py run all` | 12/12 通过 |
+| 反恒真 | `python3 .he/harness/scripts/negative_control.py` | 5/5 改坏→翻红→复绿 |
 | 文档 | `ddd_lint.py` / `doc_structure.py` | 0 FAIL |
 
 ## 偏差 {#drift}
@@ -70,6 +70,8 @@ depends_on: V0-DETAIL-REPORT-001#slices
 | 日期 | 变更 |
 |:--|:--|
 | 2026-12-11 | 5 片全部实现并通过用例与端到端验证 |
+| 2026-12-17 | 检索页名单操作列新增「录入回访时间」入口（组件与写入用例归 M-FOLLOWUP §9.7 切片） |
+
 
 ## 已知边界
 

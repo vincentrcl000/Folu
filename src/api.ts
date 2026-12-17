@@ -132,7 +132,9 @@ export interface SearchRow {
   patient_no: string | null;
   outpatient_no: string | null;
   report_date: string | null;
-  report_conclusion: string | null;
+  report_conclusion: string | null;  /** 该患者最早一条待办任务的到期日（无待办 → null）；「录入回访时间」弹窗回显当前值。 */
+  next_due_date: string | null;
+
 }
 
 /** 检索的一页：rows 是当前页，total 是全量计数（FR-013 服务端分页）。 */
@@ -156,6 +158,14 @@ export interface RegisterPayload {
   endAfterVisit: boolean;
   baseMode: "plan" | "actual";
 }
+/** 平台录入回访时间（SLICE-FOLLOW-07）：改期该患者最早一条待办任务。 */
+export interface SetNextVisitResult {
+  task_uuid: string;
+  original_due: string;
+  due_date: string;
+  explain: string;
+}
+
 
 export const api = {
   listTasks: (horizonDays = 7) =>
@@ -166,6 +176,9 @@ export const api = {
   templates: () => invoke<[string, string][]>("get_templates"),
 
   register: (payload: RegisterPayload) => invoke<SaveResult>("register", { payload }),
+  setNextVisit: (patientUuid: string, nextVisit: string) =>
+    invoke<SetNextVisitResult>("set_next_visit", { patientUuid, nextVisit }),
+
 
   importPreview: (path: string, template: string | null) =>
     invoke<ImportPreview>("import_preview", { path, template }),

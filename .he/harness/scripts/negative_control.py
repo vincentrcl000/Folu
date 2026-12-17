@@ -31,8 +31,8 @@ CONTROLS = [
         # 要证明断言非恒真，就把解密后的认证失败忽略掉 —— 改坏后必须翻红。
         "case": "FR-014-backup-tamper",
         "file": "src-tauri/src/store/backup.rs",
-        "old": "    let plain = cipher\n        .decrypt(nonce, ct)\n        .map_err(|_| BackupError::Tampered)?;",
-        "new": "    // NEGATIVE CONTROL: 忽略认证失败\n    let plain = cipher.decrypt(nonce, ct).unwrap_or_default();",
+        "old": "    let plain = cipher\n        .decrypt(&nonce, ct)\n        .map_err(|_| BackupError::Tampered)?;",
+        "new": "    // NEGATIVE CONTROL: 忽略认证失败\n    let plain = cipher.decrypt(&nonce, ct).unwrap_or_default();",
         "expect": "tamper_rejected",
     },
     {
@@ -41,6 +41,14 @@ CONTROLS = [
         "old": "    pub fn last_of_month(self) -> Date {\n        let (y, m, _) = self.ymd();\n        Date { days: days_from_civil(y, m, days_in_month(y, m)) }\n    }",
         "new": "    pub fn last_of_month(self) -> Date {\n        // NEGATIVE CONTROL: 用 +30 天代替日历月末\n        self.add_days(30)\n    }",
         "expect": "january_due",
+    },
+    {
+        # 只改 due_date 不重设 base_date → 等式破、无改期留痕
+        "case": "FR-009-next-visit",
+        "file": "src-tauri/src/commands.rs",
+        "old": "    repo.reschedule(task.uuid, due, Some(\"平台录入回访时间\"))\n        .map_err(|e| UseCaseError::new(\"reschedule\", format!(\"{e:?}\")))?;",
+        "new": "    // NEGATIVE CONTROL: 只改 due_date，不重设 base_date、不写留痕\n    db.execute(\"UPDATE task SET due_date = ? WHERE uuid = ?\", &[Value::Text(due.to_string()), Value::Text(task.uuid.to_string())])\n        .map_err(|e| UseCaseError::new(\"reschedule\", format!(\"{e:?}\")))?;",
+        "expect": "equation_holds",
     },
 ]
 

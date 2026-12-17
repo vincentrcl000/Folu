@@ -565,3 +565,61 @@ def xlsx_corrupted_stream_is_rejected() -> dict:
         }
     finally:
         shutil.rmtree(ws, ignore_errors=True)
+
+
+# -- FR-009 / SLICE-FOLLOW-07：平台录入回访时间（改期最早待办任务） ----------------
+
+def fr_009_next_visit() -> dict:
+    """名单缺回访时间 → 检索页「录入回访时间」= 改期最早一条待办任务。
+
+    判据（§9.7）：录入 D 后最早待办任务 due_date = D 且 base_date + offset_days = D；
+    任务数不变、record 不写、task_reschedule +1；早于今天的日期被拒且库不变；
+    检索行 next_due_date 回显并随改期变化。
+    """
+    build()
+    ws = workspace()
+    try:
+        db = _new_db(ws)
+        csv = ws / "名单.csv"
+        write_csv(
+            csv,
+            HEADERS,
+            [["张三", "男", "1980-01-01", phone(1), "2026-01-05", "门诊", "慢性胃炎", "胃病随访"]],
+        )
+        rc_imp, _, _ = call("--db", db, "import-csv", "--file", str(csv), "--decide", "skip")
+
+        rc_s1, s1, _ = call("--db", db, "search", "--name", "张三")
+        row = (s1.get("rows") or [{}])[0]
+        patient = row.get("patient_uuid", "")
+        before = row.get("next_due_date")
+
+        rc_set, p_set, _ = call(
+            "--db", db, "set-next-visit", "--patient", patient,
+            "--date", "2026-03-20", "--today", "2026-03-01",
+        )
+        task = p_set.get("task", "")
+        rc_v, p_v, _ = call("--db", db, "verify-task", "--task", task)
+        rc_s2, s2, _ = call("--db", db, "search", "--name", "张三")
+        after = (s2.get("rows") or [{}])[0].get("next_due_date")
+        _, counts, _ = call("--db", db, "count")
+
+        rc_bad, _, _ = call(
+            "--db", db, "set-next-visit", "--patient", patient,
+            "--date", "2026-02-28", "--today", "2026-03-01",
+        )
+        _, counts2, _ = call("--db", db, "count")
+
+        return {
+            "precondition_imported": rc_imp == 0 and counts.get("task") == 2,
+            "next_due_before": before,
+            "set_ok": rc_set == 0 and rc_s1 == 0 and rc_s2 == 0,
+            "next_due_after": after,
+            "equation_holds": bool(p_v.get("ok")) and rc_v == 0,
+            "reschedules": counts.get("task_reschedule"),
+            "tasks_unchanged": counts.get("task") == 2 and counts2.get("task") == 2,
+            "records_untouched": counts.get("record"),
+            "before_today_rejected": rc_bad != 0,
+            "rejected_leaves_counts": counts2.get("task_reschedule") == counts.get("task_reschedule"),
+        }
+    finally:
+        shutil.rmtree(ws, ignore_errors=True)

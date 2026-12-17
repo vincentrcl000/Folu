@@ -1,0 +1,16 @@
+id: FR-009-next-visit
+title: 名单缺回访时间时平台录入回访时间 = 改期最早待办任务（等式保持、留痕 +1、不写 record）
+runner: fr_009_next_visit
+assert:
+  precondition_imported: true
+  next_due_before: "2026-02-04"
+  set_ok: true
+  next_due_after: "2026-03-20"
+  equation_holds: true
+  reschedules: 1
+  tasks_unchanged: true
+  records_untouched: 0
+  before_today_rejected: true
+  rejected_leaves_counts: true
+pass_score: 100
+isolation: own-instance

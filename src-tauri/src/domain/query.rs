@@ -32,7 +32,10 @@ pub struct PatientRow {
     pub patient_no: Option<String>,
     pub outpatient_no: Option<String>,
     pub report_date: Option<Date>,
-    pub report_conclusion: Option<String>,
+    pub report_conclusion: Option<String>,    /// 该患者最早一条待办任务的 `due_date`（无 pending → None）。
+    /// 检索页「录入回访时间」弹窗回显当前值；改期后随之变化。
+    pub next_due_date: Option<Date>,
+
 }
 
 #[derive(Clone, Debug, Default)]
@@ -109,7 +112,10 @@ pub fn search(db: &Db, f: &Filter, offset: usize, limit: usize) -> Result<Page, 
     let total = count(db, f)?;
     let sql = format!(
         "SELECT p.uuid, p.name, p.phone, v.diagnosis, t.due_date, t.status, \
-         p.patient_no, lv.outpatient_no, lv.report_date, lv.report_conclusion \
+         p.patient_no, lv.outpatient_no, lv.report_date, lv.report_conclusion, \
+         (SELECT MIN(t2.due_date) FROM task t2 JOIN visit v2 ON v2.uuid = t2.visit_uuid \
+          WHERE v2.patient_uuid = p.uuid AND t2.status = 'pending' \
+          AND t2.deleted_at IS NULL AND v2.deleted_at IS NULL) \
          {FROM} {LATEST_VISIT} {w} \
          GROUP BY p.uuid ORDER BY p.name LIMIT {limit} OFFSET {offset}"
     );
@@ -126,7 +132,8 @@ pub fn search(db: &Db, f: &Filter, offset: usize, limit: usize) -> Result<Page, 
             patient_no: r[6].as_text().map(|s| s.to_string()),
             outpatient_no: r[7].as_text().map(|s| s.to_string()),
             report_date: r[8].as_text().and_then(|s| Date::parse(s).ok()),
-            report_conclusion: r[9].as_text().map(|s| s.to_string()),
+            report_conclusion: r[9].as_text().map(|s| s.to_string()),            next_due_date: r[10].as_text().and_then(|s| Date::parse(s).ok()),
+
         })
         .collect();
     Ok(Page { rows, total, offset, limit })

@@ -10,6 +10,7 @@ import {
   type TaskList,
 } from "../api";
 import Modal from "../components/Modal.vue";
+import VisitTimePicker from "../components/VisitTimePicker.vue";
 import PatientTimeline from "./PatientTimeline.vue";
 
 const emit = defineEmits<{ changed: [] }>();
@@ -34,34 +35,18 @@ const form = ref({
   feedback: "",
   baseMode: "actual" as "plan" | "actual",
   endAfterVisit: false,
-  // 下次回访时间：两种填法归一到同一个日期（留空 = 按模板规则推算）
-  nextVisitMode: "calendar" as "calendar" | "interval",
+  // 下次回访时间（留空 = 按模板规则推算）；由共享组件 VisitTimePicker 选定
   nextVisitDate: "",
-  nextVisitNum: 3,
-  nextVisitUnit: "month" as "day" | "week" | "month",
 });
 
-const UNIT_DAYS: Record<string, number> = { day: 1, week: 7, month: 30 };
-
-/** 日期加 N 天（UTC 计算，避免时区把日期挪一天）。 */
-function addDays(iso: string, n: number): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d + n));
-  const p = (x: number) => String(x).padStart(2, "0");
-  return `${dt.getUTCFullYear()}-${p(dt.getUTCMonth() + 1)}-${p(dt.getUTCDate())}`;
-}
-
-/** 下次回访时间：日历选的日期，或「回访时间 + 数字×单位」算出的日期。 */
+/** 下次回访时间：共享组件选定的日期（未接通 / 结束随访时不生效）。 */
 const nextVisitResolved = computed<string | null>(() => {
   if (!isConnected.value || form.value.endAfterVisit) return null;
-  if (form.value.nextVisitMode === "calendar") {
-    return form.value.nextVisitDate || null;
-  }
-  const n = Number(form.value.nextVisitNum);
-  if (!Number.isFinite(n) || n <= 0) return null;
-  const unit = UNIT_DAYS[form.value.nextVisitUnit] ?? 1;
-  return addDays(form.value.contactDate, Math.round(n * unit));
+  return form.value.nextVisitDate || null;
 });
+
+/** 「下次回访时间」弹窗开关（共享组件 VisitTimePicker）。 */
+const visitPickerOpen = ref(false);
 
 const CONNECT_LABEL: Record<string, string> = {
   connected: "接通",
@@ -161,11 +146,9 @@ function open(card: TaskCard) {
     feedback: "",
     baseMode: "actual",
     endAfterVisit: false,
-    nextVisitMode: "calendar",
     nextVisitDate: "",
-    nextVisitNum: 3,
-    nextVisitUnit: "month",
   };
+  visitPickerOpen.value = false;
 }
 
 function close() {
@@ -410,49 +393,28 @@ onMounted(() => load());
           </label>
         </div>
 
-        <!-- 下次回访时间：两种填法（日历 / 数字+单位），都归一到同一个日期 -->
+        <!-- 下次回访时间：共享组件 VisitTimePicker（一个弹窗内日历 + 数字+单位，基准日 = 本次回访时间） -->
         <div class="form-grid" style="margin-bottom: 14px">
           <div class="field">
             <span class="field-label">下次回访时间（留空 = 按模板推算）</span>
             <div class="btn-row" style="gap: 6px">
-              <select
-                v-model="form.nextVisitMode"
-                class="select"
-                style="width: 122px"
-                :disabled="clinicalDisabled"
+              <button
+                class="btn"
+                type="button"
+                :disabled="clinicalDisabled || form.endAfterVisit"
+                @click="visitPickerOpen = true"
               >
-                <option value="calendar">日历选日期</option>
-                <option value="interval">数字 + 单位</option>
-              </select>
-              <template v-if="form.nextVisitMode === 'calendar'">
-                <input
-                  v-model="form.nextVisitDate"
-                  type="date"
-                  class="input num"
-                  style="width: 168px"
-                  :disabled="clinicalDisabled"
-                />
-              </template>
-              <template v-else>
-                <input
-                  v-model.number="form.nextVisitNum"
-                  type="number"
-                  min="1"
-                  class="input num"
-                  style="width: 84px"
-                  :disabled="clinicalDisabled"
-                />
-                <select
-                  v-model="form.nextVisitUnit"
-                  class="select"
-                  style="width: 84px"
-                  :disabled="clinicalDisabled"
-                >
-                  <option value="day">天</option>
-                  <option value="week">周</option>
-                  <option value="month">月</option>
-                </select>
-              </template>
+                {{ form.nextVisitDate ? "修改…" : "选择下次回访时间…" }}
+              </button>
+              <button
+                v-if="form.nextVisitDate"
+                class="btn btn--ghost"
+                type="button"
+                :disabled="clinicalDisabled"
+                @click="form.nextVisitDate = ''"
+              >
+                清除
+              </button>
             </div>
           </div>
           <div class="field">
@@ -462,6 +424,15 @@ onMounted(() => load());
             </div>
           </div>
         </div>
+
+        <VisitTimePicker
+          :open="visitPickerOpen"
+          title="下次回访时间"
+          :base-date="form.contactDate"
+          :model-value="form.nextVisitDate || null"
+          @close="visitPickerOpen = false"
+          @confirm="(d: string) => { form.nextVisitDate = d; visitPickerOpen = false; }"
+        />
 
         <div class="btn-row" style="margin-bottom: 14px">
           <label class="btn-row" style="gap: 6px; font-size: 13px; color: var(--ink-soft)">

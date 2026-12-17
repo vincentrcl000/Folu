@@ -7,7 +7,7 @@ category: detailed
 phase: M-FOLLOWUP 回访执行
 implementation_status: not_started
 owner: 医生（使用者本人）
-last_updated: 2026-12-01
+last_updated: 2026-12-17
 depends_on: V0-DESIGN-FOLLOWUP-001#slices
 ---
 
@@ -27,7 +27,8 @@ depends_on: V0-DESIGN-FOLLOWUP-001#slices
 | <code>SLICE-FOLLOW-03</code> | §9.3 | 回访登记表单与一等的接通状态 |
 | <code>SLICE-FOLLOW-04</code> | §9.4 | 登记保存的单事务编排 |
 | <code>SLICE-FOLLOW-05</code> | §9.5 | 反例路径：未接通重拨 / 拒访 / 结束随访 |
-| <code>SLICE-FOLLOW-06</code> | §9.6 | 患者时间线 |
+| <code>SLICE-FOLLOW-06</code> | §9.6 | 患者时间线 || <code>SLICE-FOLLOW-07</code> | §9.7 | 回访时间填写组件与平台录入（检索页「录入回访时间」+ 回访录入页接入） |
+
 
 ### 9.1 SLICE-FOLLOW-01 — 待回访清单 {#slice-follow-01}
 
@@ -376,6 +377,94 @@ pub struct PatientInfoDto {
 - **NEG-SLICE-FOLLOW-06-3**：把软删过滤套到 visit 上后，作废就诊的记录会整体消失，断言报红 —— 病历不能因为「作废」而断档。
 - **RED**：`cargo test --test follow_timeline` 的 `two_chains_stay_separate` 先红。
 - **边界**：只有一次就诊（单链）；只有 visit 没有 task（刚导入未生成）；作废 visit 但其 task 仍 pending（应显示「已取消」原因）；同一患者 10 次就诊。
+
+### 9.7 SLICE-FOLLOW-07 — 回访时间填写组件与平台录入 {#slice-follow-07}
+
+#### Implementation Spec
+
+**组件接口**（`src/components/VisitTimePicker.vue`）
+
+```ts
+props: {
+  open: boolean;
+  title: string;              // 弹窗标题（如「录入回访时间 · 张三」）
+  baseDate: string;           // YYYY-MM-DD 基准日：数字+单位 的起点；早于它的日期不可选
+  modelValue: string | null;  // 当前值（YYYY-MM-DD）；null = 未设置
+  busy?: boolean;
+  error?: string;
+}
+emits: { close: []; confirm: [date: string] }
+```
+
+**组件算法步**
+
+1. `UNIT_DAYS = { day: 1, week: 7, month: 30 }` —— 与 `M-SCHEDULE` 的 `Interval::to_days` 同系数（月 = 30 天，不按自然月）。
+2. 打开时：`selected = modelValue`；`viewMonth` = `selected` 或 `baseDate` 所在月；`num / unit` 由
+   `delta(baseDate, selected)` 反推（`fromDelta`）。
+3. **点日历某天 `d`**（`d >= baseDate`）：`selected = d`；`num / unit = fromDelta(delta(baseDate, d))`。
+   `fromDelta(0) = (0, day)`；`delta % 30 == 0 → (delta / 30, month)`；`delta % 7 == 0 → (delta / 7, week)`；
+   否则 `(delta, day)`。
+4. **改数字或单位**：`n = Number(num)` 必须是非负整数；`selected = addDays(baseDate, n * UNIT_DAYS[unit])`；
+   `viewMonth = selected` 所在月（日历跟着定位并高亮）。
+5. 早于 `baseDate` 的日期在日历上禁用；`selected == null` 或 `< baseDate` 时「确定」禁用。
+6. 确定 → `emit('confirm', selected)`。组件**不写库、不发请求**：写入由消费方决定。
+7. 日期加减用 UTC（`Date.UTC(y, m - 1, d + n)`），避免本地时区把日期挪一天。
+
+**回访录入页接入**（`src/views/TaskListView.vue`）
+
+- 「下次回访时间」区：按钮「选择下次回访时间…」/「修改…」+ 当前值回显 + 「清除」；
+  `baseDate = form.contactDate`，`modelValue = form.nextVisitDate || null`。
+- `nextVisitResolved = (!isConnected || endAfterVisit) ? null : (form.nextVisitDate || null)`。
+- 删除原 `nextVisitMode / nextVisitNum / nextVisitUnit` 与内联日期 / 数字输入；`nextVisit` 仍只发一个日期。
+
+**检索页录入**（`src/views/SearchView.vue` + `commands::set_next_visit`）
+
+- 名单操作列：`<button class="btn btn--ghost" @click.stop="openPicker(r)">录入回访时间</button>`，
+  放在「病历 →」**之前**（`@click.stop` 不触发行点击打开病历）。
+- 弹窗：`VisitTimePicker`，`baseDate = todayIso()`，`modelValue = row.next_due_date`。
+- 保存 → `api.setNextVisit(patient_uuid, date)` → `commands::set_next_visit`：
+
+```rust
+pub struct SetNextVisitInput { pub patient_uuid: String, pub next_visit: String }
+pub struct SetNextVisitDto {
+    pub task_uuid: String, pub original_due: String, pub due_date: String, pub explain: String,
+}
+pub fn set_next_visit(db: &Db, input: &SetNextVisitInput, today: Date) -> UcResult<SetNextVisitDto>
+```
+
+算法步：
+
+1. `patient_uuid` 解析为 UUID（`bad_uuid`）；`next_visit` 解析为日期（`bad_date`）。
+2. `next_visit < today` → `invalid_next_visit`「下次回访时间不能早于今天」。
+3. `TaskRepo::earliest_pending_for_patient(patient_uuid)`：
+   `status = 'pending' AND t.deleted_at IS NULL AND v.deleted_at IS NULL ORDER BY due_date ASC, node_seq ASC, uuid ASC LIMIT 1`；
+   没有 → `no_pending_task`「该患者没有待办任务」。
+4. `TaskRepo::reschedule(task.uuid, date, Some("平台录入回访时间"))` —— 重设 `base_date = date − offset_days`、
+   写 `due_date = date`、追加一条 `task_reschedule`（复用既有实现，不另写 SQL）。
+5. 返回 `{ task_uuid, original_due, due_date, explain }`。
+
+**检索行 DTO**：`SearchRowDto.next_due_date: Option<String>` = 该患者最早一条 pending 任务的 `due_date`
+（`domain/query.rs` 的 `search` 用 `MIN(due_date)` 子查询；无 pending → null）。弹窗用它回显当前值。
+
+**CLI**（`src-tauri/src/bin/folu.rs`）：`set-next-visit --patient <uuid> --date YYYY-MM-DD`；
+`search --name <片段>` 输出每行含 `next_due_date`（供 harness 驱动真实二进制）。
+
+#### Quality-Attribute Handling
+
+- **INV-SLICE-FOLLOW-07-1**：`set_next_visit` 后，最早待办任务 `due_date == D` 且 `base_date + offset_days == D`（架构不变量 1），
+  `task_reschedule` +1，任务总数不变，其余任务不动。
+- **NEG-SLICE-FOLLOW-07-1**：把实现改成只 `UPDATE task SET due_date = D`（不重设 `base_date`）后，`verify` 的等式校验必须报红。
+- **INV-SLICE-FOLLOW-07-2**：多条 pending 时改的是 `due_date` 最小的那条；同一天时取 `node_seq` 最小的。
+- **NEG-SLICE-FOLLOW-07-2**：改成取 `MAX(due_date)` 或 `node_seq` 最大后，断言报红。
+- **INV-SLICE-FOLLOW-07-3**：`next_visit < today` 被拒且库不变；没有 pending 任务的患者被拒且库不变。
+- **NEG-SLICE-FOLLOW-07-3**：去掉日期下限检查后，一条昨天的日期会写入并让任务立刻逾期，断言报红。
+- **INV-SLICE-FOLLOW-07-4**：`search` 返回的 `next_due_date` 等于该患者最早 pending 任务的 `due_date`；改期后随之变化。
+- **NEG-SLICE-FOLLOW-07-4**：把子查询改成 `MAX(due_date)` 后，3 节点模板的患者 `next_due_date` 将等于第 3 节点日期，断言报红。
+- **INV-SLICE-FOLLOW-07-5**：组件两种输入的换算一致：`3 周` 与 `21 天`、`3 月` 与 `90 天` 得到同一日期；日历点选后回填的数字+单位重算回同一日。
+- **NEG-SLICE-FOLLOW-07-5**：把月折算改成 31 天后，「3 月」与「90 天」不再相等，断言报红。
+- **RED**：`cargo test --test follow_next_visit` 的 `set_next_visit_reschedules_earliest_task` 先红。
+- **边界**：日期 = 今天（允许，0 天）；患者有 pending 但 visit 已作废（不算）；同一患者两条就诊链各有 pending（取全局最早）；
+  `num = 0`（= 基准日当天）；`selected` 为空时「确定」禁用。
 
 ## 偏差登记 {#deviation}
 

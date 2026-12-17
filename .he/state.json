@@ -1,13 +1,13 @@
 {
   "schema_version": "1.1",
-  "revision": 24,
+  "revision": 29,
   "created_at": "2026-12-01T07:08:27Z",
-  "written_at": "2026-12-16T14:44:55Z",
-  "current_phase": "D7 已收口 · v2 真表对齐",
+  "written_at": "2026-12-17T10:38:22Z",
+  "current_phase": "D7 已收口 · SLICE-FOLLOW-07 回访时间录入",
   "current_goal": {
-    "stage": "D7 已收口 · v2 真表对齐",
+    "stage": "D7 已收口 · SLICE-FOLLOW-07 回访时间录入",
     "status": "completed",
-    "note": "v2：数据结构对齐医生真实回访登记表（病人号/门诊号/报告时间/报告结论/回访反馈）；文档先改→重盖 24+12 节点→代码校准；225 用例 + 11 harness 全绿；DR-003/004 闭合"
+    "note": "检索页录入回访时间（改期最早待办任务）+ 共享 VisitTimePicker（日历/数字+单位双向同步）+ 回访录入页接入；259 Rust + 7 node + build + 12 harness + 5 负向对照全绿"
   },
   "design_session": {},
   "review_session": {},
@@ -32,6 +32,17 @@
       "design_ref": "",
       "created_at": "2026-12-10",
       "description": "D1-D7 全流程；35 节点 approved；27 片落地"
+    },
+    "SLICE-FOLLOW-07": {
+      "id": "SLICE-FOLLOW-07",
+      "title": "回访时间填写组件与平台录入",
+      "status": "completed",
+      "design_ref": "V0-DETAIL-FOLLOWUP-001#slice-follow-07",
+      "created_at": "2026-12-17",
+      "completed_at": "2026-12-17",
+      "gates": {
+        "cargo test 259 项 + node --test 7 项 + npm run build + harness 12/12 + negative_control 5/5": "recorded"
+      }
     }
   },
   "drifts": [

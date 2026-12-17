@@ -1,8 +1,8 @@
 {
   "schema_version": "2.0",
-  "revision": 1134,
+  "revision": 1149,
   "created_at": "2026-12-10T09:26:12Z",
-  "written_at": "2026-12-17T05:51:30Z",
+  "written_at": "2026-12-17T10:40:19Z",
   "project": "Folu",
   "line": "a",
   "ladder": "full",
@@ -590,7 +590,7 @@
                     "ref": "docs/V0/M-FOLLOWUP/design.html",
                     "version": "V0",
                     "block": "slices",
-                    "digest": "95768f906b63846b"
+                    "digest": "2b6a39c9c529b8d2"
                   }
                 ],
                 "carried": false,
@@ -598,7 +598,7 @@
                 "from_id": null,
                 "status": "approved",
                 "opened_at": "2026-12-10T16:00:22Z",
-                "converged_at": "2026-12-16T23:49:40Z",
+                "converged_at": "2026-12-17T09:56:24Z",
                 "pruned": false,
                 "prune_reason": null,
                 "children": [
@@ -614,7 +614,7 @@
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
                         "block": "slice-follow-01",
-                        "digest": "63eff9ac63392c25"
+                        "digest": "2daead1c8ad6ef93"
                       }
                     ],
                     "carried": false,
@@ -622,7 +622,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:30:58Z",
-                    "converged_at": "2026-12-17T01:12:09Z",
+                    "converged_at": "2026-12-17T09:56:24Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -640,7 +640,7 @@
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
                         "block": "slice-follow-02",
-                        "digest": "63eff9ac63392c25"
+                        "digest": "2daead1c8ad6ef93"
                       }
                     ],
                     "carried": false,
@@ -648,7 +648,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": "2026-12-17T01:12:10Z",
+                    "converged_at": "2026-12-17T09:56:24Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -666,7 +666,7 @@
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
                         "block": "slice-follow-03",
-                        "digest": "63eff9ac63392c25"
+                        "digest": "2daead1c8ad6ef93"
                       }
                     ],
                     "carried": false,
@@ -674,7 +674,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": "2026-12-17T01:12:11Z",
+                    "converged_at": "2026-12-17T09:56:24Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -692,7 +692,7 @@
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
                         "block": "slice-follow-04",
-                        "digest": "63eff9ac63392c25"
+                        "digest": "2daead1c8ad6ef93"
                       }
                     ],
                     "carried": false,
@@ -700,7 +700,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": "2026-12-17T01:12:12Z",
+                    "converged_at": "2026-12-17T09:56:24Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -718,7 +718,7 @@
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
                         "block": "slice-follow-05",
-                        "digest": "63eff9ac63392c25"
+                        "digest": "2daead1c8ad6ef93"
                       }
                     ],
                     "carried": false,
@@ -726,7 +726,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": "2026-12-17T01:12:13Z",
+                    "converged_at": "2026-12-17T09:56:24Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -744,7 +744,7 @@
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
                         "block": "slice-follow-06",
-                        "digest": "63eff9ac63392c25"
+                        "digest": "2daead1c8ad6ef93"
                       }
                     ],
                     "carried": false,
@@ -752,7 +752,33 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": "2026-12-17T01:12:14Z",
+                    "converged_at": "2026-12-17T09:56:24Z",
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": "done"
+                  },
+                  {
+                    "id": "n-0036",
+                    "kind": "detail",
+                    "title": "SLICE-FOLLOW-07 回访时间填写组件与平台录入",
+                    "intent": "名单缺回访时间时可在平台录入：一个弹窗内日历 + 数字+单位 双向同步的共享组件，检索页改期最早待办任务、回访录入页接入",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-FOLLOWUP/detailed.md",
+                        "version": "V0",
+                        "block": "slice-follow-07",
+                        "digest": "2daead1c8ad6ef93"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "approved",
+                    "opened_at": "2026-12-17T09:54:29Z",
+                    "converged_at": "2026-12-17T09:56:31Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -773,7 +799,7 @@
                     "ref": "docs/V0/M-REPORT/design.html",
                     "version": "V0",
                     "block": "slices",
-                    "digest": "0111371f75a4983d"
+                    "digest": "17e0271065408b67"
                   }
                 ],
                 "carried": false,
@@ -781,7 +807,7 @@
                 "from_id": null,
                 "status": "approved",
                 "opened_at": "2026-12-10T16:00:22Z",
-                "converged_at": "2026-12-16T23:49:44Z",
+                "converged_at": "2026-12-17T10:40:19Z",
                 "pruned": false,
                 "prune_reason": null,
                 "children": [
@@ -930,6 +956,6 @@
   "pointers": {
     "current": null,
     "next": null,
-    "updated_at": "2026-12-17T05:51:30Z"
+    "updated_at": "2026-12-17T10:38:16Z"
   }
 }

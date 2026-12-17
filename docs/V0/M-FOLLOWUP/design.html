@@ -10,7 +10,7 @@
 <meta name="phase" content="M-FOLLOWUP 回访执行">
 <meta name="implementation_status" content="not_started">
 <meta name="owner" content="医生（使用者本人）">
-<meta name="last_updated" content="2026-12-01">
+<meta name="last_updated" content="2026-12-17">
 <meta name="depends_on" content="V0-ARCH-001#layers V0-ARCH-001#data-flow V0-SPEC-001#fr-009">
 <title>V0-DESIGN-FOLLOWUP-001 模块设计：回访执行</title>
 <style>
@@ -49,12 +49,53 @@
   <ul>
     <li><code>[新增]</code> <code>src/views/TaskListView.vue</code>：待回访列表 —— 全部 pending 按到期日升序的一条时间线（老虎机式滚动吸附），默认定位今日居中，右侧悬浮「回到今日」按钮；点一行打开<strong>一个合并弹窗</strong>（标题=该行，左病历、右回访登记，竖线隔开；<code>Modal.vue</code>）。</li>
     <li><code>[新增]</code> <code>src/views/PatientTimeline.vue</code>：患者按就诊链分组的病历流（FR-012）；在合并弹窗的左侧、以及检索患者的病历弹窗里使用。</li>
+    <li><code>[新增]</code> <code>src/components/VisitTimePicker.vue</code>：回访时间填写组件 —— 一个弹窗内同时放月历与「数字 + 单位（天 / 周 / 月）」，两种输入双向同步；检索页与回访录入页共用。</li>
+    <li><code>[修改]</code> <code>src/views/SearchView.vue</code>：患者名单操作列在「病历」按钮<strong>前面</strong>加「录入回访时间」按钮，打开上面的组件；保存走 <code>commands::set_next_visit</code>。</li>
+    <li><code>[修改]</code> <code>src/views/TaskListView.vue</code>：登记表单的「下次回访时间」改用该组件（基准日 = 本次回访时间），删掉原来的模式下拉 + 两个内联输入。</li>
+    <li><code>[新增]</code> <code>src-tauri/src/commands.rs::set_next_visit</code> 与 <code>store/task.rs::earliest_pending_for_patient</code>：平台录入回访时间 = 改期该患者最早一条待办任务（复用 <code>TaskRepo::reschedule</code>）；<code>domain/query.rs</code> 的检索行返回 <code>next_due_date</code> 供弹窗回显。</li>
+
     <li><code>[新增]</code> <code>src-tauri/src/domain/followup.rs</code>：登记保存的单事务编排（写 record → 原任务完成 → 生成后继任务）。</li>
     <li><code>[新增]</code> <code>src-tauri/src/domain/reminder.rs</code>：启动与跨天时的角标重算，只读任务、只写提醒状态。</li>
     <li><code>[新增]</code> <code>src-tauri/src/commands/followup.rs</code>：清单查询、登记保存、稍后／静音的用例入口。</li>
   </ul>
-  <p class="note">切片清单已在本文件 <code>slices</code> 块定稿（6 片），本块只记「要动哪些文件」，不重复切片边界。</p>
+  <p class="note">切片清单已在本文件 <code>slices</code> 块定稿（7 片），本块只记「要动哪些文件」，不重复切片边界。</p>
 </section>
+<section data-block-id="visit-time-picker">
+  <h2>回访时间填写组件与平台录入（SLICE-FOLLOW-07）</h2>  <p><strong>需求依据</strong>：<code>V0-SPEC-001#fr-009</code>（下次回访时间两种填法归一到同一日期）、
+     <code>V0-SPEC-001#fr-013</code>（患者检索页名单）。</p>
+
+  <p><strong>问题</strong>：真表导入的名单里「回访时间」列可以为空（大多数行就是空的）；空值行照常建就诊并生成待办任务，
+     但平台没有任何地方能把这名患者的<strong>下次回访日期</strong>补录进去 —— 检索页只有「病历」入口，
+     唯一的改期路径是走完整回访登记（要求回访反馈、把当前任务置完成），等于为改一个日期伪造一次已访。</p>
+  <p><strong>组件</strong>（<code>src/components/VisitTimePicker.vue</code>）：一个弹窗内同时给出
+     <strong>月历</strong>与<strong>数字 + 单位（天 / 周 / 月）</strong>两种输入，二者是同一个日期的两种写法，双向同步：</p>
+  <ul>
+    <li>基准日 <code>baseDate</code> 是「数字 + 单位」的起点；早于基准日的日期在日历上禁用。</li>
+    <li>点日历某天 → 数字 + 单位回填为「基准日 → 所选日」的差值：能被 30 整除写「月」，能被 7 整除写「周」，否则写「天」（差 0 写「0 天」）。</li>
+    <li>填数字 + 单位 → 日期 = 基准日 + N × 单位（天 = 1 / 周 = 7 / 月 = 30，与 <code>M-SCHEDULE</code> 的 <code>Interval::to_days</code> 同系数），日历跳到该月并高亮那一天。</li>
+    <li>只认日期一个真值：组件对外只发 <code>confirm(date)</code>，不把「数字 + 单位」当第二份状态存下来。</li>
+  </ul>
+  <p><strong>两处消费方</strong>：</p>
+  <ul>
+    <li><code>src/views/TaskListView.vue</code>（回访录入页）：替换原「下次回访时间」的模式下拉 + 内联输入；
+        基准日 = 本次回访时间（<code>contactDate</code>），选定值写入 <code>nextVisit</code>；留空 = 按模板推算。</li>
+    <li><code>src/views/SearchView.vue</code>（患者检索页）：名单操作列在「病历」按钮前面加「录入回访时间」按钮；
+        基准日 = 今天；保存 = 把该患者<strong>最早一条待办任务</strong>改期到所选日期
+        （<code>commands::set_next_visit</code> → <code>TaskRepo::reschedule</code>：重设 <code>base_date</code> 并追加
+        <code>task_reschedule</code> 留痕）。</li>
+  </ul>
+  <p><strong>为什么是改期而不是新建任务或写 record</strong>：新建会撞 <code>ux_task_business</code>（同一 visit + 模板 + 节点序号已存在）；
+     写 record 会伪造一次已完成的回访，让统计膨胀。改期保住等式 <code>due_date = base_date + offset_days</code>，且留痕可查。</p>
+  <p><strong>检索行 DTO</strong>：<code>SearchRowDto.next_due_date</code> = 该患者最早一条 pending 任务的 <code>due_date</code>（无则 null），
+     弹窗用它回显当前值；改期后随之变化。</p>
+  <p><strong>对标结论（G-1，无参考路径）</strong>：<code>project-schema.references.peer_projects</code> 为空；
+     本轮检索「date picker relative interval calendar two-way sync」「patient follow-up next visit date」未找到解决同一约束的实现（D3）。
+     按第一性原理四原则：①<strong>正收益 &gt; 风险</strong>：医生不必用一次假登记来改期，风险由既有 <code>task_reschedule</code> 留痕兜底；
+     ②<strong>结构化</strong>：组件一处（<code>VisitTimePicker.vue</code>）、写入用例一处（<code>set_next_visit</code>），两个视图共用；
+     ③<strong>彻底消除</strong>：日期只存一个真值，相对量由基准日派生，不再有「模式」状态；④<strong>不过度设计</strong>：不新增表、不新增列，
+     复用 <code>reschedule</code> 与 <code>task_reschedule</code>。</p>
+</section>
+
 
 <section data-block-id="anchoring">
   <h2>需求锚定</h2>
@@ -70,7 +111,7 @@
 
 <section data-block-id="slices">
   <h2>切片清单（分母）</h2>
-  <p>本模块切成 <strong>6</strong> 片。每片在 <code>detailed.md</code> 里对应一个 <code>§9.&lt;n&gt;</code>，
+  <p>本模块切成 <strong>7</strong> 片。每片在 <code>detailed.md</code> 里对应一个 <code>§9.&lt;n&gt;</code>，
      在树里对应一个 <code>detail</code> 节点，块锚点用同一 id 的小写形式。
      切片边界按「医生每天要做的动作」划：看清单、被提醒、打电话、登记、翻时间线。</p>
   <table>
@@ -105,8 +146,14 @@
       <td>患者时间线：同一患者的多次就诊与历次回访按时间合并展示，可横向看不同就诊链</td>
       <td>一个患者两次就诊两条链时，时间线同时出现两条链且互不串行（FR-012 判据）；<strong>反向</strong>：把 visit 与 task 合并成一条查询后，第二次就诊的记录必须错挂到第一条链上，证明分层是必要的</td>
     </tr>
+    <tr>
+      <td><code>SLICE-FOLLOW-07</code></td>
+      <td>回访时间填写组件（<code>VisitTimePicker.vue</code>：一个弹窗内日历 + 数字+单位 天/周/月，双向同步）+ 检索页「录入回访时间」按钮（改期最早待办任务）+ 回访录入页接入</td>
+      <td>同一弹窗内点日历某天 → 数字+单位回填为该差值；填「3 周」→ 日历定位到基准日 + 21 天（FR-009 判据「3 周 = 21 天」）；<strong>反向</strong>：把月折算改成 31 天后「3 月」与「90 天」得出不同日期，断言报红；检索页录入 D 后最早待办任务 <code>due_date = D</code> 且 <code>base_date + offset_days = D</code> 仍成立，任务数不变、<code>task_reschedule</code> +1；<strong>反向</strong>：只改 <code>due_date</code> 不重设 <code>base_date</code> 后 <code>verify</code> 报红</td>
+    </tr>
+
   </table>
-  <p class="note">分母合计 <strong>6</strong> 片。这 6 片之外不新增、不合并；要改分母必须回 D3b 改本表并重跑审计。</p>
+  <p class="note">分母合计 <strong>7</strong> 片。这 7 片之外不新增、不合并；要改分母必须回 D3b 改本表并重跑审计。</p>
 </section>
 
 <footer>

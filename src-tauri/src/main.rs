@@ -251,6 +251,20 @@ fn patient_timeline(
     let db = state.open()?;
     uc::patient_timeline(&db, &patient_uuid).map_err(serr)
 }
+// ---------- 平台录入回访时间（SLICE-FOLLOW-07） ----------
+
+/// 把该患者最早一条待办任务改期到所选日期（检索页「录入回访时间」）。
+#[tauri::command]
+fn set_next_visit(
+    patient_uuid: String,
+    next_visit: String,
+    state: tauri::State<'_, AppState>,
+) -> Result<uc::SetNextVisitDto, String> {
+    let db = state.open()?;
+    let input = uc::SetNextVisitInput { patient_uuid, next_visit };
+    uc::set_next_visit(&db, &input, today()).map_err(serr)
+}
+
 
 // ---------- 启动 ----------
 
@@ -287,7 +301,8 @@ fn main() {
             restore_backup,
             clear_data,
             data_location,
-            patient_timeline,
+            patient_timeline,            set_next_visit,
+
         ])
         .run(tauri::generate_context!())
         .expect("启动 Tauri 应用失败");

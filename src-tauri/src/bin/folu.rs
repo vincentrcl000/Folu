@@ -104,7 +104,9 @@ fn run(args: &[String]) -> Result<(), String> {
         }
         "import-csv" => import_csv(args)?,
         "triage-csv" => triage_csv(args)?,
-        "list" => list_cmd(args)?,
+        "list" => list_cmd(args)?,        "search" => search_cmd(args)?,
+        "set-next-visit" => set_next_visit_cmd(args)?,
+
         "explain" => explain_cmd(args)?,
         "register" => register_cmd(args)?,
         "count" => count_cmd(args)?,
@@ -403,6 +405,52 @@ fn facts_of(db: &Db, task: Uuid) -> Result<TaskFacts, String> {
         base_mode: t.base_mode,
         origin: None,
     })
+}
+
+/// 检索患者（与 `commands::search_page` 同一实现）：输出每行的 `next_due_date`。
+fn search_cmd(args: &[String]) -> Result<(), String> {
+    let db = open(args)?;
+    let filter = Filter {
+        name_like: opt(args, "--name").map(|s| s.to_string()),
+        ..Default::default()
+    };
+    let page = folu_core::commands::search_page(&db, &filter, 0, 50)
+        .map_err(|e| format!("{e:?}"))?;
+    let rows: Vec<String> = page
+        .rows
+        .iter()
+        .map(|r| {
+            let next = match &r.next_due_date {
+                Some(d) => format!("\"{d}\""),
+                None => "null".to_string(),
+            };
+            format!(
+                "{{\"patient_uuid\":\"{}\",\"name\":\"{}\",\"next_due_date\":{next}}}",
+                r.patient_uuid, r.name
+            )
+        })
+        .collect();
+    println!("{{\"total\":{},\"rows\":[{}]}}", page.total, rows.join(","));
+    Ok(())
+}
+
+/// 平台录入回访时间：改期该患者最早一条待办任务（`commands::set_next_visit`）。
+fn set_next_visit_cmd(args: &[String]) -> Result<(), String> {
+    let db = open(args)?;
+    let input = folu_core::commands::SetNextVisitInput {
+        patient_uuid: opt(args, "--patient").ok_or("缺少 --patient")?.to_string(),
+        next_visit: opt(args, "--date").ok_or("缺少 --date")?.to_string(),
+    };
+    let out = folu_core::commands::set_next_visit(&db, &input, today_arg(args)?)
+        .map_err(|e| format!("{e:?}"))?;
+    println!(
+        "{{\"task\":\"{}\",\"original_due\":\"{}\",\"due_date\":\"{}\",\"explain\":\"{}\"}}",
+        out.task_uuid,
+        out.original_due,
+        out.due_date,
+        out.explain.replace('"', "'")
+    );
+    Ok(())
 }
 
 fn explain_cmd(args: &[String]) -> Result<(), String> {

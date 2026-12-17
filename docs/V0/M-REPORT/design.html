@@ -10,7 +10,7 @@
 <meta name="phase" content="M-REPORT 检索与报表">
 <meta name="implementation_status" content="not_started">
 <meta name="owner" content="医生（使用者本人）">
-<meta name="last_updated" content="2026-12-01">
+<meta name="last_updated" content="2026-12-17">
 <meta name="depends_on" content="V0-ARCH-001#layers V0-ARCH-001#boundary V0-SPEC-001#fr-013">
 <title>V0-DESIGN-REPORT-001 模块设计：检索与报表</title>
 <style>
@@ -51,6 +51,8 @@
     <li><code>[新增]</code> <code>src-tauri/src/domain/export.rs</code>：回访结果导出为 xlsx / csv，列映射与顺序固定。</li>
     <li><code>[新增]</code> <code>src-tauri/src/domain/stats.rs</code>：统计口径的唯一实现点（接通率、失访率、按病种分布）。</li>
     <li><code>[新增]</code> <code>src/views/SearchView.vue</code>：检索与筛选表单、结果表。</li>
+    <li><code>[修改]</code> <code>src/views/SearchView.vue</code>：患者名单操作列在「病历」按钮<strong>前面</strong>加「录入回访时间」按钮，打开 <code>VisitTimePicker</code> 弹窗；保存走 <code>commands::set_next_visit</code>（组件、写入用例与条款归 <code>M-FOLLOWUP</code> 的 §9.7 切片，本模块只提供入口与 <code>next_due_date</code> 回显字段）。</li>
+
     <li><code>[新增]</code> <code>src/views/StatsView.vue</code>：统计结果的呈现与口径说明。</li>
   </ul>
   <p class="note">切片清单已在本文件 <code>slices</code> 块定稿（5 片），本块只记「要动哪些文件」，不重复切片边界。</p>

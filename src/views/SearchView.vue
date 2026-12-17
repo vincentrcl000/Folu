@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { save } from "@tauri-apps/plugin-dialog";
-import { api, parseError, type SearchRow } from "../api";
+import { api, parseError, todayIso, type SearchRow } from "../api";
 import PatientTimeline from "./PatientTimeline.vue";
 import Modal from "../components/Modal.vue";
+import VisitTimePicker from "../components/VisitTimePicker.vue";
 
 const form = ref({ name: "", phone: "", diagnosis: "", status: "" });
 const rows = ref<SearchRow[]>([]);
@@ -16,6 +17,41 @@ const selected = ref<string | null>(null);
 const busy = ref(false);
 const error = ref("");
 const notice = ref("");
+/** 「录入回访时间」弹窗针对的患者行；null = 关闭。 */
+const pickerRow = ref<SearchRow | null>(null);
+const pickerBusy = ref(false);
+const pickerError = ref("");
+
+function openPicker(r: SearchRow) {
+  pickerError.value = "";
+  pickerRow.value = r;
+}
+
+function closePicker() {
+  if (pickerBusy.value) return;
+  pickerRow.value = null;
+  pickerError.value = "";
+}
+
+/** 保存 = 把该患者最早一条待办任务改期到所选日期（commands::set_next_visit）。 */
+async function saveNextVisit(date: string) {
+  const row = pickerRow.value;
+  if (!row) return;
+  pickerBusy.value = true;
+  pickerError.value = "";
+  try {
+    const out = await api.setNextVisit(row.patient_uuid, date);
+    pickerRow.value = null;
+    notice.value = `已把 ${row.name} 的下次回访时间设为 ${out.due_date}（原 ${out.original_due}）—— ${out.explain}`;
+    error.value = "";
+    await load();
+  } catch (e) {
+    pickerError.value = parseError(e).message;
+  } finally {
+    pickerBusy.value = false;
+  }
+}
+
 
 /** 页头 + 筛选表单 + 表头 + 页脚 + 页边距的固定占用（px）。行高取 41px（与 .ledger td 实测一致）。 */
 const CHROME_HEIGHT = 430;
@@ -208,7 +244,7 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
               <th style="width: 92px">门诊号</th>
               <th style="width: 100px">报告时间</th>
               <th>报告结论</th>
-              <th style="width: 88px"></th>
+              <th style="width: 196px"></th>
             </tr>
           </thead>
           <tbody>
@@ -226,7 +262,12 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
                 <span class="ellipsis">{{ r.report_conclusion ?? "—" }}</span>
               </td>
               <td>
-                <span class="btn btn--ghost">病历 →</span>
+                <div class="btn-row" style="gap: 6px; justify-content: flex-end">
+                  <button class="btn btn--ghost" type="button" @click.stop="openPicker(r)">
+                    录入回访时间
+                  </button>
+                  <span class="btn btn--ghost">病历 →</span>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -278,5 +319,17 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
     <Modal :open="selected !== null" title="病历" wide @close="selected = null">
       <PatientTimeline v-if="selected" :patient-uuid="selected" heading="病历" />
     </Modal>
+    <!-- 录入回访时间：共享组件（基准日 = 今天；保存 = 改期最早一条待办任务） -->
+    <VisitTimePicker
+      :open="pickerRow !== null"
+      :title="`录入回访时间${pickerRow ? ' · ' + pickerRow.name : ''}`"
+      :base-date="todayIso()"
+      :model-value="pickerRow?.next_due_date ?? null"
+      :busy="pickerBusy"
+      :error="pickerError"
+      @close="closePicker"
+      @confirm="saveNextVisit"
+    />
+
   </div>
 </template>

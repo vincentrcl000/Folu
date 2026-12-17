@@ -989,3 +989,88 @@ h3 {
 .ledger--fixed tbody td {
   overflow: hidden;
 }
+
+/* ---------- 回访时间填写组件（SLICE-FOLLOW-07） ---------- */
+
+.visit-picker-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.visit-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.visit-cal-title {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.visit-cal-week,
+.visit-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.visit-cal-week span {
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  padding-bottom: 4px;
+}
+
+.visit-day {
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.visit-day:hover:not(:disabled) {
+  background: var(--paper-sunk);
+  border-color: var(--rule);
+}
+
+.visit-day:disabled {
+  color: var(--rule-strong);
+  cursor: not-allowed;
+}
+
+.visit-day--muted {
+  color: var(--rule-strong);
+}
+
+.visit-day--base {
+  border-color: var(--rule-strong);
+}
+
+.visit-day--selected,
+.visit-day--selected:hover:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper-raised);
+}
+
+.visit-offset {
+  padding-left: 18px;
+  border-left: 1px solid var(--rule);
+}
+
+.visit-picked {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}

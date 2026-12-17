@@ -629,6 +629,57 @@ pub fn register_followup(db: &Db, input: &RegisterInput, today: Date) -> UcResul
     })
 }
 
+// ---------- 平台录入回访时间（SLICE-FOLLOW-07） ----------
+
+pub struct SetNextVisitInput {
+    pub patient_uuid: String,
+    pub next_visit: String,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+pub struct SetNextVisitDto {
+    pub task_uuid: String,
+    pub original_due: String,
+    pub due_date: String,
+    pub explain: String,
+}
+
+/// 平台录入回访时间：把该患者**最早一条待办任务**改期到所选日期。
+///
+/// 复用 `TaskRepo::reschedule`（重设 `base_date` 保住 `due_date = base_date + offset_days`，
+/// 追加 `task_reschedule` 留痕）；不新建任务、不写 record —— 名单缺的是「什么时候回访」，
+/// 不是一次已完成的回访。
+pub fn set_next_visit(db: &Db, input: &SetNextVisitInput, today: Date) -> UcResult<SetNextVisitDto> {
+    let patient = Uuid::parse(&input.patient_uuid)
+        .ok_or_else(|| UseCaseError::new("bad_uuid", "患者 id 不是合法 UUID"))?;
+    let due = parse_date(&input.next_visit, "下次回访时间")?;
+    if due < today {
+        return Err(UseCaseError::new(
+            "invalid_next_visit",
+            format!("下次回访时间 {due} 不能早于今天 {today}"),
+        ));
+    }
+    let repo = TaskRepo::new(db);
+    let task = repo
+        .earliest_pending_for_patient(patient)
+        .map_err(|e| UseCaseError::new("task", format!("{e:?}")))?
+        .ok_or_else(|| {
+            UseCaseError::new("no_pending_task", "该患者没有待办任务（未生成任务或该链已结束）")
+        })?;
+    repo.reschedule(task.uuid, due, Some("平台录入回访时间"))
+        .map_err(|e| UseCaseError::new("reschedule", format!("{e:?}")))?;
+    let new_base = due.add_days(-(task.offset_days as i64));
+    Ok(SetNextVisitDto {
+        task_uuid: task.uuid.to_string(),
+        original_due: task.due_date.to_string(),
+        due_date: due.to_string(),
+        explain: format!(
+            "改期：{} → {}（基准日重设为 {}，间隔 {} 天不变）",
+            task.due_date, due, new_base, task.offset_days
+        ),
+    })
+}
+
 // ---------- 报表 ----------
 
 pub fn month_stats_dto(db: &Db, any_day: Date, today: Date) -> UcResult<MonthStatsDto> {
@@ -738,7 +789,9 @@ pub struct SearchRowDto {
     pub patient_no: Option<String>,
     pub outpatient_no: Option<String>,
     pub report_date: Option<String>,
-    pub report_conclusion: Option<String>,
+    pub report_conclusion: Option<String>,    /// 该患者最早一条待办任务的 `due_date`（无 pending → null）。检索页「录入回访时间」弹窗回显当前值。
+    pub next_due_date: Option<String>,
+
 }
 
 /// 患者与就诊的检索（报表页用）。
@@ -773,7 +826,8 @@ pub fn search_page(
                 patient_no: r.patient_no,
                 outpatient_no: r.outpatient_no,
                 report_date: r.report_date.map(|d| d.to_string()),
-                report_conclusion: r.report_conclusion,
+                report_conclusion: r.report_conclusion,                next_due_date: r.next_due_date.map(|d| d.to_string()),
+
             })
             .collect(),
         total: page.total,
