@@ -79,5 +79,7 @@ depends_on: V0-DETAIL-STORE-001#slices
     SHA-256 密钥流方案。
 - **平台范围**：Windows 为主平台（spec NFR-001）。代码已做跨平台改造：数据目录按平台解析、
   SQLite 用 `libsqlite3-sys` bundled 静态编译（Windows 无系统 libsqlite3）、字体栈含 Windows 字体、
-  窗口启动默认最大化、提供 `icon.ico`。**在 macOS 上构建与验证**；Windows 安装包需在 Windows 机器上
-  `npm run tauri build` 产出（本机无法交叉编译 Windows 安装包）。
+  窗口启动默认最大化、提供 `icon.ico`。**在 macOS 上构建与验证**；Windows 安装包由 GitHub Actions
+  在 `windows-latest` 上自动产出（`.github/workflows/windows-build.yml`：push main / PR 跑类型检查 +
+  `cargo test` + `npm run tauri build`，产物 `.msi` + NSIS `.exe` 上传为 Artifact；push `v*` tag
+  额外创建 Release 挂上两个安装包）。本机无法交叉编译 Windows 安装包。
