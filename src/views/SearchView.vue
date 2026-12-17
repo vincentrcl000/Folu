@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { save } from "@tauri-apps/plugin-dialog";
-import { api, parseError } from "../api";
+import { api, parseError, type SearchRow } from "../api";
 import PatientTimeline from "./PatientTimeline.vue";
 import Modal from "../components/Modal.vue";
 
 const form = ref({ name: "", phone: "", diagnosis: "", status: "" });
-const rows = ref<[string, string, string | null][]>([]);
+const rows = ref<SearchRow[]>([]);
 const total = ref(0);
 /** 1 基页码。 */
 const page = ref(1);
@@ -204,19 +204,27 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
           <thead>
             <tr>
               <th>姓名</th>
-              <th>手机号</th>
+              <th style="width: 120px">病人号</th>
+              <th style="width: 108px">门诊号</th>
+              <th style="width: 108px">报告时间</th>
+              <th>报告结论</th>
               <th style="width: 88px"></th>
             </tr>
           </thead>
           <tbody>
             <tr
-              v-for="[uuid, name, phone] in rows"
-              :key="uuid"
+              v-for="r in rows"
+              :key="r.patient_uuid"
               style="cursor: pointer"
-              @click="selected = uuid"
+              @click="selected = r.patient_uuid"
             >
-              <td class="cell-name">{{ name }}</td>
-              <td class="num cell-muted">{{ phone ?? "—" }}</td>
+              <td class="cell-name">{{ r.name }}</td>
+              <td class="num cell-muted">{{ r.patient_no ?? "—" }}</td>
+              <td class="num cell-muted">{{ r.outpatient_no ?? "—" }}</td>
+              <td class="num cell-muted">{{ r.report_date ?? "—" }}</td>
+              <td class="cell-muted" :title="r.report_conclusion ?? ''">
+                <span class="ellipsis">{{ r.report_conclusion ?? "—" }}</span>
+              </td>
               <td style="width: 88px">
                 <span class="btn btn--ghost">病历 →</span>
               </td>

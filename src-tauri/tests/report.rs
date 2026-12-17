@@ -831,10 +831,17 @@ fn inv_report_04_7_page_n_matches_direct_offset() {
     for page in 1..=4usize {
         let got = folu_core::commands::search_page(&db, &f, (page - 1) * page_size, page_size).unwrap();
         let direct = search(&db, &f, (page - 1) * page_size, page_size).unwrap();
-        let want: Vec<(String, String, Option<String>)> = direct
+        let want: Vec<folu_core::commands::SearchRowDto> = direct
             .rows
             .into_iter()
-            .map(|r| (r.patient_uuid, r.name, r.phone))
+            .map(|r| folu_core::commands::SearchRowDto {
+                patient_uuid: r.patient_uuid,
+                name: r.name,
+                patient_no: r.patient_no,
+                outpatient_no: r.outpatient_no,
+                report_date: r.report_date.map(|d| d.to_string()),
+                report_conclusion: r.report_conclusion,
+            })
             .collect();
         assert_eq!(got.rows, want, "第 {page} 页的行必须等于直接 OFFSET 查询");
         assert_eq!(got.total, 17);
@@ -865,4 +872,93 @@ fn inv_report_04_filter_keeps_total_in_sync_across_pages() {
     assert_eq!(p1.total, total);
     assert_eq!(p2.total, total, "带筛选翻页总数不变");
     assert!(p1.rows.len() + p2.rows.len() <= total + 7);
+}
+
+// ---- FR-013：患者名单的列（病人号 / 门诊号 / 报告时间 / 报告结论；不含手机号） ----
+
+#[test]
+fn inv_report_04_8_search_rows_carry_patient_no_outpatient_no_report_date_and_conclusion() {
+    let db = db();
+    let (patient, visit, _) = seed(&db, 1)[0].clone();
+    db.execute(
+        "UPDATE patient SET patient_no = ?, phone = ? WHERE uuid = ?",
+        &[
+            folu_core::store::sqlite::Value::Text("5000588065".into()),
+            folu_core::store::sqlite::Value::Text(phone(1)),
+            folu_core::store::sqlite::Value::Text(patient.to_string()),
+        ],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE visit SET outpatient_no = ?, report_date = ?, report_conclusion = ? WHERE uuid = ?",
+        &[
+            folu_core::store::sqlite::Value::Text("D1712842".into()),
+            folu_core::store::sqlite::Value::Text("2026-01-05".into()),
+            folu_core::store::sqlite::Value::Text("慢性萎缩性胃炎O1 胃窦溃疡（H1期）".into()),
+            folu_core::store::sqlite::Value::Text(visit.to_string()),
+        ],
+    )
+    .unwrap();
+
+    let page = folu_core::commands::search_page(&db, &Filter::default(), 0, 10).unwrap();
+    let row = &page.rows[0];
+    assert_eq!(row.patient_no.as_deref(), Some("5000588065"), "病人号");
+    assert_eq!(row.outpatient_no.as_deref(), Some("D1712842"), "门诊号");
+    assert_eq!(row.report_date.as_deref(), Some("2026-01-05"), "报告时间");
+    assert!(
+        row.report_conclusion.as_deref().unwrap_or("").contains("慢性萎缩性胃炎"),
+        "报告结论"
+    );
+}
+
+#[test]
+fn neg_report_04_8_arbitrary_visit_report_would_show_the_old_one() {
+    // 两次就诊、两份不同报告：名单必须取最近一次就诊的那份。
+    let db = db();
+    let (patient, _v1, _) = seed(&db, 1)[0].clone();
+    db.execute(
+        "UPDATE visit SET outpatient_no = 'D1111111', report_date = '2026-01-05', \
+         report_conclusion = '旧报告' WHERE patient_uuid = ?",
+        &[folu_core::store::sqlite::Value::Text(patient.to_string())],
+    )
+    .unwrap();
+    VisitRepo::new(&db)
+        .insert(
+            &NewVisit {
+                outpatient_no: Some("D2222222".into()),
+                report_date: Some(d(2026, 6, 2)),
+                report_conclusion: Some("新报告：复查未见复发".into()),
+                patient_uuid: patient,
+                visit_date: d(2026, 6, 2),
+                visit_type: "门诊".into(),
+                chief_complaint: None,
+                diagnosis: Some("复查".into()),
+                endoscopy: None,
+                pathology: None,
+                hp_status: None,
+                treatment: None,
+                memo: None,
+            },
+            1,
+        )
+        .unwrap();
+
+    let page = folu_core::commands::search_page(&db, &Filter::default(), 0, 10).unwrap();
+    let row = &page.rows[0];
+    assert_eq!(row.outpatient_no.as_deref(), Some("D2222222"), "取最近一次就诊的门诊号");
+    assert_eq!(row.report_date.as_deref(), Some("2026-06-02"));
+    assert!(row.report_conclusion.as_deref().unwrap_or("").contains("新报告"));
+}
+
+#[test]
+fn inv_report_04_9_search_row_payload_has_no_phone_field() {
+    // 不显示手机号：名单行的 JSON 里根本没有 phone 这个键。
+    let db = db();
+    seed(&db, 1);
+    let page = folu_core::commands::search_page(&db, &Filter::default(), 0, 10).unwrap();
+    let json = serde_json::to_string(&page.rows).unwrap();
+    assert!(!json.contains("\"phone\""), "患者名单行不应含 phone：{json}");
+    for key in ["patient_no", "outpatient_no", "report_date", "report_conclusion"] {
+        assert!(json.contains(key), "名单行应含 {key}：{json}");
+    }
 }

@@ -28,6 +28,11 @@ pub struct PatientRow {
     pub diagnosis: Option<String>,
     pub due_date: Option<Date>,
     pub status: Option<String>,
+    // ---- 患者名单要显示的列（FR-013）：最近一次就诊的那份报告 ----
+    pub patient_no: Option<String>,
+    pub outpatient_no: Option<String>,
+    pub report_date: Option<Date>,
+    pub report_conclusion: Option<String>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -93,11 +98,19 @@ pub fn count(db: &Db, f: &Filter) -> Result<usize, DbError> {
     Ok(db.count(&sql, &params)? as usize)
 }
 
+/// 该患者**最近一次就诊**（`visit_date` 降序、同日按 `seq_no` 降序取第一条）。
+/// 患者名单的报告时间 / 报告结论取它 —— 与病历弹窗的 `patient_info` 同源。
+const LATEST_VISIT: &str = "LEFT JOIN visit lv ON lv.uuid = ( \
+     SELECT v2.uuid FROM visit v2 WHERE v2.patient_uuid = p.uuid AND v2.deleted_at IS NULL \
+     ORDER BY v2.visit_date DESC, v2.seq_no DESC LIMIT 1)";
+
 pub fn search(db: &Db, f: &Filter, offset: usize, limit: usize) -> Result<Page, DbError> {
     let (w, params) = build_where(f);
     let total = count(db, f)?;
     let sql = format!(
-        "SELECT p.uuid, p.name, p.phone, v.diagnosis, t.due_date, t.status {FROM} {w} \
+        "SELECT p.uuid, p.name, p.phone, v.diagnosis, t.due_date, t.status, \
+         p.patient_no, lv.outpatient_no, lv.report_date, lv.report_conclusion \
+         {FROM} {LATEST_VISIT} {w} \
          GROUP BY p.uuid ORDER BY p.name LIMIT {limit} OFFSET {offset}"
     );
     let rows = db
@@ -110,6 +123,10 @@ pub fn search(db: &Db, f: &Filter, offset: usize, limit: usize) -> Result<Page, 
             diagnosis: r[3].as_text().map(|s| s.to_string()),
             due_date: r[4].as_text().and_then(|s| Date::parse(s).ok()),
             status: r[5].as_text().map(|s| s.to_string()),
+            patient_no: r[6].as_text().map(|s| s.to_string()),
+            outpatient_no: r[7].as_text().map(|s| s.to_string()),
+            report_date: r[8].as_text().and_then(|s| Date::parse(s).ok()),
+            report_conclusion: r[9].as_text().map(|s| s.to_string()),
         })
         .collect();
     Ok(Page { rows, total, offset, limit })

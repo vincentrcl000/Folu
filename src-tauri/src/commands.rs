@@ -728,15 +728,28 @@ pub fn create_template(db: &Db, name: &str, offsets: &[i32]) -> UcResult<String>
     Ok(uuid.to_string())
 }
 
+/// 患者名单的一行（FR-013）：姓名 + 真表的四列（病人号 / 门诊号 / 报告时间 / 报告结论）。
+///
+/// **不含 phone**：患者名单不显示手机号（手机号只作筛选条件）。
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+pub struct SearchRowDto {
+    pub patient_uuid: String,
+    pub name: String,
+    pub patient_no: Option<String>,
+    pub outpatient_no: Option<String>,
+    pub report_date: Option<String>,
+    pub report_conclusion: Option<String>,
+}
+
 /// 患者与就诊的检索（报表页用）。
-pub fn search_patients(db: &Db, filter: &Filter, offset: usize, limit: usize) -> UcResult<Vec<(String, String, Option<String>)>> {
+pub fn search_patients(db: &Db, filter: &Filter, offset: usize, limit: usize) -> UcResult<Vec<SearchRowDto>> {
     Ok(search_page(db, filter, offset, limit)?.rows)
 }
 
 /// 检索的一页：`rows` 是当前页，`total` 是全量计数（与 `rows` 共用 `build_where`）。
 #[derive(Serialize, Clone)]
 pub struct SearchPageDto {
-    pub rows: Vec<(String, String, Option<String>)>,
+    pub rows: Vec<SearchRowDto>,
     pub total: usize,
 }
 
@@ -754,7 +767,14 @@ pub fn search_page(
         rows: page
             .rows
             .into_iter()
-            .map(|r| (r.patient_uuid, r.name, r.phone))
+            .map(|r| SearchRowDto {
+                patient_uuid: r.patient_uuid,
+                name: r.name,
+                patient_no: r.patient_no,
+                outpatient_no: r.outpatient_no,
+                report_date: r.report_date.map(|d| d.to_string()),
+                report_conclusion: r.report_conclusion,
+            })
             .collect(),
         total: page.total,
     })

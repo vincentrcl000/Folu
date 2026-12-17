@@ -124,9 +124,20 @@ export interface Timeline {
   chains: number;
 }
 
+/** 患者名单的一行（FR-013）：姓名 + 真表的四列（病人号 / 门诊号 / 报告时间 / 报告结论）。
+ *  **不含手机号** —— 手机号只作筛选条件，不显示。 */
+export interface SearchRow {
+  patient_uuid: string;
+  name: string;
+  patient_no: string | null;
+  outpatient_no: string | null;
+  report_date: string | null;
+  report_conclusion: string | null;
+}
+
 /** 检索的一页：rows 是当前页，total 是全量计数（FR-013 服务端分页）。 */
 export interface SearchPage {
-  rows: [string, string, string | null][];
+  rows: SearchRow[];
   total: number;
 }
 
