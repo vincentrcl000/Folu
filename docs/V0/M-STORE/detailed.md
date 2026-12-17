@@ -410,7 +410,12 @@ pub fn data_dir() -> Result<PathBuf, StoreError>;
 2. 解密；GCM 认证失败 → `BackupTampered`（**任意 1 字节改动都会失败**）
 3. 校验 `meta.checksum` 与解密后字节的 sha256 一致；不一致 → `BackupTampered`
 4. 校验 `meta.schema_version <= SCHEMA_VERSION`；更高 → `BackupFromNewerSchema`（拒绝而不是静默丢字段）
-5. 把字节写到 `db_path.tmp`，再 `rename` 覆盖；随后跑 `migrate` 补齐版本差
+5. 把字节写到 `db_path.tmp`；**换文件前先删掉 `db_path` 旁边的 `-wal` / `-shm` / `-journal`**
+   （残留 sidecar 会被 SQLite 回放到刚还原的库上，把新数据写坏 —— 跨平台一致的正确性问题）；
+   再 `rename` 覆盖；随后跑 `migrate` 补齐版本差
+6. **还原时不得有打开的连接**：`rename` 覆盖一个仍被打开的文件在 Windows 上失败（sharing violation），
+   在 macOS/Linux 上成功 —— 同一份代码行为不同的陷阱。桌面外壳的 `restore_backup` 命令不开连接
+   （`AppState` 只存路径）；任何调用方在还原前必须先关掉自己的 `Db`（用例里显式 `drop(db)`）
 
 **算法步 — `clear_all_data`**
 
@@ -430,6 +435,8 @@ SQLite 通过 `libsqlite3-sys` 的 `bundled` 特性静态编译（Windows 没有
 - **INV-SLICE-STORE-05-1**：备份文件在不知道 `passphrase` 的情况下，无法从中还原出任何明文患者姓名。
 - **NEG-SLICE-STORE-05-1**：去掉加密（直接写明文库字节）后，用 `grep` 在备份文件里必须能命中一个已知患者姓名 —— 用例断言「命中即失败」。
 - **INV-SLICE-STORE-05-2**：备份文件被改动任意 1 个字节后，`restore_backup` 必须返回 `BackupTampered` 且不修改 `db_path`。
+- **INV-SLICE-STORE-05-5**：还原前库旁存在 `-wal` / `-shm` / `-journal` 时，`restore_backup` 成功后这些文件必须已消失。
+- **NEG-SLICE-STORE-05-5**：把 sidecar 清理去掉后，还原后残留的 `-wal` 仍在，断言报红。
 - **NEG-SLICE-STORE-05-2**：把 GCM 认证关掉（改用无认证模式）后，同一篡改必须被静默接受，用例报红。
 - **INV-SLICE-STORE-05-3**：`clear_all_data(confirmed=false)` 不执行任何 SQL，八表计数不变；`confirmed=true` 后八表计数全为 0。
 - **NEG-SLICE-STORE-05-3**：把 `confirmed` 参数忽略（恒执行）后，未确认调用必须清空数据，用例报红。

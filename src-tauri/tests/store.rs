@@ -457,6 +457,10 @@ fn inv_store_05_2_tampered_backup_is_rejected() {
     let bk = dir.join("b.fbk");
     create_backup(&db, &db_path, &bk, "口令").unwrap();
 
+    // 还原会替换库文件：先关掉连接（与桌面外壳的 restore 命令同一约定 ——
+    // Windows 上 rename 覆盖一个仍被打开的文件会失败，macOS 不会）。
+    drop(db);
+
     // 未篡改可还原
     assert!(restore_backup(&db_path, &bk, "口令").is_ok());
 
@@ -471,13 +475,45 @@ fn inv_store_05_2_tampered_backup_is_rejected() {
     }
 
     // 错误口令同样被拒（认证加密的固有性质）
+    let db = Db::open(db_path.to_str().unwrap()).unwrap();
     let bk2 = dir.join("b2.fbk");
     create_backup(&db, &db_path, &bk2, "口令").unwrap();
+    drop(db);
     assert!(matches!(
         restore_backup(&db_path, &bk2, "错口令"),
         Err(BackupError::Tampered)
     ));
 
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn inv_store_05_5_restore_removes_stale_sidecars() {
+    // 还原前库旁残留的 -wal / -shm / -journal 会被 SQLite 回放到刚还原的库上。
+    let dir = std::env::temp_dir().join(format!("folu_sc_{}", Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let db_path = dir.join("db.sqlite3");
+    let db = Db::open(db_path.to_str().unwrap()).unwrap();
+    migrate(&db).unwrap();
+    let _ = seed(&db);
+    let bk = dir.join("b.fbk");
+    create_backup(&db, &db_path, &bk, "口令").unwrap();
+    drop(db);
+
+    // 人为放三个 sidecar
+    let mut sidecars = Vec::new();
+    for suffix in ["-wal", "-shm", "-journal"] {
+        let mut s = db_path.as_os_str().to_os_string();
+        s.push(suffix);
+        let p = std::path::PathBuf::from(s);
+        std::fs::write(&p, b"stale").unwrap();
+        sidecars.push(p);
+    }
+
+    restore_backup(&db_path, &bk, "口令").unwrap();
+    for p in &sidecars {
+        assert!(!p.exists(), "还原后 sidecar 必须已删除：{}", p.display());
+    }
     std::fs::remove_dir_all(&dir).ok();
 }
 

@@ -258,8 +258,27 @@ pub fn restore_backup(
 
     let tmp = db_path.with_extension("restore.tmp");
     std::fs::write(&tmp, &plain)?;
+    // 换文件之前先把旧库的 sidecar 清掉：残留的 -wal / -shm / -journal 会被
+    // SQLite 回放到刚还原的库上，把新数据写坏（跨平台一致的正确性问题）。
+    remove_sidecars(db_path);
     std::fs::rename(&tmp, db_path)?;
     Ok(meta)
+}
+
+/// 删掉 `db_path` 旁边的 `-wal` / `-shm` / `-journal`（存在才删，不存在不算错）。
+fn remove_sidecars(db_path: &Path) {
+    let mut base = db_path.as_os_str().to_os_string();
+    let base_len = base.len();
+    for suffix in ["-wal", "-shm", "-journal"] {
+        base.push(suffix);
+        let p = std::path::PathBuf::from(&base);
+        if p.exists() {
+            let _ = std::fs::remove_file(&p);
+        }
+        // 截回原名，准备拼下一个后缀
+        let s = base.to_string_lossy().into_owned();
+        base = std::ffi::OsString::from(&s[..base_len]);
+    }
 }
 
 /// 清空全部数据。`confirmed == false` 时**不执行任何 SQL**。
