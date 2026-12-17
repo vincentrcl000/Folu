@@ -10,7 +10,6 @@ use folu_core::domain::import::validate::{
     map_headers, triage, ConflictKind, Lookup, RawRow,
 };
 use folu_core::store::migrate::migrate;
-use folu_core::store::patient::Gender;
 use folu_core::store::sqlite::Db;
 use folu_core::uuid::Uuid;
 

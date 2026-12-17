@@ -58,6 +58,8 @@ coverage/
 *.xlsx
 *.csv
 !.he/harness/fixtures/**
+# 测试夹具：`include_bytes!("fixtures/sample.xlsx")` 在编译期就需要它，必须进仓库
+!src-tauri/tests/fixtures/**
 
 # ---- Python（harness 脚本的字节码缓存）----
 __pycache__/

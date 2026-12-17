@@ -192,9 +192,11 @@ fn neg_follow_02_1_in_memory_flag_is_lost_on_restart() {
     // 反证：内存标志重启即丢，弹窗会重新出现。
     let db = db();
     let today = d(2026, 4, 5);
-    let mut in_memory_dismissed = true;
-    in_memory_dismissed = false; // 模拟重启
-    assert!(!in_memory_dismissed, "重启后内存标志丢失");
+    // 重启前进程里标志是 true；重启后是新进程，内存里没有它
+    let before_restart = true;
+    let after_restart = false;
+    assert!(before_restart);
+    assert!(!after_restart, "重启后内存标志丢失");
     let state = load_state(&db, today).unwrap();
     assert!(should_popup(&state, &Badge { today: 1, overdue: 0 }, 2000),
         "库里没有静音记录时应当弹窗 —— 证明落盘是必要的");

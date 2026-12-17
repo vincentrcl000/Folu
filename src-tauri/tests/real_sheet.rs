@@ -7,14 +7,14 @@
 use folu_core::commands::DbLookup;
 use folu_core::date::Date;
 use folu_core::domain::import::commit::{
-    commit, resolve, CommitError, Confirmations, ConflictDecision, TaskPlanner,
+    commit, resolve, Confirmations, ConflictDecision, TaskPlanner,
 };
 use folu_core::domain::import::reader::read_sheet;
 use folu_core::domain::import::validate::{map_headers, triage, triage_with_template, Field};
 use folu_core::store::migrate::migrate;
 use folu_core::store::patient::{Gender, MergePolicy, NewPatient, PatientRepo};
 use folu_core::store::sqlite::{Db, Value};
-use folu_core::store::task::{BaseMode, NewTask, TaskRepo};
+use folu_core::store::task::{BaseMode, NewTask};
 use folu_core::store::template::{TaskKind, TemplateRepo};
 use folu_core::uuid::Uuid;
 use rust_xlsxwriter::{Format, Workbook};
@@ -78,10 +78,6 @@ fn write_real_sheet(dir: &Path) -> PathBuf {
 
 fn phone(n: u32) -> String {
     format!("{}{}{:04}", "138", "0013", n)
-}
-
-fn d(y: i64, m: u32, day: u32) -> Date {
-    Date::from_ymd(y, m, day).unwrap()
 }
 
 fn db() -> Db {
