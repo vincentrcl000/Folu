@@ -200,13 +200,13 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
       </div>
 
       <div v-if="rows.length" class="sheet" style="overflow: hidden">
-        <table class="ledger">
+        <table class="ledger ledger--fixed">
           <thead>
             <tr>
-              <th>姓名</th>
-              <th style="width: 120px">病人号</th>
-              <th style="width: 108px">门诊号</th>
-              <th style="width: 108px">报告时间</th>
+              <th style="width: 92px">姓名</th>
+              <th style="width: 104px">病人号</th>
+              <th style="width: 92px">门诊号</th>
+              <th style="width: 100px">报告时间</th>
               <th>报告结论</th>
               <th style="width: 88px"></th>
             </tr>
@@ -225,7 +225,7 @@ async function exportRows(pending: boolean, format: "xlsx" | "csv") {
               <td class="cell-muted" :title="r.report_conclusion ?? ''">
                 <span class="ellipsis">{{ r.report_conclusion ?? "—" }}</span>
               </td>
-              <td style="width: 88px">
+              <td>
                 <span class="btn btn--ghost">病历 →</span>
               </td>
             </tr>

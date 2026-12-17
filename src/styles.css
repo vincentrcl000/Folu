@@ -970,10 +970,22 @@ h3 {
 }
 
 /* 报告结论等长文本：单行缩略，悬停（title）看全文 */
+/* 报告结论等长文本：单行缩略，悬停（title）看全文。
+   不设 max-width —— 列宽由表格决定（table-layout: fixed 下占剩余全部宽度）。 */
 .ellipsis {
   display: block;
-  max-width: 340px;
+  width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 定宽表格：列宽按 thead 的 width 分配，未设宽的列分剩余空间。
+   患者名单用它 —— 标识列按内容给死，报告结论吃掉剩余宽度。 */
+.ledger--fixed {
+  table-layout: fixed;
+}
+
+.ledger--fixed tbody td {
+  overflow: hidden;
 }

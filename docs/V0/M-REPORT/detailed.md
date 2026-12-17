@@ -264,6 +264,9 @@ StatsView.vue
    **不显示手机号**（手机号只作筛选条件）。报告时间 / 报告结论取该患者**最近一次就诊**的那份报告
    （与病历弹窗的 `patient_info` 同源：`ORDER BY visit_date DESC, seq_no DESC LIMIT 1`）。
    `SearchPageDto.rows` 是 `SearchRowDto { patient_uuid, name, patient_no, outpatient_no, report_date, report_conclusion }` —— **不含 phone**。
+   **列宽**：`table-layout: fixed`。标识列按内容宽度给死（姓名 92px / 病人号 104px / 门诊号 92px / 报告时间 100px / 病历→ 88px），
+   **报告结论占剩余全部宽度**（不设 `max-width`，`width: 100%` 单行缩略）。窗口变宽时多出来的空间只给报告结论 ——
+   它是这一列里唯一会长到几十字的字段，标识列再宽也用不上。
 
 **算法步 — 口径说明**
 
