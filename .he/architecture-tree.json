@@ -1,8 +1,8 @@
 {
   "schema_version": "2.0",
-  "revision": 933,
+  "revision": 969,
   "created_at": "2026-12-10T09:26:12Z",
-  "written_at": "2026-12-16T23:51:15Z",
+  "written_at": "2026-12-17T01:09:18Z",
   "project": "Folu",
   "line": "a",
   "ladder": "full",
@@ -614,7 +614,7 @@
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
                         "block": "slice-follow-01",
-                        "digest": "49bafa840b5a450d"
+                        "digest": "15e176285ae1a9ab"
                       }
                     ],
                     "carried": false,
@@ -622,7 +622,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:30:58Z",
-                    "converged_at": "2026-12-16T23:49:41Z",
+                    "converged_at": "2026-12-17T01:08:58Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -640,7 +640,7 @@
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
                         "block": "slice-follow-02",
-                        "digest": "49bafa840b5a450d"
+                        "digest": "15e176285ae1a9ab"
                       }
                     ],
                     "carried": false,
@@ -648,7 +648,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": "2026-12-16T23:49:41Z",
+                    "converged_at": "2026-12-17T01:09:15Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -666,7 +666,7 @@
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
                         "block": "slice-follow-03",
-                        "digest": "49bafa840b5a450d"
+                        "digest": "15e176285ae1a9ab"
                       }
                     ],
                     "carried": false,
@@ -674,7 +674,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": "2026-12-16T23:49:42Z",
+                    "converged_at": "2026-12-17T01:09:16Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -692,7 +692,7 @@
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
                         "block": "slice-follow-04",
-                        "digest": "49bafa840b5a450d"
+                        "digest": "15e176285ae1a9ab"
                       }
                     ],
                     "carried": false,
@@ -700,7 +700,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": "2026-12-16T23:49:42Z",
+                    "converged_at": "2026-12-17T01:09:16Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -718,7 +718,7 @@
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
                         "block": "slice-follow-05",
-                        "digest": "49bafa840b5a450d"
+                        "digest": "15e176285ae1a9ab"
                       }
                     ],
                     "carried": false,
@@ -726,7 +726,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": "2026-12-16T23:49:43Z",
+                    "converged_at": "2026-12-17T01:09:17Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -744,7 +744,7 @@
                         "ref": "docs/V0/M-FOLLOWUP/detailed.md",
                         "version": "V0",
                         "block": "slice-follow-06",
-                        "digest": "49bafa840b5a450d"
+                        "digest": "15e176285ae1a9ab"
                       }
                     ],
                     "carried": false,
@@ -752,7 +752,7 @@
                     "from_id": null,
                     "status": "approved",
                     "opened_at": "2026-12-10T16:31:47Z",
-                    "converged_at": "2026-12-16T23:49:43Z",
+                    "converged_at": "2026-12-17T01:09:18Z",
                     "pruned": false,
                     "prune_reason": null,
                     "children": [],
@@ -930,6 +930,6 @@
   "pointers": {
     "current": null,
     "next": null,
-    "updated_at": "2026-12-16T23:49:46Z"
+    "updated_at": "2026-12-17T01:09:18Z"
   }
 }

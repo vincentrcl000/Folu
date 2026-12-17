@@ -328,25 +328,6 @@ onMounted(() => load());
 
           <!-- 右栏：回访登记 -->
           <div class="modal-split-right">
-        <!-- 报告信息：决定怎么回访的全部上下文 -->
-        <div class="notice" style="margin-bottom: 14px">
-          <div>
-            <strong>报告时间</strong> <span class="num">{{ reportWhen(active) }}</span>
-            <template v-if="active.patient_no">
-              · <strong>病人号</strong> <span class="num">{{ active.patient_no }}</span>
-            </template>
-            <template v-if="active.outpatient_no">
-              · <strong>门诊号</strong> <span class="num">{{ active.outpatient_no }}</span>
-            </template>
-            <template v-if="active.phone">
-              · <strong>电话</strong> <span class="num">{{ active.phone }}</span>
-            </template>
-          </div>
-          <div v-if="active.report_conclusion" style="margin-top: 4px">
-            <strong>报告结论</strong>：{{ active.report_conclusion }}
-          </div>
-        </div>
-
         <div v-if="result" class="notice notice--ok">
           <strong>{{ BRANCH_LABEL[result.branch] }}</strong>
           <div v-if="result.next_due" class="num" style="margin-top: 4px">
