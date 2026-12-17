@@ -30,9 +30,12 @@
   --today-wash: #e2e9ed;
 
   /* 字体 */
-  --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", Georgia, serif;
-  --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
-  --mono: "SF Mono", "JetBrains Mono", "Menlo", ui-monospace, monospace;
+  /* 字体栈覆盖 macOS 与 Windows：Windows 没有 PingFang / Songti / SF Mono */
+  --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", "NSimSun",
+    "Microsoft YaHei", Georgia, serif;
+  --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", -apple-system,
+    "Helvetica Neue", sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", "Menlo", "Cascadia Mono", "Consolas", ui-monospace, monospace;
 
   --shadow-sheet: 0 1px 0 var(--rule), 0 12px 32px -24px rgba(30, 26, 21, 0.55);
   --radius: 3px;

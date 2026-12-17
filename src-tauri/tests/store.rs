@@ -535,6 +535,47 @@ fn inv_store_05_4_data_dir_is_not_temporary() {
 }
 
 #[test]
+fn inv_store_05_4_data_dir_is_platform_user_data_with_folu_suffix() {
+    // NFR-006：按平台解析用户数据目录，同一份代码不靠用户配置。
+    let dir = folu_core::store::backup::data_dir().unwrap();
+    let s = dir.to_string_lossy().to_string();
+    assert!(s.ends_with("Folu"), "数据目录必须以 Folu 结尾：{s}");
+
+    #[cfg(target_os = "macos")]
+    assert!(
+        s.contains("Library/Application Support"),
+        "macOS 数据目录应在 Application Support 下：{s}"
+    );
+    #[cfg(target_os = "windows")]
+    {
+        let low = s.to_lowercase();
+        assert!(
+            low.contains("appdata") || low.contains("local"),
+            "Windows 数据目录应来自 LOCALAPPDATA：{s}"
+        );
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    assert!(
+        s.contains(".local/share") || std::env::var("XDG_DATA_HOME").is_ok(),
+        "Linux 数据目录应来自 XDG_DATA_HOME 或 ~/.local/share：{s}"
+    );
+}
+
+#[test]
+fn inv_store_05_6_bundled_sqlite_is_new_enough_for_the_schema() {
+    // 迁移用到 ALTER TABLE RENAME COLUMN（3.25+）与部分索引（3.8+）；
+    // bundled 静态库保证 Windows 上不依赖系统 libsqlite3。
+    let v = folu_core::store::sqlite::Db::version();
+    let mut it = v.split('.');
+    let major: u32 = it.next().unwrap_or("0").parse().unwrap_or(0);
+    let minor: u32 = it.next().unwrap_or("0").parse().unwrap_or(0);
+    assert!(
+        major > 3 || (major == 3 && minor >= 35),
+        "SQLite 版本过低（{v}）：RENAME COLUMN 等特性不可用"
+    );
+}
+
+#[test]
 fn inv_store_05_5_business_table_count_is_six() {
     assert_eq!(BUSINESS_TABLES.len(), 6);
     assert_eq!(TABLES.len(), 8);

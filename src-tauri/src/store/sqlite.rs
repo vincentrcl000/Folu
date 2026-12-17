@@ -1,10 +1,16 @@
-//! SQLite 的最小 FFI 封装。`rusqlite` 不可得（网络封闭），直接链系统自带的
-//! libsqlite3（macOS 3.51）。只封装本项目用到的：prepare / bind / step / column /
+//! SQLite 的最小 FFI 封装。只封装本项目用到的：prepare / bind / step / column /
 //! exec / 事务保存点。
+//!
+//! 链接的是 `libsqlite3-sys` 的 `bundled` 静态库（编译进可执行文件）——
+//! Windows 没有系统 libsqlite3，`#[link(name = "sqlite3")]` 在那边链接不过；
+//! 同一份 extern 声明在 macOS / Linux / Windows 上都解析到这组静态符号。
 //!
 //! 安全性：`Db` 不是 `Sync`；连接按需创建、用完即关。所有 SQL 用参数绑定，
 //! 不做字符串拼接（除 `LIVE` 这类常量片段）。
 
+// 引用 `libsqlite3-sys`：cargo 只为「被用到的」依赖传递它的 native link 指令
+// （`-l static=sqlite3`）；不引用就只传 `-L`，符号解析不到。
+use libsqlite3_sys as _;
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::fmt;
 use std::ptr;
@@ -14,7 +20,6 @@ struct RawDb {
     _p: [u8; 0],
 }
 
-#[link(name = "sqlite3")]
 extern "C" {
     fn sqlite3_open(filename: *const c_char, db: *mut *mut RawDb) -> c_int;
     fn sqlite3_close(db: *mut RawDb) -> c_int;

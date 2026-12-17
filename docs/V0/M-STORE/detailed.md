@@ -417,7 +417,13 @@ pub fn data_dir() -> Result<PathBuf, StoreError>;
 1. `confirmed == false` → `StoreError::ConfirmationRequired`，不执行任何 SQL
 2. `BEGIN IMMEDIATE` → 八张表 `DELETE FROM`（按外键反序）→ `COMMIT`
 
-**`data_dir()`**：`dirs::data_local_dir()/Folu/db.sqlite3`，并在启动时断言该路径**不含** `Temp`/`tmp` 段（NFR-006）。
+**`data_dir()`**：按平台解析用户数据目录（同一份代码，不靠用户配置）：
+- Windows：`%LOCALAPPDATA%\Folu`（`LOCALAPPDATA`，缺省 `USERPROFILE`）
+- macOS：`~/Library/Application Support/Folu`
+- Linux：`$XDG_DATA_HOME/Folu`，缺省 `~/.local/share/Folu`
+
+库文件为 `dir/Folu/folu.sqlite3`；启动时断言该路径**不含** `Temp`/`tmp` 段（NFR-006）。
+SQLite 通过 `libsqlite3-sys` 的 `bundled` 特性静态编译（Windows 没有系统 libsqlite3）。
 
 #### Quality-Attribute Handling
 

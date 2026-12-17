@@ -79,5 +79,7 @@ depends_on: V0-DETAIL-FOLLOWUP-001#slices
   - 导出走 `rust_xlsxwriter`，xlsx 与 csv 双格式（csv 带 UTF-8 BOM）；
   - 备份用 `aes-gcm`（AES-256-GCM）加密 + `argon2` 派生密钥，替代了临时的
     SHA-256 密钥流方案。
-- **平台范围**：Tauri 外壳按 macOS 构建与验证；Windows / Linux 未实测，
-  属于发布期而非本版本的设计范围。
+- **平台范围**：Windows 为主平台（spec NFR-001）。代码已做跨平台改造：数据目录按平台解析、
+  SQLite 用 `libsqlite3-sys` bundled 静态编译（Windows 无系统 libsqlite3）、字体栈含 Windows 字体、
+  窗口启动默认最大化、提供 `icon.ico`。**在 macOS 上构建与验证**；Windows 安装包需在 Windows 机器上
+  `npm run tauri build` 产出（本机无法交叉编译 Windows 安装包）。

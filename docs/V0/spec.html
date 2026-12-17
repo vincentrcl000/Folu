@@ -291,6 +291,8 @@
     <li><strong>默认定位在今日</strong>：打开页面时列表滚动到「今日」居中显示；条目有滚动吸附（老虎机式），
         一次停一条。向上滚动看逾期患者，向下滚动看未来队列。</li>
     <li><strong>右侧悬浮按钮「回到今日」</strong>：点击后平滑滚回今日并居中。</li>
+    <li><strong>窗口启动默认最大化</strong>：应用打开时主窗口最大化（Tauri `maximized: true`），启动视图即本页；
+        窗口可还原 / 可缩放，最小尺寸 900×640。</li>
     <li>每行显示：患者姓名、病人号、手机号、报告时间、报告结论、到期日、逾期天数、随访节点（模板名 / 第几次 / 类型）。
         逾期行左红线标出。</li>
     <li>「今日到期」与「已逾期」是<strong>两个不相交集合</strong>：今日到期不含已逾期。</li>
@@ -306,6 +308,7 @@
     <li>把系统日期改到次日，列表按新日期重算，昨天「今日到期」的条目落入「已逾期」。</li>
     <li>回访队列包含全部 pending 任务（含 30 天后到期的），按 due_date 升序；已完成的、已取消的不在队列里。</li>
     <li>打开页面时今日条目在视口内居中；点「回到今日」后回到同一位置；点一行打开合并弹窗（标题=该行、左病历、右登记、竖线隔开）。</li>
+    <li>启动应用后主窗口处于最大化状态（窗口尺寸等于屏幕工作区）。</li>
   </ul>
   <p><strong>追溯</strong>：D1 问题 1、成功标准 2（零漏访）。</p>
 
@@ -552,6 +555,9 @@
 <section data-block-id="nfr-006">
   <h2>NFR-006 本地数据保护</h2>
   <p><strong>判据</strong>：备份文件默认加密；数据库文件位于用户数据目录而非临时目录；界面提供「清空全部数据」并需二次确认（用于转让/报废设备）。</p>
+  <p><strong>数据目录按平台解析</strong>（同一份代码，不靠用户配置）：Windows <code>%LOCALAPPDATA%\Folu</code>；
+      macOS <code>~/Library/Application Support/Folu</code>；Linux <code>$XDG_DATA_HOME/Folu</code>（缺省 <code>~/.local/share/Folu</code>）。
+      三者都断言不含 <code>tmp</code>/<code>Temp</code> 段。</p>
   <p><strong>追溯</strong>：调研 §6.3（敏感个人信息与本地存储）。</p>
 
   <p><strong>定位锚点</strong>：<code>V0-POSITION-001#problems</code></p>

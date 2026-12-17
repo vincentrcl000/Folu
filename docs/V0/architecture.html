@@ -30,6 +30,13 @@
   <p><strong>横切</strong>：配置（间隔默认值、按计划/按实际口径、未来天数 N）、本地日志、单实例锁（防止双开写坏库）。</p>
   <p><strong>为什么是这一刀</strong>：V1 要把数据搬到 Android、V2 要把数据搬到服务端。把 SQL 全部压在 repository 一层，替换存储或改成远端 API 时只改这一层的实现，领域服务与 UI 不动。这条边界在 NFR-004 里已被写成可静态检查的判据。</p>
 
+  <p><strong>跨平台（Windows 为主平台）</strong>：同一份代码在 Windows / macOS / Linux 上构建。
+     三处平台相关点各自只有一处实现：<code>store::backup::data_dir()</code> 按平台解析用户数据目录
+     （Windows <code>%LOCALAPPDATA%\Folu</code>、macOS <code>~/Library/Application Support/Folu</code>、
+     Linux <code>$XDG_DATA_HOME/Folu</code>）；SQLite 走 <code>libsqlite3-sys</code> 的 <code>bundled</code>
+     静态编译（Windows 没有系统 libsqlite3，不依赖预装）；字体栈含 Windows 字体
+     （Microsoft YaHei / SimSun / Consolas）。窗口启动默认最大化（<code>maximized: true</code>）。</p>
+
   <h3>模块划分与承载位</h3>
   <p>分层只说明依赖方向，不说明「谁来干活」。下表把系统切成五个模块，每个模块由一份
      <code>DESIGN-*</code> 承载——写不出编号的模块说明边界还没定，D3b 就没有开工对象。

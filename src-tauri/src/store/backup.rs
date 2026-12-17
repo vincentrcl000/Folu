@@ -295,15 +295,43 @@ pub fn clear_all_data(db: &Db, confirmed: bool) -> Result<(), BackupError> {
     }
 }
 
-/// 库文件所在目录：`<HOME>/Library/Application Support/Folu`。
+/// 用户数据目录（NFR-006）：按平台解析，同一份代码不靠用户配置。
+///
+/// - Windows：`%LOCALAPPDATA%\Folu`（缺省 `%USERPROFILE%\AppData\Local\Folu`）
+/// - macOS：`~/Library/Application Support/Folu`
+/// - Linux：`$XDG_DATA_HOME/Folu`，缺省 `~/.local/share/Folu`
 ///
 /// 断言路径**不含** `tmp` / `Temp` 段 —— NFR-006 要求数据不落临时目录。
 pub fn data_dir() -> Result<PathBuf, BackupError> {
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
-    let dir = PathBuf::from(home)
-        .join("Library")
-        .join("Application Support")
-        .join("Folu");
+    let env = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
+
+    #[cfg(target_os = "windows")]
+    let dir = {
+        let base = env("LOCALAPPDATA")
+            .map(PathBuf::from)
+            .or_else(|| env("USERPROFILE").map(|p| PathBuf::from(p).join("AppData").join("Local")))
+            .unwrap_or_else(|| PathBuf::from("."));
+        base.join("Folu")
+    };
+
+    #[cfg(target_os = "macos")]
+    let dir = {
+        let home = env("HOME").unwrap_or_else(|| ".".into());
+        PathBuf::from(home)
+            .join("Library")
+            .join("Application Support")
+            .join("Folu")
+    };
+
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    let dir = {
+        let base = env("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .or_else(|| env("HOME").map(|h| PathBuf::from(h).join(".local").join("share")))
+            .unwrap_or_else(|| PathBuf::from("."));
+        base.join("Folu")
+    };
+
     let path = dir.to_string_lossy().to_string();
     let lower = path.to_lowercase();
     let mut parts = lower.split(['/', '\\']);
