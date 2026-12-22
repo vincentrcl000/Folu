@@ -33,6 +33,10 @@ const form = ref({
   adherence: "",
   needRevisit: false,
   feedback: "",
+  hpTested: "" as "" | "yes" | "no",
+  hpResult: "" as "" | "positive" | "negative",
+  biopsyDone: "" as "" | "yes" | "no",
+  biopsyResult: "",
   baseMode: "actual" as "plan" | "actual",
   endAfterVisit: false,
   // 下次回访时间（留空 = 按模板规则推算）；由共享组件 VisitTimePicker 选定
@@ -144,6 +148,10 @@ function open(card: TaskCard) {
     adherence: "",
     needRevisit: false,
     feedback: "",
+    hpTested: "",
+    hpResult: "",
+    biopsyDone: "",
+    biopsyResult: "",
     baseMode: "actual",
     endAfterVisit: false,
     nextVisitDate: "",
@@ -171,6 +179,14 @@ async function save() {
       adherence: form.value.adherence,
       needRevisit: form.value.needRevisit,
       feedback: form.value.feedback,
+      hpTested: form.value.hpTested === "" ? null : form.value.hpTested === "yes",
+      hpResult:
+        form.value.hpTested === "yes" && form.value.hpResult !== "" ? form.value.hpResult : null,
+      biopsyDone: form.value.biopsyDone === "" ? null : form.value.biopsyDone === "yes",
+      biopsyResult:
+        form.value.biopsyDone === "yes" && form.value.biopsyResult.trim() !== ""
+          ? form.value.biopsyResult.trim()
+          : null,
       nextVisit: nextVisitResolved.value,
       endAfterVisit: form.value.endAfterVisit,
       baseMode: form.value.baseMode,
@@ -364,6 +380,93 @@ onMounted(() => load());
             placeholder="一句话写下这次回访的情况（对应真表的「回访反馈」列）"
           />
         </label>
+
+        <!-- SLICE-FOLLOW-08：两项新增结构化录入（保留症状 / 用药依从；右栏自然增高，不压缩既有控件） -->
+        <div class="hp-row">
+          <div class="field field--question">
+            <span class="field-label">是否查 Hp（可选）</span>
+            <div class="radio-row">
+              <label class="radio-opt">
+                <input
+                  v-model="form.hpTested"
+                  type="radio"
+                  value="yes"
+                  :disabled="clinicalDisabled"
+                  @change="form.hpResult = ''"
+                />
+                是
+              </label>
+              <label class="radio-opt">
+                <input
+                  v-model="form.hpTested"
+                  type="radio"
+                  value="no"
+                  :disabled="clinicalDisabled"
+                  @change="form.hpResult = ''"
+                />
+                否
+              </label>
+            </div>
+          </div>
+          <div v-if="form.hpTested === 'yes'" class="field field--answer">
+            <span class="field-label">Hp 结果（必选）</span>
+            <div class="radio-row">
+              <label class="radio-opt">
+                <input
+                  v-model="form.hpResult"
+                  type="radio"
+                  value="positive"
+                  :disabled="clinicalDisabled"
+                />
+                阳性
+              </label>
+              <label class="radio-opt">
+                <input
+                  v-model="form.hpResult"
+                  type="radio"
+                  value="negative"
+                  :disabled="clinicalDisabled"
+                />
+                阴性
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="hp-row">
+          <div class="field field--question">
+            <span class="field-label">是否病检（可选）</span>
+            <div class="radio-row">
+              <label class="radio-opt">
+                <input
+                  v-model="form.biopsyDone"
+                  type="radio"
+                  value="yes"
+                  :disabled="clinicalDisabled"
+                />
+                是
+              </label>
+              <label class="radio-opt">
+                <input
+                  v-model="form.biopsyDone"
+                  type="radio"
+                  value="no"
+                  :disabled="clinicalDisabled"
+                />
+                否
+              </label>
+            </div>
+          </div>
+          <label v-if="form.biopsyDone === 'yes'" class="field field--answer-wide">
+            <span class="field-label">病检结果（必填）</span>
+            <input
+              v-model="form.biopsyResult"
+              class="input"
+              :disabled="clinicalDisabled"
+              placeholder="填写病检结果"
+            />
+          </label>
+        </div>
 
         <div class="form-grid" style="margin-bottom: 14px">
           <label class="field">

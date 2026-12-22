@@ -292,6 +292,10 @@ fn draft(task: Uuid, status: ConnectStatus) -> RecordDraft {
         adherence: None,
         need_revisit: None,
         feedback: if status.is_connected() { Some("继续观察".into()) } else { None },
+        hp_tested: None,
+        hp_result: None,
+        biopsy_done: None,
+        biopsy_result: None,
         next_visit: None,
     }
 }
@@ -301,7 +305,7 @@ fn inv_follow_03_1_non_connected_disables_clinical_fields() {
     for s in [ConnectStatus::Unreachable, ConnectStatus::WrongNumber, ConnectStatus::Refused] {
         assert!(editable_fields(s).is_empty(), "非接通时不应有可编辑临床字段");
     }
-    assert_eq!(editable_fields(ConnectStatus::Connected).len(), 4);
+    assert_eq!(editable_fields(ConnectStatus::Connected).len(), 8);
 }
 
 #[test]
@@ -363,6 +367,10 @@ fn inv_follow_04_1_save_writes_record_and_closes_task() {
         adherence: None,
         need_revisit: None,
         feedback: Some("继续观察".into()),
+        hp_tested: None,
+        hp_result: None,
+        biopsy_done: None,
+        biopsy_result: None,
     };
     let out = register_followup(&db, &req, None).unwrap();
     assert!(out.next_task_uuid.is_none());
@@ -385,6 +393,10 @@ fn inv_follow_04_2_failure_leaves_no_trace() {
         adherence: None,
         need_revisit: None,
         feedback: Some("x".into()),
+        hp_tested: None,
+        hp_result: None,
+        biopsy_done: None,
+        biopsy_result: None,
     };
     assert!(register_followup_with_fault(&db, &req, None, Some(2)).is_err());
     assert_eq!(business_counts(&db).unwrap(), before);
@@ -428,6 +440,10 @@ fn inv_follow_04_3_non_connected_save_has_no_clinical_fields() {
         adherence: None,
         need_revisit: None,
         feedback: None,
+        hp_tested: None,
+        hp_result: None,
+        biopsy_done: None,
+        biopsy_result: None,
     };
     register_followup(&db, &req, None).unwrap();
     let row = db
@@ -451,6 +467,10 @@ fn neg_follow_04_3_passing_clinical_fields_through_is_rejected() {
         adherence: None,
         need_revisit: None,
         feedback: None,
+        hp_tested: None,
+        hp_result: None,
+        biopsy_done: None,
+        biopsy_result: None,
     };
     assert!(matches!(
         register_followup(&db, &req, None),
@@ -514,6 +534,10 @@ fn inv_follow_05_2_end_leaves_no_pending_task() {
         adherence: None,
         need_revisit: None,
         feedback: Some("治愈，结束随访".into()),
+        hp_tested: None,
+        hp_result: None,
+        biopsy_done: None,
+        biopsy_result: None,
     };
     register_followup(&db, &req, None).unwrap();
     let pending = db
@@ -541,6 +565,10 @@ fn neg_follow_05_2_end_without_suppressing_successor_leaves_pending() {
             adherence: None,
             need_revisit: None,
             feedback: Some("x".into()),
+            hp_tested: None,
+            hp_result: None,
+            biopsy_done: None,
+            biopsy_result: None,
         },
         Some(&NewTask {
             visit_uuid: visit,
@@ -675,6 +703,10 @@ fn inv_follow_06_4_timeline_groups_by_chain_not_flattened() {
             adherence: None,
             need_revisit: None,
             feedback: Some("继续观察".into()),
+            hp_tested: None,
+            hp_result: None,
+            biopsy_done: None,
+            biopsy_result: None,
         },
         None,
     )
@@ -809,6 +841,10 @@ fn inv_follow_06_5_timeline_is_sorted_newest_first() {
             adherence: None,
             need_revisit: None,
             feedback: Some("ok".into()),
+            hp_tested: None,
+            hp_result: None,
+            biopsy_done: None,
+            biopsy_result: None,
         },
         None,
     )
@@ -869,6 +905,10 @@ fn inv_follow_06_7_timeline_reports_connect_status_and_conclusion() {
             adherence: None,
             need_revisit: None,
             feedback: None,
+            hp_tested: None,
+            hp_result: None,
+            biopsy_done: None,
+            biopsy_result: None,
         },
         None,
     )
@@ -892,6 +932,10 @@ fn reg_input(task: Uuid, contact: &str, next_visit: Option<&str>) -> folu_core::
         adherence: None,
         need_revisit: None,
         feedback: Some("好转".into()),
+        hp_tested: None,
+        hp_result: None,
+        biopsy_done: None,
+        biopsy_result: None,
         next_visit: next_visit.map(|s| s.to_string()),
         end_after_visit: false,
         base_mode: "actual".into(),

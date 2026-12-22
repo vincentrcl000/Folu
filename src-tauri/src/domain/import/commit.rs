@@ -244,6 +244,10 @@ pub fn commit(
                                 adherence: None,
                                 need_revisit: None,
                                 feedback: Some(fu.feedback.clone()),
+                                hp_tested: None,
+                                hp_result: None,
+                                biopsy_done: None,
+                                biopsy_result: None,
                             };
                             crate::store::record::register_followup(db, &req, None)
                                 .map_err(CommitError::Record)?;

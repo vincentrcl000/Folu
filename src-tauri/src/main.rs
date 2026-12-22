@@ -73,6 +73,14 @@ pub struct RegisterPayload {
     pub adherence: Option<String>,
     pub need_revisit: Option<bool>,
     pub feedback: Option<String>,
+    /// 是否查 Hp（NULL / true 是 / false 否）
+    pub hp_tested: Option<bool>,
+    /// Hp 结果："positive" 阳性 / "negative" 阴性
+    pub hp_result: Option<String>,
+    /// 是否病检（NULL / true 是 / false 否）
+    pub biopsy_done: Option<bool>,
+    /// 病检结果自由文本
+    pub biopsy_result: Option<String>,
     /// 下次回访时间（YYYY-MM-DD）。界面两种填法（日历 / 数字+单位）都归一到这个日期。
     pub next_visit: Option<String>,
     pub end_after_visit: bool,
@@ -91,6 +99,10 @@ fn register(payload: RegisterPayload, state: tauri::State<'_, AppState>) -> Resu
         adherence: payload.adherence,
         need_revisit: payload.need_revisit,
         feedback: payload.feedback,
+        hp_tested: payload.hp_tested,
+        hp_result: payload.hp_result,
+        biopsy_done: payload.biopsy_done,
+        biopsy_result: payload.biopsy_result,
         next_visit: payload.next_visit,
         end_after_visit: payload.end_after_visit,
         base_mode: payload.base_mode,

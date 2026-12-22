@@ -707,12 +707,12 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 28px;
+  padding: 16px;
 }
 
 .modal {
   width: min(760px, 100%);
-  max-height: 88vh;
+  max-height: calc(100vh - 32px);
   overflow-y: auto;
   background: var(--paper-raised);
   border: 1px solid var(--rule-strong);
@@ -1073,4 +1073,67 @@ h3 {
   margin-top: 12px;
   font-size: 13px;
   color: var(--ink-soft);
+}
+
+/* ---------- SLICE-FOLLOW-08：是/否 与 阳性/阴性 单选行 ----------
+   新增类，不改既有 .input / .select / .form-grid 规则：
+   新控件与同排输入框等高（36px），右栏只增高不压缩其他内容。 */
+
+.radio-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 36px;
+}
+
+.radio-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.radio-opt input[type="radio"] {
+  accent-color: var(--ink);
+  margin: 0;
+}
+
+.radio-opt input[type="radio"]:disabled {
+  cursor: not-allowed;
+}
+
+.radio-row:has(input:disabled) .radio-opt {
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+/* 两行新增控件用紧邻的弹性行：一级问题列定宽，二级结果列紧跟其后
+   （不用 form-grid 的等分列 —— 那会把两级拉开半栏）；病检结果框定宽，不撑满整行。 */
+.hp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 22px;
+  margin-bottom: 14px;
+}
+
+.hp-row > .field {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.hp-row > .field--question {
+  width: 168px;
+}
+
+.hp-row > .field--answer {
+  width: 168px;
+}
+
+.hp-row > .field--answer-wide {
+  /* 一级问题列定宽 168px，二级结果框吃掉剩余宽度（延伸到弹窗右边缘） */
+  flex: 1 1 220px;
+  width: auto;
 }

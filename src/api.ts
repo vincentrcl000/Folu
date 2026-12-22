@@ -153,6 +153,14 @@ export interface RegisterPayload {
   needRevisit: boolean | null;
   /** 回访反馈（主字段，自由文本）—— 接通时必填 */
   feedback: string | null;
+  /** 是否查 Hp：null 未填 / true 是 / false 否 */
+  hpTested: boolean | null;
+  /** Hp 结果：仅 hpTested=true 时非空 */
+  hpResult: "positive" | "negative" | null;
+  /** 是否病检：null 未填 / true 是 / false 否 */
+  biopsyDone: boolean | null;
+  /** 病检结果自由文本：仅 biopsyDone=true 时非空 */
+  biopsyResult: string | null;
   /** 下次回访时间（YYYY-MM-DD）：日历选的，或 数字+单位 算出的，归一到这个日期 */
   nextVisit: string | null;
   endAfterVisit: boolean;

@@ -397,6 +397,14 @@ pub struct RegisterInput {
     pub adherence: Option<String>,
     pub need_revisit: Option<bool>,
     pub feedback: Option<String>,
+    /// 是否查 Hp（NULL / true 是 / false 否）
+    pub hp_tested: Option<bool>,
+    /// Hp 结果："positive" 阳性 / "negative" 阴性（仅 hp_tested=true 时允许）
+    pub hp_result: Option<String>,
+    /// 是否病检（NULL / true 是 / false 否）
+    pub biopsy_done: Option<bool>,
+    /// 病检结果自由文本（仅 biopsy_done=true 时允许）
+    pub biopsy_result: Option<String>,
     /// 下次回访时间（YYYY-MM-DD）。两种填法（日历 / 数字+单位）在界面层归一到这个日期。
     pub next_visit: Option<String>,
     pub end_after_visit: bool,
@@ -436,6 +444,29 @@ pub fn register_followup(db: &Db, input: &RegisterInput, today: Date) -> UcResul
         None => None,
     };
 
+    let hp_result = match input
+        .hp_result
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        Some("positive") => Some(crate::store::record::HpResult::Positive),
+        Some("negative") => Some(crate::store::record::HpResult::Negative),
+        Some(other) => {
+            return Err(UseCaseError::new(
+                "bad_hp_result",
+                format!("未知 Hp 结果：{other}（positive|negative）"),
+            ))
+        }
+        None => None,
+    };
+    let biopsy_result = input
+        .biopsy_result
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string());
+
     let draft = RecordDraft {
         task_uuid: task,
         contact_date: contact,
@@ -445,6 +476,10 @@ pub fn register_followup(db: &Db, input: &RegisterInput, today: Date) -> UcResul
         adherence: input.adherence.clone(),
         need_revisit: input.need_revisit,
         feedback: input.feedback.clone(),
+        hp_tested: input.hp_tested,
+        hp_result,
+        biopsy_done: input.biopsy_done,
+        biopsy_result: biopsy_result.clone(),
         next_visit,
     };
     validate(&draft, today).map_err(|e| UseCaseError::new("invalid_draft", e.to_string()))?;
@@ -605,6 +640,10 @@ pub fn register_followup(db: &Db, input: &RegisterInput, today: Date) -> UcResul
         adherence: if status.is_connected() { input.adherence.clone() } else { None },
         need_revisit: if status.is_connected() { input.need_revisit } else { None },
         feedback: if status.is_connected() { input.feedback.clone() } else { None },
+        hp_tested: if status.is_connected() { input.hp_tested } else { None },
+        hp_result: if status.is_connected() { hp_result } else { None },
+        biopsy_done: if status.is_connected() { input.biopsy_done } else { None },
+        biopsy_result: if status.is_connected() { biopsy_result } else { None },
     };
 
     let out = crate::store::record::register_followup_action(
@@ -990,7 +1029,8 @@ pub fn patient_timeline(db: &Db, patient_uuid: &str) -> UcResult<TimelineDto> {
 
             let rec = db
                 .query_one(
-                    "SELECT contact_date, connect_status, channel, feedback, symptom \
+                    "SELECT contact_date, connect_status, channel, feedback, symptom, \
+                     hp_tested, hp_result, biopsy_done, biopsy_result \
                      FROM record WHERE task_uuid = ? AND deleted_at IS NULL",
                     &[Value::Text(task_uuid)],
                 )
@@ -1002,6 +1042,10 @@ pub fn patient_timeline(db: &Db, patient_uuid: &str) -> UcResult<TimelineDto> {
                 let channel = r[2].as_text().unwrap_or("").to_string();
                 let feedback = r[3].as_text().unwrap_or("").to_string();
                 let symptom = r[4].as_text().unwrap_or("").to_string();
+                let hp_tested = r[5].as_int();
+                let hp_result = r[6].as_text().unwrap_or("").to_string();
+                let biopsy_done = r[7].as_int();
+                let biopsy_result = r[8].as_text().unwrap_or("").to_string();
                 let mut s = format!(
                     "回访 · {} · {}",
                     match channel.as_str() {
@@ -1021,6 +1065,34 @@ pub fn patient_timeline(db: &Db, patient_uuid: &str) -> UcResult<TimelineDto> {
                 );
                 if !symptom.is_empty() {
                     s.push_str(&format!("｜{symptom}"));
+                }
+                match hp_tested {
+                    Some(1) => {
+                        let tag = match hp_result.as_str() {
+                            "positive" => "阳性",
+                            "negative" => "阴性",
+                            "" => "",
+                            other => other,
+                        };
+                        if tag.is_empty() {
+                            s.push_str("｜查Hp：是");
+                        } else {
+                            s.push_str(&format!("｜查Hp：是（{tag}）"));
+                        }
+                    }
+                    Some(0) => s.push_str("｜查Hp：否"),
+                    _ => {}
+                }
+                match biopsy_done {
+                    Some(1) => {
+                        if biopsy_result.is_empty() {
+                            s.push_str("｜病检：是");
+                        } else {
+                            s.push_str(&format!("｜病检：是（{biopsy_result}）"));
+                        }
+                    }
+                    Some(0) => s.push_str("｜病检：否"),
+                    _ => {}
                 }
                 if !feedback.is_empty() {
                     s.push_str(&format!("｜{feedback}"));

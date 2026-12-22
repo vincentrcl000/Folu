@@ -342,6 +342,10 @@ fn register_req(task_uuid: Uuid, status: ConnectStatus) -> RegisterRequest {
         adherence: None,
         need_revisit: None,
         feedback: if status.is_connected() { Some("继续观察".into()) } else { None },
+        hp_tested: None,
+        hp_result: None,
+        biopsy_done: None,
+        biopsy_result: None,
     }
 }
 

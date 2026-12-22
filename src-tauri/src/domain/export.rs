@@ -12,10 +12,10 @@ use crate::store::sqlite::Db;
 ///
 /// **前 8 列与医生真表的列名、顺序逐字一致** —— 医生拿到导出文件后会直接跟自己的
 /// 登记表对列；列名一变（比如把「电话号码」写成「手机号」），这份表就不能直接替换旧表。
-pub const RECORD_COLUMNS: [&str; 18] = [
+pub const RECORD_COLUMNS: [&str; 22] = [
     "姓名", "报告时间", "病人号", "门诊号", "电话号码", "回访时间", "回访反馈", "报告结论",
     "性别", "出生日期", "病历号", "就诊日期", "就诊类型", "回访方式", "接通状态",
-    "症状", "用药依从", "需复诊",
+    "症状", "用药依从", "需复诊", "是否查Hp", "Hp结果", "是否病检", "病检结果",
 ];
 
 /// 待访清单导出的列。
@@ -101,17 +101,22 @@ pub struct RecordRow {
     pub symptom: String,
     pub adherence: String,
     pub need_revisit: String,
+    pub hp_tested: String,
+    pub hp_result: String,
+    pub biopsy_done: String,
+    pub biopsy_result: String,
     pub feedback: String,
 }
 
 impl RecordRow {
-    fn cells(&self) -> [&str; 18] {
+    fn cells(&self) -> [&str; 22] {
         [
             &self.name, &self.report_date, &self.patient_no, &self.outpatient_no,
             &self.phone, &self.contact_date, &self.feedback, &self.report_conclusion,
             &self.gender, &self.birth_date, &self.medical_no, &self.visit_date,
             &self.visit_type, &self.channel, &self.connect_status, &self.symptom,
-            &self.adherence, &self.need_revisit,
+            &self.adherence, &self.need_revisit, &self.hp_tested, &self.hp_result,
+            &self.biopsy_done, &self.biopsy_result,
         ]
     }
 }
@@ -184,7 +189,11 @@ pub fn fetch_records(db: &Db, f: &Filter) -> Result<Vec<RecordRow>, ExportError>
          p.gender, COALESCE(p.birth_date,''), COALESCE(p.medical_no,''), \
          v.visit_date, v.visit_type, COALESCE(r.channel,''), COALESCE(r.connect_status,''), \
          COALESCE(r.symptom,''), COALESCE(r.adherence,''), \
-         CASE WHEN r.need_revisit IS NULL THEN '' WHEN r.need_revisit=1 THEN '是' ELSE '否' END \
+         CASE WHEN r.need_revisit IS NULL THEN '' WHEN r.need_revisit=1 THEN '是' ELSE '否' END, \
+         CASE WHEN r.hp_tested IS NULL THEN '' WHEN r.hp_tested=1 THEN '是' ELSE '否' END, \
+         CASE r.hp_result WHEN 'positive' THEN '阳性' WHEN 'negative' THEN '阴性' ELSE '' END, \
+         CASE WHEN r.biopsy_done IS NULL THEN '' WHEN r.biopsy_done=1 THEN '是' ELSE '否' END, \
+         COALESCE(r.biopsy_result,'') \
          FROM patient p JOIN visit v ON v.patient_uuid = p.uuid \
          LEFT JOIN task t ON t.visit_uuid = v.uuid AND t.deleted_at IS NULL \
          LEFT JOIN record r ON r.task_uuid = t.uuid AND r.deleted_at IS NULL \
@@ -213,6 +222,10 @@ pub fn fetch_records(db: &Db, f: &Filter) -> Result<Vec<RecordRow>, ExportError>
             symptom: s(r[15].as_text()),
             adherence: s(r[16].as_text()),
             need_revisit: s(r[17].as_text()),
+            hp_tested: s(r[18].as_text()),
+            hp_result: s(r[19].as_text()),
+            biopsy_done: s(r[20].as_text()),
+            biopsy_result: s(r[21].as_text()),
         })
         .collect())
 }

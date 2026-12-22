@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "revision": 979,
+  "revision": 981,
   "created_at": "2026-12-10T15:36:15Z",
-  "written_at": "2026-12-17T10:40:19Z",
+  "written_at": "2026-12-21T15:42:58Z",
   "line": "a",
   "iterations": [
     {
@@ -21880,6 +21880,51 @@
       "rounds": 1,
       "new_findings": 0,
       "findings": "修正：去掉 SLICE- 字面量避免被分母检查误读；delta 行换行"
+    },
+    {
+      "at": "2026-12-21T15:42:58Z",
+      "kind": "audit",
+      "node": "n-0037",
+      "stage": "detail",
+      "ok": true,
+      "digest": "c5763972532220db",
+      "rounds": 1,
+      "new_findings": 0,
+      "findings": "§9.8 与 design.html#hp-biopsy、§9.3 最小两格规则、§9.4 单事务、M-REPORT 导出列条款一致；含 Implementation Spec（数据结构/迁移/校验/存储/用例/CLI/时间线/导出/前端）与 7 对 INV/NEG + RED + 边界，无与既有切片冲突"
+    },
+    {
+      "at": "2026-12-21T15:42:58Z",
+      "node": "n-0037",
+      "stage": "detail",
+      "ok": true,
+      "gate": "§9.8 落盘：设计块+切片清单（分母 8）+ 详设齐，审计 1 轮 0 新发现",
+      "advance": {
+        "converged": true
+      },
+      "checks": [
+        {
+          "id": "artifacts.present",
+          "ok": true
+        },
+        {
+          "id": "artifacts.shape",
+          "ok": true
+        },
+        {
+          "id": "detail.slice",
+          "ok": true
+        },
+        {
+          "id": "detail.invariants",
+          "ok": true
+        },
+        {
+          "id": "audit.receipt",
+          "ok": true
+        }
+      ],
+      "digest": "c5763972532220db",
+      "evidence": {}
     }
   ]
 }

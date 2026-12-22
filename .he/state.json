@@ -1,13 +1,13 @@
 {
   "schema_version": "1.1",
-  "revision": 29,
+  "revision": 31,
   "created_at": "2026-12-01T07:08:27Z",
-  "written_at": "2026-12-17T10:38:22Z",
-  "current_phase": "D7 已收口 · SLICE-FOLLOW-07 回访时间录入",
+  "written_at": "2026-12-21T15:42:54Z",
+  "current_phase": "D4 详设 · SLICE-FOLLOW-08 回访登记新增 Hp 与病检",
   "current_goal": {
-    "stage": "D7 已收口 · SLICE-FOLLOW-07 回访时间录入",
-    "status": "completed",
-    "note": "检索页录入回访时间（改期最早待办任务）+ 共享 VisitTimePicker（日历/数字+单位双向同步）+ 回访录入页接入；259 Rust + 7 node + build + 12 harness + 5 负向对照全绿"
+    "stage": "D4 详设 · SLICE-FOLLOW-08 回访登记新增 Hp 与病检",
+    "status": "in_progress",
+    "note": "G-0 核实：J1 现状已复跑（表单仅 symptom/adherence）；J2 必修（新增两项临床事实，替换会丢失既有字段）；J3 归属：详设+主干（FR-009 字段清单扩展）；写 §9.8 与设计块"
   },
   "design_session": {},
   "review_session": {},
@@ -43,6 +43,13 @@
       "gates": {
         "cargo test 259 项 + node --test 7 项 + npm run build + harness 12/12 + negative_control 5/5": "recorded"
       }
+    },
+    "SLICE-FOLLOW-08": {
+      "id": "SLICE-FOLLOW-08",
+      "title": "回访登记新增 Hp 检测与病检两项",
+      "status": "in_progress",
+      "design_ref": "V0-DETAIL-FOLLOWUP-001#slice-follow-08",
+      "created_at": "2026-12-21"
     }
   },
   "drifts": [

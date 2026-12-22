@@ -10,7 +10,7 @@
 <meta name="phase" content="M-FOLLOWUP 回访执行">
 <meta name="implementation_status" content="not_started">
 <meta name="owner" content="医生（使用者本人）">
-<meta name="last_updated" content="2026-12-17">
+<meta name="last_updated" content="2026-12-21">
 <meta name="depends_on" content="V0-ARCH-001#layers V0-ARCH-001#data-flow V0-SPEC-001#fr-009">
 <title>V0-DESIGN-FOLLOWUP-001 模块设计：回访执行</title>
 <style>
@@ -57,8 +57,10 @@
     <li><code>[新增]</code> <code>src-tauri/src/domain/followup.rs</code>：登记保存的单事务编排（写 record → 原任务完成 → 生成后继任务）。</li>
     <li><code>[新增]</code> <code>src-tauri/src/domain/reminder.rs</code>：启动与跨天时的角标重算，只读任务、只写提醒状态。</li>
     <li><code>[新增]</code> <code>src-tauri/src/commands/followup.rs</code>：清单查询、登记保存、稍后／静音的用例入口。</li>
+    <li><code>[修改]</code> <code>src/views/TaskListView.vue</code>：回访登记表单在「回访反馈」与「症状 / 用药依从」之间插入两项结构化录入（是否查 Hp、是否病检），右栏内容增高承载，不压缩既有控件（详见本节段「回访登记新增 Hp 检测与病检两项」）。</li>
+    <li><code>[修改]</code> <code>src-tauri/src/store/schema.rs</code> / <code>store/record.rs</code> / <code>domain/followup.rs</code> / <code>commands.rs</code> / <code>bin/folu.rs</code> / <code>main.rs</code> / <code>domain/export.rs</code> / <code>src/api.ts</code>：record 表加 4 列（schema v3 迁移），登记校验与导出列同步。</li>
   </ul>
-  <p class="note">切片清单已在本文件 <code>slices</code> 块定稿（7 片），本块只记「要动哪些文件」，不重复切片边界。</p>
+  <p class="note">切片清单已在本文件 <code>slices</code> 块定稿（8 片），本块只记「要动哪些文件」，不重复切片边界。</p>
 </section>
 <section data-block-id="visit-time-picker">
   <h2>回访时间填写组件与平台录入（SLICE-FOLLOW-07）</h2>  <p><strong>需求依据</strong>：<code>V0-SPEC-001#fr-009</code>（下次回访时间两种填法归一到同一日期）、
@@ -97,6 +99,38 @@
 </section>
 
 
+<section data-block-id="hp-biopsy">
+  <h2>回访登记新增 Hp 检测与病检两项（SLICE-FOLLOW-08）</h2>
+  <p><strong>需求依据</strong>：<code>V0-SPEC-001#fr-009</code>（回访登记表单）。用户 2026-12-21 追加两项结构化录入：
+     <strong>是否查 Hp</strong>（单选 是 / 否；选「是」后单选 阳性 / 阴性）与
+     <strong>是否病检</strong>（单选 是 / 否；选「是」后提供填写框填病检结果）。</p>
+  <p><strong>取舍：增加而不是替换</strong>。原需求提法是把「症状」换成「是否查 Hp」、把「用药依从」换成「是否病检」。
+     症状与用药依从是 FR-009 的既有结构化字段，仍服务于回访反馈、统计（按症状分布）与导出列；Hp 检测与病检是另外两个
+     独立临床事实，与症状/用药依从不是同一概念。替换会丢失原有信息并使历史数据的列语义作废。因此本轮把两项作为
+     <strong>新增</strong>字段，保留症状与用药依从。</p>
+  <p><strong>字段与取值</strong></p>
+  <table>
+    <tr><th>字段</th><th>列</th><th>取值</th><th>规则</th></tr>
+    <tr><td>是否查 Hp</td><td><code>record.hp_tested</code></td><td>NULL 未填 / 1 是 / 0 否</td><td>可选；接通时可填</td></tr>
+    <tr><td>Hp 结果</td><td><code>record.hp_result</code></td><td><code>positive</code> 阳性 / <code>negative</code> 阴性</td><td><code>hp_tested=1</code> 时必选；否则必须为空</td></tr>
+    <tr><td>是否病检</td><td><code>record.biopsy_done</code></td><td>NULL 未填 / 1 是 / 0 否</td><td>可选；接通时可填</td></tr>
+    <tr><td>病检结果</td><td><code>record.biopsy_result</code></td><td>自由文本</td><td><code>biopsy_done=1</code> 时去空白后非空；否则必须为空</td></tr>
+  </table>
+  <p><strong>表单位置与布局</strong>：两行新控件插在右栏「回访反馈」多行框之后、「症状 / 用药依从」两格之前。
+     右栏内容自然增高、整个弹窗随之增高并在 88vh 处内部滚动；不回缩「回访反馈」的 <code>min-height: 132px</code>，
+     不压缩左栏 <code>max-height: 70vh</code>，也不压缩任何既有控件的显示空间。</p>
+  <p><strong>非接通规则</strong>：四项与症状/用药依从同属临床字段，接通状态不是「接通」时置灰且不得提交
+     （<code>editable_fields</code> 覆盖、<code>validate</code> 拒绝、存储层拒绝）。</p>
+  <p><strong>导出与时间线</strong>：回访结果导出在既有 18 列之后追加 4 列
+     （是否查Hp、Hp结果、是否病检、病检结果），前 8 列与既有 18 列的顺序与列名不变；患者时间线的回访摘要追加 Hp / 病检片段。</p>
+  <p><strong>对标结论（无参考路径）</strong>：<code>project-schema.references.peer_projects</code> 为空；
+     本轮检索「follow-up record form add yes/no conditional field」「Hp test biopsy result follow-up form」未找到解决同一约束的实现（D3）。
+     按第一性原理四原则：①<strong>正收益 &gt; 风险</strong>：医生一次登记就能记下 Hp 与病检两项结构化事实，风险由既有校验/单事务兜底；
+     ②<strong>结构化</strong>：校验集中在 <code>domain/followup.rs::validate</code> 与 <code>store/record.rs</code> 一处，表单一处；
+     ③<strong>彻底消除</strong>：是/否与结果之间的依赖由校验强制，不留「是但无结果」的脏数据；
+     ④<strong>不过度设计</strong>：复用既有 <code>record</code> 表加列（schema v3），不新增表、不新增模块。</p>
+</section>
+
 <section data-block-id="anchoring">
   <h2>需求锚定</h2>
   <table>
@@ -111,7 +145,7 @@
 
 <section data-block-id="slices">
   <h2>切片清单（分母）</h2>
-  <p>本模块切成 <strong>7</strong> 片。每片在 <code>detailed.md</code> 里对应一个 <code>§9.&lt;n&gt;</code>，
+  <p>本模块切成 <strong>8</strong> 片。每片在 <code>detailed.md</code> 里对应一个 <code>§9.&lt;n&gt;</code>，
      在树里对应一个 <code>detail</code> 节点，块锚点用同一 id 的小写形式。
      切片边界按「医生每天要做的动作」划：看清单、被提醒、打电话、登记、翻时间线。</p>
   <table>
@@ -151,9 +185,14 @@
       <td>回访时间填写组件（<code>VisitTimePicker.vue</code>：一个弹窗内日历 + 数字+单位 天/周/月，双向同步）+ 检索页「录入回访时间」按钮（改期最早待办任务）+ 回访录入页接入</td>
       <td>同一弹窗内点日历某天 → 数字+单位回填为该差值；填「3 周」→ 日历定位到基准日 + 21 天（FR-009 判据「3 周 = 21 天」）；<strong>反向</strong>：把月折算改成 31 天后「3 月」与「90 天」得出不同日期，断言报红；检索页录入 D 后最早待办任务 <code>due_date = D</code> 且 <code>base_date + offset_days = D</code> 仍成立，任务数不变、<code>task_reschedule</code> +1；<strong>反向</strong>：只改 <code>due_date</code> 不重设 <code>base_date</code> 后 <code>verify</code> 报红</td>
     </tr>
+    <tr>
+      <td><code>SLICE-FOLLOW-08</code></td>
+      <td>回访登记新增两项结构化字段：是否查 Hp（是 / 否；是时选阳性 / 阴性）、是否病检（是 / 否；是时填结果）；保留症状与用药依从；表单位于回访反馈与症状/用药依从之间，右栏增高承载、不压缩既有控件；record 加 4 列（schema v3），导出与时间线同步</td>
+      <td>接通保存后 record 的四列与提交一致（查 Hp=是 → 阳性/阴性必选；病检=是 → 结果必填）；<strong>反向</strong>：选「是」却不给结果（或选「否」却带结果）时校验必须拒绝并报红；四项不填仍可只凭两格保存；非接通时临床字段规则同样覆盖这四项；<strong>反向</strong>：把新字段排除在非接通拦截外，未接通带 Hp 值的草稿必须被拒；导出新增 4 列且原前 8 列与既有 18 列顺序不变；<strong>反向</strong>：把新字段塞进前 8 列会破坏真表对齐</td>
+    </tr>
 
   </table>
-  <p class="note">分母合计 <strong>7</strong> 片。这 7 片之外不新增、不合并；要改分母必须回 D3b 改本表并重跑审计。</p>
+  <p class="note">分母合计 <strong>8</strong> 片。这 8 片之外不新增、不合并；要改分母必须回 D3b 改本表并重跑审计。</p>
 </section>
 
 <footer>

@@ -4,7 +4,7 @@
 //! `SCHEMA_VERSION` 并追加一条迁移，否则老库升不上来。
 
 /// 当前 schema 版本。任何 DDL 变更都必须 +1 并追加一条 `MIGRATIONS`。
-pub const SCHEMA_VERSION: i32 = 2;
+pub const SCHEMA_VERSION: i32 = 3;
 
 /// `0001_init.sql` 的内容。六张业务表 + 两张辅助表。
 pub const MIGRATION_0001: &str = r#"
@@ -141,8 +141,21 @@ CREATE UNIQUE INDEX ux_visit_outpatient_no ON visit(outpatient_no)
 ALTER TABLE record RENAME COLUMN conclusion TO feedback;
 "#;
 
+/// v3：回访登记新增两项结构化字段（SLICE-FOLLOW-08）——
+/// 是否查 Hp（`hp_tested` 1/0/NULL）与其结果（`hp_result` positive/negative），
+/// 是否病检（`biopsy_done` 1/0/NULL）与其结果（`biopsy_result` 自由文本）。
+///
+/// 只**加列**，旧记录四列为 NULL（未填）。
+pub const MIGRATION_0003: &str = r#"
+ALTER TABLE record ADD COLUMN hp_tested INTEGER;
+ALTER TABLE record ADD COLUMN hp_result TEXT;
+ALTER TABLE record ADD COLUMN biopsy_done INTEGER;
+ALTER TABLE record ADD COLUMN biopsy_result TEXT;
+"#;
+
 /// `(version, sql)`。按 version 升序执行；必须从 1 连续到 `SCHEMA_VERSION`。
-pub const MIGRATIONS: &[(i32, &str)] = &[(1, MIGRATION_0001), (2, MIGRATION_0002)];
+pub const MIGRATIONS: &[(i32, &str)] =
+    &[(1, MIGRATION_0001), (2, MIGRATION_0002), (3, MIGRATION_0003)];
 
 /// 八张表的表名（备份、清空、统计都用它，避免各处硬编码）。
 pub const TABLES: [&str; 8] = [

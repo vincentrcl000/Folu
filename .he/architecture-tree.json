@@ -1,8 +1,8 @@
 {
   "schema_version": "2.0",
-  "revision": 1149,
+  "revision": 1151,
   "created_at": "2026-12-10T09:26:12Z",
-  "written_at": "2026-12-17T10:40:19Z",
+  "written_at": "2026-12-21T15:42:58Z",
   "project": "Folu",
   "line": "a",
   "ladder": "full",
@@ -783,6 +783,32 @@
                     "prune_reason": null,
                     "children": [],
                     "branch_stage": "done"
+                  },
+                  {
+                    "id": "n-0037",
+                    "kind": "detail",
+                    "title": "SLICE-FOLLOW-08 回访登记新增 Hp 检测与病检两项",
+                    "intent": "回访登记表单新增是否查 Hp（是/否；是时阳性/阴性）与是否病检（是/否；是时填结果）两项结构化字段，保留症状与用药依从，右栏增高承载不压缩既有控件；record 加 4 列（schema v3），校验/导出/时间线同步",
+                    "role": "detail",
+                    "artifacts": [
+                      {
+                        "role": "detail",
+                        "ref": "docs/V0/M-FOLLOWUP/detailed.md",
+                        "version": "V0",
+                        "block": "slice-follow-08",
+                        "digest": "a1af1813fc89e084"
+                      }
+                    ],
+                    "carried": false,
+                    "from_version": null,
+                    "from_id": null,
+                    "status": "approved",
+                    "opened_at": "2026-12-21T15:42:26Z",
+                    "converged_at": "2026-12-21T15:42:58Z",
+                    "pruned": false,
+                    "prune_reason": null,
+                    "children": [],
+                    "branch_stage": "impl"
                   }
                 ],
                 "branch_stage": null
@@ -954,8 +980,8 @@
     "branch_stage": null
   },
   "pointers": {
-    "current": null,
+    "current": "n-0037",
     "next": null,
-    "updated_at": "2026-12-17T10:38:16Z"
+    "updated_at": "2026-12-21T15:42:26Z"
   }
 }

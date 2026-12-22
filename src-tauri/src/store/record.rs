@@ -68,6 +68,28 @@ impl Channel {
     }
 }
 
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum HpResult {
+    Positive,
+    Negative,
+}
+
+impl HpResult {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            HpResult::Positive => "positive",
+            HpResult::Negative => "negative",
+        }
+    }
+    pub fn parse(s: &str) -> Option<HpResult> {
+        match s {
+            "positive" => Some(HpResult::Positive),
+            "negative" => Some(HpResult::Negative),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct RegisterRequest {
     pub task_uuid: Uuid,
@@ -78,6 +100,14 @@ pub struct RegisterRequest {
     pub adherence: Option<String>,
     pub need_revisit: Option<bool>,
     pub feedback: Option<String>,
+    /// 是否查 Hp（NULL / 1 是 / 0 否）
+    pub hp_tested: Option<bool>,
+    /// 仅 hp_tested = Some(true) 时非空
+    pub hp_result: Option<HpResult>,
+    /// 是否病检（NULL / 1 是 / 0 否）
+    pub biopsy_done: Option<bool>,
+    /// 仅 biopsy_done = Some(true) 时非空
+    pub biopsy_result: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -171,7 +201,11 @@ pub fn register_followup_action(
         && (req.symptom.is_some()
             || req.adherence.is_some()
             || req.need_revisit.is_some()
-            || req.feedback.as_deref().map(|s| !s.is_empty()).unwrap_or(false))
+            || req.feedback.as_deref().map(|s| !s.is_empty()).unwrap_or(false)
+            || req.hp_tested.is_some()
+            || req.hp_result.is_some()
+            || req.biopsy_done.is_some()
+            || req.biopsy_result.is_some())
     {
         return Err(RecordError::ClinicalFieldsNotApplicable);
     }
@@ -191,8 +225,9 @@ pub fn register_followup_action(
         let record_uuid = Uuid::new_v4();
         db.execute(
             "INSERT INTO record(uuid, task_uuid, contact_date, channel, connect_status, \
-             symptom, adherence, need_revisit, feedback, updated_at) \
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+             symptom, adherence, need_revisit, feedback, hp_tested, hp_result, \
+             biopsy_done, biopsy_result, updated_at) \
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             &[
                 Value::Text(record_uuid.to_string()),
                 Value::Text(req.task_uuid.to_string()),
@@ -206,6 +241,19 @@ pub fn register_followup_action(
                     None => Value::Null,
                 },
                 opt(&req.feedback),
+                match req.hp_tested {
+                    Some(b) => Value::Int(if b { 1 } else { 0 }),
+                    None => Value::Null,
+                },
+                match req.hp_result {
+                    Some(r) => Value::Text(r.as_str().to_string()),
+                    None => Value::Null,
+                },
+                match req.biopsy_done {
+                    Some(b) => Value::Int(if b { 1 } else { 0 }),
+                    None => Value::Null,
+                },
+                opt(&req.biopsy_result),
                 Value::Text(now_iso()),
             ],
         )?;

@@ -7,7 +7,7 @@ category: detailed
 phase: M-FOLLOWUP 回访执行
 implementation_status: not_started
 owner: 医生（使用者本人）
-last_updated: 2026-12-17
+last_updated: 2026-12-21
 depends_on: V0-DESIGN-FOLLOWUP-001#slices
 ---
 
@@ -28,6 +28,7 @@ depends_on: V0-DESIGN-FOLLOWUP-001#slices
 | <code>SLICE-FOLLOW-04</code> | §9.4 | 登记保存的单事务编排 |
 | <code>SLICE-FOLLOW-05</code> | §9.5 | 反例路径：未接通重拨 / 拒访 / 结束随访 |
 | <code>SLICE-FOLLOW-06</code> | §9.6 | 患者时间线 || <code>SLICE-FOLLOW-07</code> | §9.7 | 回访时间填写组件与平台录入（检索页「录入回访时间」+ 回访录入页接入） |
+| <code>SLICE-FOLLOW-08</code> | §9.8 | 回访登记新增 Hp 检测与病检两项（以及导出/时间线同步） |
 
 
 ### 9.1 SLICE-FOLLOW-01 — 待回访清单 {#slice-follow-01}
@@ -465,6 +466,139 @@ pub fn set_next_visit(db: &Db, input: &SetNextVisitInput, today: Date) -> UcResu
 - **RED**：`cargo test --test follow_next_visit` 的 `set_next_visit_reschedules_earliest_task` 先红。
 - **边界**：日期 = 今天（允许，0 天）；患者有 pending 但 visit 已作废（不算）；同一患者两条就诊链各有 pending（取全局最早）；
   `num = 0`（= 基准日当天）；`selected` 为空时「确定」禁用。
+
+### 9.8 SLICE-FOLLOW-08 — 回访登记新增 Hp 检测与病检两项 {#slice-follow-08}
+
+#### Implementation Spec
+
+**需求与取舍**（见 `V0-DESIGN-FOLLOWUP-001#hp-biopsy`）：在 FR-009 回访登记表单上**新增**两项结构化录入，
+保留原有「症状」与「用药依从」——
+
+1. **是否查 Hp**：单选 是 / 否；选「是」后单选 阳性 / 阴性（必选）。
+2. **是否病检**：单选 是 / 否；选「是」后填写框填病检结果（必填）。
+
+表单位于右栏「回访反馈」多行框之后、「症状 / 用药依从」两格之前；右栏内容自然增高，不压缩既有控件。
+
+**数据结构**（`src-tauri/src/store/record.rs`）
+
+```rust
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum HpResult { Positive, Negative }
+impl HpResult {
+    pub fn as_str(self) -> &'static str { /* "positive" | "negative" */ }
+    pub fn parse(s: &str) -> Option<HpResult> { /* 未知串返回 None */ }
+}
+
+pub struct RegisterRequest {
+    // …既有字段不变…
+    pub hp_tested: Option<bool>,        // NULL / 1 是 / 0 否
+    pub hp_result: Option<HpResult>,    // 仅 hp_tested=Some(true) 时非空
+    pub biopsy_done: Option<bool>,      // NULL / 1 是 / 0 否
+    pub biopsy_result: Option<String>,  // 仅 biopsy_done=Some(true) 时非空
+}
+```
+
+`domain/followup.rs` 的 `RecordDraft` 增加同名四字段；`Field` 枚举追加
+`HpTested / HpResult / BiopsyDone / BiopsyResult`（`editable_fields` 的 `ALL` 由 4 项变 8 项，`NONE` 不变）。
+
+**schema v3 迁移**（`src-tauri/src/store/schema.rs`）
+
+- `SCHEMA_VERSION = 3`；`MIGRATION_0003` 全新追加，**不改** `MIGRATION_0001` / `MIGRATION_0002`：
+
+```sql
+ALTER TABLE record ADD COLUMN hp_tested INTEGER;
+ALTER TABLE record ADD COLUMN hp_result TEXT;
+ALTER TABLE record ADD COLUMN biopsy_done INTEGER;
+ALTER TABLE record ADD COLUMN biopsy_result TEXT;
+```
+
+- `MIGRATIONS = &[(1, MIGRATION_0001), (2, MIGRATION_0002), (3, MIGRATION_0003)]`。
+- 旧记录（v2 及更早）四列为 NULL，表示「未填」。
+
+**校验**（`src-tauri/src/domain/followup.rs::validate`）
+
+1. 既有规则全部不变：`contact_date > today` 拒绝；`next_visit < contact_date` 拒绝；`connect_status != Connected` 时任何临床字段非空 → `ClinicalFieldsNotApplicable`。
+2. 非接通的「临床字段」集合扩到 8 个：`symptom / adherence / need_revisit / feedback / hp_tested / hp_result / biopsy_done / biopsy_result`；任一非空即 `ClinicalFieldsNotApplicable`。
+3. 接通时追加四条判据（错误变体 `DraftError` 新增四项）：
+   - `hp_tested == Some(true)` 且 `hp_result.is_none()` → `HpResultRequired`；
+   - `hp_result.is_some()` 且 `hp_tested != Some(true)` → `HpResultNotApplicable`；
+   - `biopsy_done == Some(true)` 且 `biopsy_result` 去空白后为空 → `BiopsyResultRequired`；
+   - `biopsy_result` 去空白后非空且 `biopsy_done != Some(true)` → `BiopsyResultNotApplicable`。
+4. 四项全部可选：全空不触发任何新错误，既有「只填回访时间 + 回访反馈」两格保存不受影响。
+
+**存储写入**（`src-tauri/src/store/record.rs::register_followup_action`）
+
+1. 非接通守卫（`ClinicalFieldsNotApplicable`）把 4 个新字段一并纳入：任一 `is_some()` 即拒绝。
+2. `INSERT INTO record(...)` 在既有 10 列后追加 `hp_tested, hp_result, biopsy_done, biopsy_result`：
+   - `hp_tested` / `biopsy_done`：`Some(true) → 1`、`Some(false) → 0`、`None → NULL`；
+   - `hp_result`：`Some(r) → r.as_str()`，`None → NULL`；
+   - `biopsy_result`：复用 `opt()`（空串归 NULL），`Some(trim 后非空串)` 落 TEXT。
+
+**用例层**（`src-tauri/src/commands.rs::register_followup`）
+
+- `RegisterInput` 追加 `hp_tested: Option<bool>`、`hp_result: Option<String>`、`biopsy_done: Option<bool>`、`biopsy_result: Option<String>`。
+- 解析：`hp_result` 去空白后为空 → `None`；`"positive" → Positive`；`"negative" → Negative`；其它 → `UseCaseError::new("bad_hp_result", …)`。
+  `biopsy_result` 去空白后为空 → `None`，否则保留 trim 后文本。
+- 组装 `RecordDraft` 调 `validate`；写 `RegisterRequest` 时**仅 `status.is_connected()` 才传四项**，非接通一律 `None`（与 symptom / adherence / need_revisit / feedback 同规则）。
+- Tauri 载荷（`src-tauri/src/main.rs::RegisterPayload`，`#[serde(rename_all = "camelCase")]`）追加 `hp_tested` / `hp_result` / `biopsy_done` / `biopsy_result`，原样转发进 `RegisterInput`。
+- CLI（`src-tauri/src/bin/folu.rs::register_cmd`）追加：
+  `--hp-tested yes|no`、`--hp-result positive|negative`、`--biopsy-done yes|no`、`--biopsy-result <文本>`（未给即 `None`）。
+
+**时间线摘要**（`src-tauri/src/commands.rs::patient_timeline`）
+
+- record 查询列追加 `hp_tested, hp_result, biopsy_done, biopsy_result`。
+- 摘要片段追加在 symptom 之后、feedback 之前：
+  - `hp_tested = 1` → `查Hp：是（阳性|阴性）`（结果为空则 `查Hp：是`）；`hp_tested = 0` → `查Hp：否`；NULL 不追加。
+  - `biopsy_done = 1` → `病检：是（<结果>）`；`biopsy_done = 0` → `病检：否`；NULL 不追加。
+
+**导出**（`src-tauri/src/domain/export.rs`）
+
+- `RECORD_COLUMNS: [&str; 22]`：原有 18 列**顺序与列名逐字不变**，在「需复诊」之后追加
+  `"是否查Hp", "Hp结果", "是否病检", "病检结果"`。
+- `RecordRow` 追加 `hp_tested / hp_result / biopsy_done / biopsy_result: String`；`cells()` 返回 `[&str; 22]`。
+- `fetch_records` 的 SELECT 在 `need_revisit` 之后追加 4 列并映射：
+  - `CASE WHEN r.hp_tested IS NULL THEN '' WHEN r.hp_tested=1 THEN '是' ELSE '否' END`
+  - `CASE r.hp_result WHEN 'positive' THEN '阳性' WHEN 'negative' THEN '阴性' ELSE '' END`
+  - `CASE WHEN r.biopsy_done IS NULL THEN '' WHEN r.biopsy_done=1 THEN '是' ELSE '否' END`
+  - `COALESCE(r.biopsy_result,'')`
+
+**前端**（`src/views/TaskListView.vue` + `src/api.ts` + `src/styles.css`）
+
+- `api.ts` 的 `RegisterPayload` 追加：`hpTested: boolean | null`、`hpResult: "positive" | "negative" | null`、
+  `biopsyDone: boolean | null`、`biopsyResult: string | null`。
+- `form` 追加 `hpTested: "" | "yes" | "no"`、`hpResult: "" | "positive" | "negative"`、
+  `biopsyDone: "" | "yes" | "no"`、`biopsyResult: string`；`open()` 时重置为 `""`。
+- 模板（右栏，回访反馈 textarea 之后、症状 / 用药依从 `form-grid` 之前）：
+  1. 第一行 `form-grid`：「是否查 Hp（可选）」单选 是 / 否；`form.hpTested === 'yes'` 时同一行显示
+     「Hp 结果（必选）」单选 阳性 / 阴性。切换「是否查 Hp」时清空 `form.hpResult`。
+  2. 第二行 `form-grid`：「是否病检（可选）」单选 是 / 否；`form.biopsyDone === 'yes'` 时同一行显示
+     「病检结果」输入框（placeholder「填写病检结果」）。
+  3. 所有新控件 `:disabled="clinicalDisabled"`（非接通置灰）。单选样式类 `.radio-row` / `.radio-opt`（新增，不碰既有 `.input` / `.select` 规则）。
+  4. **不修改** `.modal-split-right .textarea { min-height: 132px }`、`.modal-split-left { max-height: 70vh }`、
+     `.modal { max-height: 88vh; overflow-y: auto }` 与 `.form-grid` 定义：新增两行只增加右栏内容高度。
+- `save()` 映射：`"" → null`；`"yes" → true`；`"no" → false`；
+  `hpResult` 仅 `hpTested === "yes"` 时发（空串发 null）；
+  `biopsyResult` 仅 `biopsyDone === "yes"` 且 `trim()` 非空时发 trim 后的文本，否则 null。
+
+#### Quality-Attribute Handling
+
+- **INV-SLICE-FOLLOW-08-1**：`hp_tested=true` 保存后 `record.hp_tested=1` 且 `hp_result` 等于提交的 `positive|negative`；`hp_tested` 为 `false` 或未填时 `hp_result` 为 NULL。
+- **NEG-SLICE-FOLLOW-08-1**：去掉「是 → 必选结果」校验后，`hp_tested=true, hp_result=None` 的草稿入库成功，断言报红。
+- **INV-SLICE-FOLLOW-08-2**：`biopsy_done=true` 且结果去空白非空时保存后 `record.biopsy_done=1`、`biopsy_result` 等于 trim 后文本；`biopsy_done` 为 `false` 或未填时 `biopsy_result` 为 NULL。
+- **NEG-SLICE-FOLLOW-08-2**：把「是 → 结果必填」改成允许空串后，「是 + 空结果」入库成功，断言报红。
+- **INV-SLICE-FOLLOW-08-3**：选「否」或未填却带结果（`hp_tested != Some(true)` 且有 `hp_result`，或 `biopsy_done != Some(true)` 且有非空 `biopsy_result`）被 `validate` 拒绝（`HpResultNotApplicable` / `BiopsyResultNotApplicable`），库计数不变。
+- **NEG-SLICE-FOLLOW-08-3**：去掉反向依赖检查后，`hp_tested=false + hp_result=positive` 的脏组合入库成功，断言报红。
+- **INV-SLICE-FOLLOW-08-4**：非接通状态下四个新字段任一非空都被拒（`ClinicalFieldsNotApplicable` 或 use-case `invalid_draft`），库不变；`editable_fields` 对非接通返回空集覆盖这四项。
+- **NEG-SLICE-FOLLOW-08-4**：把新字段从非接通守卫中排除后，未接通 + `hp_tested=true` 的草稿被保存，断言报红。
+- **INV-SLICE-FOLLOW-08-5**：四项全空时「只填回访时间 + 回访反馈」仍保存成功，record 四列均为 NULL（最小两格规则不被破坏）。
+- **NEG-SLICE-FOLLOW-08-5**：把任一新增字段改成必填后，两格草稿被拒，断言报红。
+- **INV-SLICE-FOLLOW-08-6**：导出表头前 8 列与原 18 列顺序/列名逐字不变，第 19–22 列为 `是否查Hp, Hp结果, 是否病检, 病检结果`；取值映射 `是/否`、`阳性/阴性`、病检结果原文。
+- **NEG-SLICE-FOLLOW-08-6**：把新列插到「需复诊」之前（破坏原 18 列顺序）后，表头逐字断言报红。
+- **INV-SLICE-FOLLOW-08-7**：v2 库升级到 v3 后 `user_version=3`，既有 record 四列为 NULL 且原有列数据不变；从前一版本起的连续升级路径成立。
+- **NEG-SLICE-FOLLOW-08-7**：v3 迁移少写一列（如漏 `biopsy_result`）后，升级后的列存在性断言报红。
+- **RED**：`cargo test --test follow_record_fields` 的 `hp_yes_requires_result` 先红。
+- **边界**：只填 `hp_tested=false` 不填病检；`biopsy_result` 只有空白；`hp_result` 为未知串被拒；填写新字段不影响下次回访推算与后继任务；
+  患者只应看到「是」时才出现的结果控件，切换 是 → 否 清空结果；时间线摘要含新字段片段。
 
 ## 偏差登记 {#deviation}
 

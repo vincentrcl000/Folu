@@ -510,6 +510,18 @@ fn register_cmd(args: &[String]) -> Result<(), String> {
     let status = opt(args, "--status").unwrap_or("connected").to_string();
     let feedback = opt(args, "--feedback").map(|s| s.to_string());
     let symptom = opt(args, "--symptom").map(|s| s.to_string());
+    let yes_no = |flag: &str| -> Result<Option<bool>, String> {
+        match opt(args, flag) {
+            None => Ok(None),
+            Some("yes") => Ok(Some(true)),
+            Some("no") => Ok(Some(false)),
+            Some(other) => Err(format!("{flag} 只接受 yes|no：{other}")),
+        }
+    };
+    let hp_tested = yes_no("--hp-tested")?;
+    let hp_result = opt(args, "--hp-result").map(|s| s.to_string());
+    let biopsy_done = yes_no("--biopsy-done")?;
+    let biopsy_result = opt(args, "--biopsy-result").map(|s| s.to_string());
     let end_after_visit = args.iter().any(|a| a == "--end");
     let base_mode = opt(args, "--base-mode").unwrap_or("actual").to_string();
 
@@ -539,6 +551,10 @@ fn register_cmd(args: &[String]) -> Result<(), String> {
         adherence: None,
         need_revisit: None,
         feedback,
+        hp_tested,
+        hp_result,
+        biopsy_done,
+        biopsy_result,
         next_visit,
         end_after_visit,
         base_mode,

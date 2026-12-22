@@ -69,10 +69,23 @@ pub enum Field {
     Adherence,
     NeedRevisit,
     Conclusion,
+    HpTested,
+    HpResult,
+    BiopsyDone,
+    BiopsyResult,
 }
 
 pub fn editable_fields(status: ConnectStatus) -> &'static [Field] {
-    const ALL: [Field; 4] = [Field::Symptom, Field::Adherence, Field::NeedRevisit, Field::Conclusion];
+    const ALL: [Field; 8] = [
+        Field::Symptom,
+        Field::Adherence,
+        Field::NeedRevisit,
+        Field::Conclusion,
+        Field::HpTested,
+        Field::HpResult,
+        Field::BiopsyDone,
+        Field::BiopsyResult,
+    ];
     const NONE: [Field; 0] = [];
     if status.is_connected() {
         &ALL
@@ -91,6 +104,14 @@ pub struct RecordDraft {
     pub adherence: Option<String>,
     pub need_revisit: Option<bool>,
     pub feedback: Option<String>,
+    /// 是否查 Hp（NULL / 1 是 / 0 否）
+    pub hp_tested: Option<bool>,
+    /// 仅 hp_tested = Some(true) 时非空
+    pub hp_result: Option<crate::store::record::HpResult>,
+    /// 是否病检（NULL / 1 是 / 0 否）
+    pub biopsy_done: Option<bool>,
+    /// 仅 biopsy_done = Some(true) 时非空
+    pub biopsy_result: Option<String>,
     /// 下次回访时间（医生显式填）。两种填法（日历 / 数字+单位）在界面层归一到这个日期。
     /// `None` = 按 FR-010 规则推算。
     pub next_visit: Option<Date>,
@@ -103,6 +124,14 @@ pub enum DraftError {
     FutureDate { raw: String },
     /// 下次回访时间早于本次回访日期。
     NextVisitBeforeContact { next: String, contact: String },
+    /// 查 Hp 选了「是」却没选阳性/阴性。
+    HpResultRequired,
+    /// 没选「是」却带了 Hp 结果。
+    HpResultNotApplicable,
+    /// 病检选了「是」却没填结果。
+    BiopsyResultRequired,
+    /// 没选「是」却带了病检结果。
+    BiopsyResultNotApplicable,
 }
 
 impl std::fmt::Display for DraftError {
@@ -117,6 +146,16 @@ impl std::fmt::Display for DraftError {
                 f,
                 "下次回访时间 {next} 不能早于本次回访日期 {contact}"
             ),
+            DraftError::HpResultRequired => write!(f, "是否查 Hp 选了「是」时必须选择阳性或阴性"),
+            DraftError::HpResultNotApplicable => {
+                write!(f, "是否查 Hp 不是「是」时不应填写 Hp 结果")
+            }
+            DraftError::BiopsyResultRequired => {
+                write!(f, "是否病检选了「是」时必须填写病检结果")
+            }
+            DraftError::BiopsyResultNotApplicable => {
+                write!(f, "是否病检不是「是」时不应填写病检结果")
+            }
         }
     }
 }
@@ -139,12 +178,40 @@ pub fn validate(d: &RecordDraft, today: Date) -> Result<(), DraftError> {
         let has_clinical = d.symptom.is_some()
             || d.adherence.is_some()
             || d.need_revisit.is_some()
-            || d.feedback.as_deref().map(|s| !s.trim().is_empty()).unwrap_or(false);
+            || d.feedback.as_deref().map(|s| !s.trim().is_empty()).unwrap_or(false)
+            || d.hp_tested.is_some()
+            || d.hp_result.is_some()
+            || d.biopsy_done.is_some()
+            || d.biopsy_result.is_some();
         if has_clinical {
             return Err(DraftError::ClinicalFieldsNotApplicable);
         }
         return Ok(());
     }
+    ok_if_feedback(d)?;
+    // 查 Hp：是 → 必选结果；否/未填 → 不得带结果。
+    match (d.hp_tested, d.hp_result) {
+        (Some(true), Some(_)) => {}
+        (Some(true), None) => return Err(DraftError::HpResultRequired),
+        (_, Some(_)) => return Err(DraftError::HpResultNotApplicable),
+        _ => {}
+    }
+    // 病检：是 → 结果去空白后非空；否/未填 → 不得带结果。
+    let biopsy_filled = d
+        .biopsy_result
+        .as_deref()
+        .map(|s| !s.trim().is_empty())
+        .unwrap_or(false);
+    match (d.biopsy_done, biopsy_filled) {
+        (Some(true), true) => {}
+        (Some(true), false) => return Err(DraftError::BiopsyResultRequired),
+        (_, true) => return Err(DraftError::BiopsyResultNotApplicable),
+        _ => {}
+    }
+    Ok(())
+}
+
+fn ok_if_feedback(d: &RecordDraft) -> Result<(), DraftError> {
     match d.feedback.as_deref() {
         Some(c) if !c.trim().is_empty() => Ok(()),
         _ => Err(DraftError::FeedbackRequired),
@@ -162,6 +229,10 @@ impl RecordDraft {
             adherence: self.adherence.clone(),
             need_revisit: self.need_revisit,
             feedback: self.feedback.clone(),
+            hp_tested: self.hp_tested,
+            hp_result: self.hp_result,
+            biopsy_done: self.biopsy_done,
+            biopsy_result: self.biopsy_result.clone(),
         }
     }
 }
